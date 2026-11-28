@@ -1,8 +1,8 @@
-// components/CustomNavbar.js
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
-import { memo, useCallback, useEffect, useRef } from "react";
-import { TouchableOpacity, View } from "react-native";
+import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { type ComponentType, memo, useCallback, useEffect, useRef } from "react";
+import { type LayoutChangeEvent, TouchableOpacity, View } from "react-native";
 import Animated, {
     useAnimatedStyle,
     useSharedValue,
@@ -11,7 +11,9 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MorphingText } from "../core";
 
-const ROUTES_NAMES = {
+const MorphingTextView = MorphingText as ComponentType<any>;
+
+const ROUTES_NAMES: Record<string, string> = {
     client_grades: "Notes",
     client_homeworks: "Tâches",
     client_home: "Accueil",
@@ -26,18 +28,24 @@ const SPRING_CONFIG = {
     overshootClamping: false,
 };
 
-const NavigationBottomBar = ({ state, descriptors, navigation }) => {
-    const tabLayouts = useRef({});
+type TabLayout = { x: number; width: number };
+
+const NavigationBottomBar = ({
+    state,
+    descriptors,
+    navigation,
+}: BottomTabBarProps) => {
+    const tabLayouts = useRef<Record<number, TabLayout>>({});
     const hasMeasuredActive = useRef(false);
     const indicatorX = useSharedValue(0);
     const haptics = useHaptic("medium");
-    const { colors, components } = useTheme();
+    const { components } = useTheme();
     const animatedIndicatorStyle = useAnimatedStyle(() => ({
         transform: [{ translateX: indicatorX.value }],
     }));
 
     const moveIndicatorTo = useCallback(
-        (index, animated = true) => {
+        (index: number, animated = true) => {
             const layout = tabLayouts.current[index];
             if (!layout) return;
             const centeredX = layout.x + layout.width / 2 - BAR_WIDTH / 2;
@@ -52,7 +60,7 @@ const NavigationBottomBar = ({ state, descriptors, navigation }) => {
     );
 
     const onTabLayout = useCallback(
-        (index, event) => {
+        (index: number, event: LayoutChangeEvent) => {
             const { x, width } = event.nativeEvent.layout;
             tabLayouts.current[index] = { x, width };
 
@@ -65,7 +73,7 @@ const NavigationBottomBar = ({ state, descriptors, navigation }) => {
     );
 
     const handleTabPress = useCallback(
-        (routeKey, routeName, isFocused) => {
+        (routeKey: string, routeName: string, isFocused: boolean) => {
             haptics();
             const event = navigation.emit({
                 type: "tabPress",
@@ -111,7 +119,9 @@ const NavigationBottomBar = ({ state, descriptors, navigation }) => {
             <View style={{ flexDirection: "row" }}>
                 <View style={{ flex: 0.25 }} />
                 {state.routes.map((route, index) => {
-                    const { options } = descriptors[route.key];
+                    const { options } = descriptors[route.key] as {
+                        options: Record<string, any>;
+                    };
                     if (!options.inNavbar) return null;
                     const isFocused = state.index === index;
                     const IconComponent = options.icon;
@@ -135,13 +145,35 @@ const NavigationBottomBar = ({ state, descriptors, navigation }) => {
     );
 };
 
+interface TabButtonProps {
+    index: number;
+    route: BottomTabBarProps["state"]["routes"][number];
+    options: Record<string, any>;
+    isFocused: boolean;
+    onPress: (routeKey: string, routeName: string, isFocused: boolean) => void;
+    onLayout: (index: number, event: LayoutChangeEvent) => void;
+    IconComponent: ComponentType<{
+        width: number;
+        height: number;
+        color: string;
+    }>;
+}
+
 const TabButton = memo(
-    ({ index, route, options, isFocused, onPress, onLayout, IconComponent }) => {
+    ({
+        index,
+        route,
+        options,
+        isFocused,
+        onPress,
+        onLayout,
+        IconComponent,
+    }: TabButtonProps) => {
         const BASE_ICON_SIZE = 26;
         const FOCUSED_SCALE = 1;
         const UNFOCUSED_SCALE = 1.3;
 
-        const { colors, components } = useTheme();
+        const { components } = useTheme();
 
         const iconScale = useSharedValue(
             isFocused ? FOCUSED_SCALE : UNFOCUSED_SCALE
@@ -159,7 +191,7 @@ const TabButton = memo(
                     stiffness: 145,
                 }
             );
-        }, [isFocused]);
+        }, [isFocused, iconScale]);
 
         const animatedIconStyle = useAnimatedStyle(() => ({
             transform: [{ scale: iconScale.value * pressScale.value }],
@@ -170,7 +202,7 @@ const TabButton = memo(
         }, [onPress, route.key, route.name, isFocused]);
 
         const handleLayout = useCallback(
-            (e) => {
+            (e: LayoutChangeEvent) => {
                 onLayout(index, e);
             },
             [onLayout, index]
@@ -203,7 +235,8 @@ const TabButton = memo(
             >
                 <View
                     style={{
-                        padding: 14,
+                        paddingVertical: 14,
+                        paddingHorizontal: 4,
                         alignItems: "center",
                         justifyContent: "center",
                         overflow: "visible",
@@ -220,13 +253,15 @@ const TabButton = memo(
                             }
                         />
                     </Animated.View>
-                    <MorphingText
+                    <MorphingTextView
                         preset="control.xs"
                         weight={isFocused ? "bold" : "medium"}
                         color={components.tabBar.active}
                         maxFontSizeMultiplier={1.15}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.85}
                         value={isFocused ? (ROUTES_NAMES[route.name] ?? "N/A") : ""}
-                        style={{ letterSpacing: 0.8, width: "100%" }}
+                        style={{ letterSpacing: 0.4 }}
                     />
                 </View>
             </TouchableOpacity>
