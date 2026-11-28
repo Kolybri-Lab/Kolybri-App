@@ -104,7 +104,7 @@ export default function AuthNavigator() {
                         <AuthView />
                     )}
                 </NavigationContainer>
-                {isAuthenticated && !isBooting && <ErrorToast />}
+                {__DEV__ && isAuthenticated && !isBooting && <ErrorToast />}
             </ErrorBoundary>
         </GestureHandlerRootView>
     );
