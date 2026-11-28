@@ -1,5 +1,6 @@
 import { NavigationContainer } from "@react-navigation/native";
-import { useEffect, useMemo } from "react";
+import { type ComponentType, useEffect, useMemo } from "react";
+import { StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import StyleMask from "@/components/display/StyleMask";
@@ -15,14 +16,18 @@ import {
     tryRestoreToken,
 } from "@/services/login/tools/bootstrapAsync";
 import { toNavigationTheme } from "@/themes/navigation";
-import { StatusBar } from "react-native";
 import { linking } from "./config/routesNames";
-import { navigationRef } from "./rootNavigation";
 import Auth from "./display/auth/Auth";
 import Client from "./display/client/Client";
+import { navigationRef } from "./rootNavigation";
+
+const StyleMaskView = StyleMask as ComponentType<any>;
+const SplashScreenView = SplashScreen as ComponentType<any>;
+const AuthView = Auth as ComponentType<any>;
+const ClientView = Client as ComponentType<any>;
 
 export default function AuthNavigator() {
-    const activeMode = useActiveThemeMode();
+    useActiveThemeMode();
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
     const isBooting = useAuthStore((state) => state.isBooting);
 
@@ -51,7 +56,7 @@ export default function AuthNavigator() {
                     if (hasLoginCreds) {
                         tryRestoreToken({
                             credentialsPassword: credentials.password,
-                        }).catch((err) => {
+                        }).catch((err: unknown) => {
                             console.warn(
                                 "Échec du rafraîchissement du token en arrière-plan :",
                                 err
@@ -84,15 +89,19 @@ export default function AuthNavigator() {
                     animated
                     translucent
                 />
-                <NavigationContainer ref={navigationRef} theme={navTheme} linking={linking}>
+                <NavigationContainer
+                    ref={navigationRef}
+                    theme={navTheme}
+                    linking={linking}
+                >
                     {isBooting ? (
-                        <SplashScreen />
+                        <SplashScreenView />
                     ) : isAuthenticated ? (
-                        <StyleMask>
-                            <Client />
-                        </StyleMask>
+                        <StyleMaskView>
+                            <ClientView />
+                        </StyleMaskView>
                     ) : (
-                        <Auth />
+                        <AuthView />
                     )}
                 </NavigationContainer>
                 {isAuthenticated && !isBooting && <ErrorToast />}
@@ -100,4 +109,3 @@ export default function AuthNavigator() {
         </GestureHandlerRootView>
     );
 }
-

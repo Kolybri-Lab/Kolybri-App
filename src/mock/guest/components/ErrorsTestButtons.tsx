@@ -1,50 +1,73 @@
 import { Text } from "@/components";
-import { useTheme } from "@/hooks/useThemeStore";
-import { withAlpha } from "@/themes/color";
+import { useAppStatusTestStore } from "@/components/feedback/AppStatusBadge";
 import { useErrorStore } from "@/hooks/useErrorStore";
 import { useSignIn } from "@/hooks/useSignIn";
+import { useTheme } from "@/hooks/useThemeStore";
+import { withAlpha } from "@/themes/color";
 import React, { useState } from "react";
 import { TouchableOpacity, View } from "react-native";
 
 export default function ErrorsTestButtons() {
     const { colors } = useTheme();
     const { signOut } = useSignIn();
+    const setStatusOverride = useAppStatusTestStore((s) => s.setOverride);
     const [shouldCrashRender, setShouldCrashRender] = useState(false);
 
     if (shouldCrashRender) {
         throw new Error(
             "TypeError: Cannot read property 'courses' of undefined\n" +
-                "    at ErrorsTestButtons (ErrorsTestButtons.jsx:11:24)\n" +
-                "    at renderWithHooks (react-dom.development.js:16305)\n" +
-                "    at mountIndeterminateComponent (react-dom.development.js:20074)\n" +
-                "    at beginWork (react-dom.development.js:21587)\n" +
-                "    at performUnitOfWork (react-dom.development.js:26560)\n" +
-                "    at workLoopSync (react-dom.development.js:26473)\n" +
-                "    at renderRootSync (react-dom.development.js:26446)\n" +
-                "    at performConcurrentWorkOnRoot (react-dom.development.js:25738)\n" +
-                "    at workLoop (scheduler.development.js:266)\n" +
-                "    at flushWork (scheduler.development.js:239)\n" +
-                "    at performWorkUntilDeadline (scheduler.development.js:533)\n" +
-                "    at dispatchAction (react-dom.development.js:16139)\n" +
-                "    at handlePress (TouchableOpacity.js:112)\n" +
-                "    at invokeGuardedCallback (react-dom.development.js:4158)\n" +
-                "    at executeDispatch (react-dom.development.js:8243)"
+                "    at ErrorsTestButtons (ErrorsTestButtons.tsx:11:24)\n" +
+                "    at renderWithHooks (react-dom.development.js:16305)"
         );
     }
 
     return (
         <View style={{ gap: 8, width: "100%" }}>
             <Text size={13} color={colors.text.secondary}>
-                ⚠️ ERREURS, TOASTS & CRASHS
+                📍 BADGE D'ÉTAT (AppStatusBadge)
             </Text>
 
-            {/* BANDEAUX */}
             <TouchableOpacity
                 onPress={() =>
-                    useErrorStore.getState().pushError({
-                        type: "network",
-                        message: "Connexion Internet interrompue",
-                        isRetryable: true,
+                    setStatusOverride({
+                        kind: "sync",
+                        label: "Synchronisation...",
+                    })
+                }
+                style={{
+                    padding: 10,
+                    borderRadius: 8,
+                    backgroundColor: withAlpha(colors.brand.primary, 0.15),
+                }}
+            >
+                <Text size={13} color={colors.brand.primary}>
+                    🔵 Badge : Synchronisation (pastille bleue + spinner)
+                </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+                onPress={() =>
+                    setStatusOverride({
+                        kind: "reconnected",
+                        label: "Connexion rétablie",
+                    })
+                }
+                style={{
+                    padding: 10,
+                    borderRadius: 8,
+                    backgroundColor: withAlpha(colors.state.success, 0.15),
+                }}
+            >
+                <Text size={13} color={colors.state.success}>
+                    🟢 Badge : Connexion rétablie (2s, pastille verte)
+                </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+                onPress={() =>
+                    setStatusOverride({
+                        kind: "offline",
+                        label: "Hors connexion",
                     })
                 }
                 style={{
@@ -54,13 +77,17 @@ export default function ErrorsTestButtons() {
                 }}
             >
                 <Text size={13} color={colors.state.warning}>
-                    🔴 Bandeau : Panne Réseau
+                    🔴 Badge : Hors connexion (pastille rouge)
                 </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
                 onPress={() =>
-                    useErrorStore.getState().setHasStaleData(true)
+                    setStatusOverride({
+                        kind: "error",
+                        label: "Erreur de synchronisation",
+                        errorId: "test-badge-error",
+                    })
                 }
                 style={{
                     padding: 10,
@@ -69,9 +96,26 @@ export default function ErrorsTestButtons() {
                 }}
             >
                 <Text size={13} color={colors.state.warning}>
-                    🟡 Bandeau : Données Obsolètes
+                    ❗ Badge : Erreur (point d'exclamation)
                 </Text>
             </TouchableOpacity>
+
+            <TouchableOpacity
+                onPress={() => setStatusOverride(null)}
+                style={{
+                    padding: 10,
+                    borderRadius: 8,
+                    backgroundColor: withAlpha(colors.state.success, 0.15),
+                }}
+            >
+                <Text size={13} color={colors.state.success}>
+                    🧹 Reset Badge d'état (mode réel)
+                </Text>
+            </TouchableOpacity>
+
+            <Text size={13} color={colors.text.secondary} style={{ marginTop: 6 }}>
+                ⚠️ ERREURS, TOASTS & CRASHS
+            </Text>
 
             {/* TOASTS API ED & UNKNOWN */}
             <TouchableOpacity
@@ -168,7 +212,7 @@ export default function ErrorsTestButtons() {
 
             <TouchableOpacity
                 onPress={() => {
-                    const invalidObject = null;
+                    const invalidObject: any = null;
                     invalidObject.triggerNullPointerMethod();
                 }}
                 style={{
@@ -188,6 +232,7 @@ export default function ErrorsTestButtons() {
                 onPress={() => {
                     useErrorStore.getState().pushError({
                         type: "auth",
+                        code: 520,
                         reason: "session_expired",
                         message: "Session expirée, veuillez vous reconnecter",
                     });
@@ -209,6 +254,7 @@ export default function ErrorsTestButtons() {
             {/* RÉSOLUTION & EFFACEMENT DES ERREURS UNIQUEMENT */}
             <TouchableOpacity
                 onPress={() => {
+                    setStatusOverride(null);
                     useErrorStore.getState().clearAll();
                 }}
                 style={{

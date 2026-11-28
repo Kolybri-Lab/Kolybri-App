@@ -1,12 +1,12 @@
-import mapScreens from "@/router/helpers/mapScreens";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-
-import appNavigatorOrganisation from "./indexClient";
-
 import WhatsNewModal from "@/components/modal/WhatsNewModal";
 import { useWhatsNew } from "@/hooks/useWhatsNew";
+import mapScreens from "@/router/helpers/mapScreens";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import type { ComponentType } from "react";
+import appNavigatorOrganisation from "./indexClient";
 
 const Stack = createNativeStackNavigator();
+const WhatsNewModalView = WhatsNewModal as ComponentType<any>;
 
 export default function Client() {
     const screens = mapScreens({
@@ -24,8 +24,7 @@ export default function Client() {
                 {screens}
             </Stack.Navigator>
 
-            <WhatsNewModal item={whatsNewItem} dismiss={dismissWhatsNew} />
+            <WhatsNewModalView item={whatsNewItem} dismiss={dismissWhatsNew} />
         </>
     );
 }
-

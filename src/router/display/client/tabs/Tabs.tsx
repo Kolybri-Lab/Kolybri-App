@@ -1,21 +1,35 @@
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-
+import AppStatusBadge from "@/components/feedback/AppStatusBadge";
 import mapScreens from "@/router/helpers/mapScreens";
+import {
+    type BottomTabBarProps,
+    createBottomTabNavigator,
+} from "@react-navigation/bottom-tabs";
+import type { ComponentType } from "react";
+import { View } from "react-native";
 import { NavigationBottomBar } from "../../../../components";
 import { routesNames } from "../../../config/routesNames";
 import tabClientScreens from "./indexClientTabs";
 
 const Tab = createBottomTabNavigator();
+const NavigationBottomBarView =
+    NavigationBottomBar as ComponentType<BottomTabBarProps>;
 
-const renderTabBar = (props) => <NavigationBottomBar {...props} />;
+const renderTabBar = (props: BottomTabBarProps) => (
+    <View>
+        <AppStatusBadge />
+        <NavigationBottomBarView {...props} />
+    </View>
+);
 
 export default function Tabs() {
-    const screens = mapScreens({ navMethod: Tab, screenArray: tabClientScreens });
+    const screens = mapScreens({
+        navMethod: Tab,
+        screenArray: tabClientScreens,
+    });
 
     return (
         <Tab.Navigator
             tabBar={renderTabBar}
-
             initialRouteName={routesNames.client.home}
             backBehavior="initialRoute"
             screenOptions={{
@@ -29,4 +43,3 @@ export default function Tabs() {
         </Tab.Navigator>
     );
 }
-
