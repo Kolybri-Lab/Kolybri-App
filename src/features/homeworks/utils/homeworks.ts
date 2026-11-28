@@ -1,10 +1,14 @@
+import type { FormattedDate, Homework, ResolvedHomeworks } from "@/features/homeworks/types";
 import { formatDate, formatFrenchDate } from "@/utils/date";
 import base64Handler from "@/utils/handleBase64";
 
 /**
  * Extrait le texte brut dépouillé de toute balise HTML, image, style et retour à la ligne
  */
-export function extractPlainText(rawContent, isCustom = false) {
+export function extractPlainText(
+    rawContent: string | null | undefined,
+    isCustom = false
+): string {
     if (!rawContent) return "";
 
     let text = rawContent;
@@ -17,12 +21,9 @@ export function extractPlainText(rawContent, isCustom = false) {
     }
 
     return text
-        // Remplacer les balises de bloc et sauts par un simple espace
         .replace(/<br\s*[\/]?>/gi, " ")
         .replace(/<\/(p|div|li|h[1-6])>/gi, " ")
-        // Supprimer toutes les balises HTML restantes (images, styles, balises fermantes/ouvrantes)
         .replace(/<[^>]*>/g, "")
-        // Décoder les entités HTML fréquentes
         .replace(/&nbsp;/gi, " ")
         .replace(/&amp;/gi, "&")
         .replace(/&quot;/gi, '"')
@@ -31,13 +32,12 @@ export function extractPlainText(rawContent, isCustom = false) {
         .replace(/&lt;/gi, "<")
         .replace(/&gt;/gi, ">")
         .replace(/&[a-z0-9#]+;/gi, "")
-        // Nettoyer tous les espaces multiples et retours à la ligne en un seul espace continu
         .replace(/\s+/g, " ")
         .trim();
 }
 
-export function createHomework(raw) {
-    let isDone = "todo";
+export function createHomework(raw: any): Homework {
+    let isDone: "done" | "todo" = "todo";
     if (raw.isDone === true || raw.isDone === "done") {
         isDone = "done";
     }
@@ -57,7 +57,7 @@ export function createHomework(raw) {
     const plainText = extractPlainText(rawContent, raw.isCustom);
 
     return {
-        courseContent: raw.courseContent,
+        courseContent: raw.courseContent ?? null,
         discipline: raw.discipline,
         givenOn: raw.givenOn || formatDate(new Date(), "ed"),
         homeworksContent: {
@@ -68,7 +68,7 @@ export function createHomework(raw) {
         id: raw.id ?? null,
         isDone,
         loadingState: raw.loadingState || "idle",
-        isEvaluation: raw.isEvaluation,
+        isEvaluation: Boolean(raw.isEvaluation),
         returnOnline: raw.returnOnline ?? null,
         student: raw.student ?? null,
         customHomeworkMd5Key: raw.customHomeworkMd5Key ?? null,
@@ -79,9 +79,10 @@ export function createHomework(raw) {
     };
 }
 
-export function decodeHomeworkContent(homework) {
-    const renderHtml = homework.homeworksContent?.content?.trim()
-        ? base64Handler.decode(homework.homeworksContent.content)
+export function decodeHomeworkContent(homework: Homework): Homework {
+    const rawContent = homework.homeworksContent?.content;
+    const renderHtml = rawContent?.trim()
+        ? base64Handler.decode(rawContent)
         : "";
 
     return {
@@ -97,20 +98,24 @@ export function decodeHomeworkContent(homework) {
     };
 }
 
-export function serializeHomework(homework) {
+export function serializeHomework(homework: Homework): Homework {
     if (!homework.isCustom) return homework;
     return {
         ...homework,
         homeworksContent: {
             content: homework.homeworksContent.content,
-            renderHtml: homework.homeworksContent?.renderHtml || homework.homeworksContent?.content || "",
+            renderHtml:
+                homework.homeworksContent?.renderHtml ||
+                homework.homeworksContent?.content ||
+                "",
             joinedDocuments: [],
         },
-        plainText: homework.plainText || homework.homeworksContent?.content || "",
+        plainText:
+            homework.plainText || homework.homeworksContent?.content || "",
     };
 }
 
-export const assignUnit = (size) => {
+export const assignUnit = (size: number = 0): string => {
     const absNombre = Math.abs(size);
     if (absNombre >= 1000000) {
         return (size / 1000000).toFixed(2).replace(/\.?0+$/, "") + " Mo";
@@ -121,35 +126,66 @@ export const assignUnit = (size) => {
     }
 };
 
-export function injectHomeworksIntoModel(model = {}, homeworksList = []) {
-    const next = { ...model };
-    const formatedDates = { ...(model.formatedDates ?? {}) };
+export function injectHomeworksIntoModel(
+    model: Partial<ResolvedHomeworks> & Record<string, any> = {},
+    homeworksList: Homework[] = [],
+    minDate?: string
+): ResolvedHomeworks {
+    const next: Record<string, any> = {};
+    const existingIds = new Set<number>();
 
+    // Conserver uniquement les dates non expirées du modèle de base
+    for (const [key, value] of Object.entries(model)) {
+        if (key === "formatedDates" || !Array.isArray(value)) continue;
+        if (minDate && key < minDate) continue;
+
+        next[key] = value;
+        for (const hw of value) {
+            if (hw?.id != null) existingIds.add(hw.id);
+        }
+    }
+
+    // Injecter les devoirs customs valides (non expirés et non dupliqués)
     for (const homework of homeworksList) {
         const { date } = homework;
-        if (!date) continue;
+        if (!date || (minDate && date < minDate)) continue;
+        if (homework.id != null && existingIds.has(homework.id)) continue;
+        if (homework.id != null) existingIds.add(homework.id);
 
-        const existing = next[date] ?? [];
+        const existing = (next[date] as Homework[] | undefined) ?? [];
         next[date] = [...existing, homework];
+    }
 
-        const dayHomeworks = next[date];
-        const totalEvaluations = dayHomeworks.filter((h) => h.isEvaluation).length;
-        const allTasksCompleted = dayHomeworks.every((h) => h.isDone === "done");
+    // Recalculer et trier chronologiquement formatedDates pour toutes les dates
+    const existingFormattedDates = (model.formatedDates ?? {}) as Record<
+        string,
+        FormattedDate
+    >;
+    const sortedDates = Object.keys(next).sort((a, b) => a.localeCompare(b));
+    const formatedDates: Record<string, FormattedDate> = {};
 
-        const long = formatedDates[date]?.long ?? formatFrenchDate(date);
+    for (const date of sortedDates) {
+        const dayHomeworks = next[date] as Homework[];
+        const totalEvaluations = dayHomeworks.filter(
+            (h) => h.isEvaluation
+        ).length;
+        const allTasksCompleted =
+            dayHomeworks.length > 0 &&
+            dayHomeworks.every((h) => h.isDone === "done");
+
+        const long = existingFormattedDates[date]?.long ?? formatFrenchDate(date);
         formatedDates[date] = {
             allTasksCompleted,
             isEvaluation: totalEvaluations > 0,
             totalEvaluations,
             long,
-            contracted: formatedDates[date]?.contracted ?? [
+            contracted: existingFormattedDates[date]?.contracted ?? [
                 long.charAt(0).toLowerCase() + long.slice(1, 3),
-                long.split(" ")[1],
+                long.split(" ")[1] ?? "",
             ],
         };
     }
 
     next.formatedDates = formatedDates;
-    return next;
+    return next as ResolvedHomeworks;
 }
-

@@ -1,14 +1,16 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
     onlineManager,
     useMutation,
     useQuery,
     useQueryClient,
 } from "@tanstack/react-query";
+import dayjs from "dayjs";
 import homeworksResolver, {
     toggleHomeworkInApi,
 } from "@/features/homeworks/resolver/homeworks";
 import { injectHomeworksIntoModel } from "@/features/homeworks/utils/homeworks";
+import { useCurrentTime } from "@/hooks/useCurrentTime";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import {
     getStoreSubjectColor,
@@ -45,6 +47,17 @@ export function useHomeworks(token?: string | null) {
         useAccountQueryContext(token);
     const { isDark, officialVersion } = useSubjectColorDependencies();
     const customHomeworks = useCustomDataStore((state) => state.customHomeworks);
+    const pruneExpiredHomeworks = useCustomDataStore(
+        (state) => state.pruneExpiredHomeworks
+    );
+    const { date: currentTimeDate } = useCurrentTime();
+    const today = currentTimeDate || dayjs().format("YYYY-MM-DD");
+
+    useEffect(() => {
+        if (customHomeworks.some((hw) => hw.date && hw.date < today)) {
+            pruneExpiredHomeworks(today);
+        }
+    }, [customHomeworks, today, pruneExpiredHomeworks]);
 
     const query = useQuery<ResolvedHomeworks>({
         queryKey: ["homeworks", userId],
@@ -94,21 +107,7 @@ export function useHomeworks(token?: string | null) {
 
     const data = useMemo(() => {
         const base = query.data ?? ({} as ResolvedHomeworks);
-        const existingIds = new Set<number>();
-        for (const [key, value] of Object.entries(base)) {
-            if (key !== "formatedDates" && Array.isArray(value)) {
-                value.forEach((hw) => {
-                    if (hw?.id != null) existingIds.add(hw.id);
-                });
-            }
-        }
-        const uniqueCustom = customHomeworks.filter(
-            (hw) => hw?.id == null || !existingIds.has(hw.id)
-        );
-        const merged =
-            uniqueCustom.length > 0
-                ? (injectHomeworksIntoModel(base, uniqueCustom) as ResolvedHomeworks)
-                : base;
+        const merged = injectHomeworksIntoModel(base, customHomeworks, today);
 
         const next: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(merged)) {
@@ -130,7 +129,7 @@ export function useHomeworks(token?: string | null) {
         }
 
         return next as ResolvedHomeworks;
-    }, [query.data, customHomeworks, isDark, officialVersion]);
+    }, [query.data, customHomeworks, today, isDark, officialVersion]);
 
     return {
         ...query,
