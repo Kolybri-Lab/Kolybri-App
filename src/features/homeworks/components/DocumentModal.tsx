@@ -48,9 +48,7 @@ export default function DocumentModal({
     const theme = useTheme();
     const colors = extras?.colors || (theme.colors as any);
     const userAccessToken = useUserStore((state) => state.token);
-    const isConnected = useNetworkStore(
-        (state) => state.activeNetworkStatus.isConnected
-    );
+    const isOfflineMode = useNetworkStore((state) => state.isOfflineMode);
     const [downloadProgress, setDownloadProgress] = useState<
         Record<string | number, number>
     >({});
@@ -146,7 +144,7 @@ export default function DocumentModal({
                 color={colors?.text?.secondary}
                 style={{ marginBottom: 6 }}
             >
-                {isConnected === false
+                {isOfflineMode
                     ? "Connexion requise pour télécharger les documents."
                     : "Note du dev: maintenir pour télécharger"}
             </Text>

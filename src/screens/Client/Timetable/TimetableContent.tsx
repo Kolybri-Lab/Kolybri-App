@@ -30,9 +30,7 @@ export default function TimetableContent() {
         extendForward,
         extendBackward,
     } = useTimetable(token, selectedDate);
-    const isConnected = useNetworkStore(
-        (state) => state.activeNetworkStatus.isConnected
-    );
+    const isOfflineMode = useNetworkStore((state) => state.isOfflineMode);
     const { date: isoDate } = useCurrentTime();
 
     const days = useMemo(() => flattenDays(weeks), [weeks]);
@@ -58,7 +56,7 @@ export default function TimetableContent() {
 
     const day = useMemo(() => days[dayIndex], [days, dayIndex]);
     const isWeekUnavailableOffline =
-        isConnected === false && !isLoading && (!day || !hasSelectedWeek);
+        isOfflineMode && !isLoading && (!day || !hasSelectedWeek);
 
     const goToToday = useCallback(() => {
         setSelectedDate(isoDate || dayjs().format("YYYY-MM-DD"));
@@ -118,7 +116,7 @@ export default function TimetableContent() {
             </View>
 
             <View style={{ flex: 1 }}>
-                {isConnected === false && !isWeekUnavailableOffline && (
+                {isOfflineMode && !isWeekUnavailableOffline && (
                     <View
                         style={{
                             marginTop: 10,

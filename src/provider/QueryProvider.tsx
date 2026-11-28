@@ -1,4 +1,5 @@
 import { useErrorStore } from "@/hooks/useErrorStore";
+import { useNetworkStore } from "@/hooks/useNetworkStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { toggleHomeworkInApi } from "@/features/homeworks/resolver/homeworks";
 import {
@@ -13,25 +14,30 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import dayjs from "dayjs";
 import { createMMKV } from "react-native-mmkv";
 
-const CACHE_MAX_AGE = 1000 * 60 * 60 * 24 * 7; // 7 days (survives school holidays offline)
+const CACHE_MAX_AGE = 1000 * 60 * 60 * 24 * 7; // 7 days
 const PERSIST_KEY = "REACT_QUERY_OFFLINE_CACHE";
+
+function handleCacheSuccess() {
+    useNetworkStore.getState().setOfflineMode(false);
+    useErrorStore.getState().clearNetworkErrors();
+}
+
+function handleCacheError(error: any) {
+    if (error?.type === "network") {
+        useNetworkStore.getState().setOfflineMode(true);
+        return;
+    }
+    useErrorStore.getState().pushError(error);
+}
 
 export const queryClient = new QueryClient({
     queryCache: new QueryCache({
-        onSuccess: () => {
-            useErrorStore.getState().clearNetworkErrors();
-        },
-        onError: (error) => {
-            useErrorStore.getState().pushError(error as any);
-        },
+        onSuccess: handleCacheSuccess,
+        onError: handleCacheError,
     }),
     mutationCache: new MutationCache({
-        onSuccess: () => {
-            useErrorStore.getState().clearNetworkErrors();
-        },
-        onError: (error) => {
-            useErrorStore.getState().pushError(error as any);
-        },
+        onSuccess: handleCacheSuccess,
+        onError: handleCacheError,
     }),
     defaultOptions: {
         queries: {
@@ -60,6 +66,24 @@ queryClient.setMutationDefaults(["toggleHomework"], {
             id,
             state,
         }),
+});
+
+queryClient.getQueryCache().subscribe((event) => {
+    if (
+        event.type === "updated" &&
+        event.query.state.fetchStatus === "paused"
+    ) {
+        useNetworkStore.getState().setOfflineMode(true);
+    }
+});
+
+queryClient.getMutationCache().subscribe((event) => {
+    if (
+        event.type === "updated" &&
+        event.mutation.state.isPaused
+    ) {
+        useNetworkStore.getState().setOfflineMode(true);
+    }
 });
 
 const mmkv = createMMKV({ id: "query-cache" });

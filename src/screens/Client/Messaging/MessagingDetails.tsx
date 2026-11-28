@@ -134,9 +134,7 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
         isLoading,
         isError,
     } = useMessageContent(token, messageId, recoveryMode);
-    const isConnected = useNetworkStore(
-        (state) => state.activeNetworkStatus.isConnected
-    );
+    const isOfflineMode = useNetworkStore((state) => state.isOfflineMode);
     const { colors } = useTheme();
     const { width } = useWindowDimensions();
 
@@ -219,7 +217,7 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
                 />
                 <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
                     <Text preset="body.lg" align="center" color={colors.text.secondary}>
-                        {isConnected === false
+                        {isOfflineMode
                             ? "Contenu du message non disponible hors connexion."
                             : "Une erreur est survenue lors du chargement du message."}
                     </Text>

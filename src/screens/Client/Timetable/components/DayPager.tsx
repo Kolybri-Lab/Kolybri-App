@@ -97,10 +97,7 @@ function DayPager({
 }: DayPagerProps) {
     const [containerWidth, setContainerWidth] = useState(0);
     const { colors } = useTheme();
-    const isConnected = useNetworkStore(
-        (state) => state.activeNetworkStatus.isConnected
-    );
-    const isOffline = isConnected === false;
+    const isOffline = useNetworkStore((state) => state.isOfflineMode);
     const listRef = useRef<FlatList>(null);
     const currentIndex = useRef(index);
 
