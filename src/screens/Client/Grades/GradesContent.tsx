@@ -1,8 +1,3 @@
-import { useTheme } from "@/hooks/useThemeStore";
-
-import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-
 import { Selector } from "@/components";
 import { API } from "@/constants/api/api";
 import { useGrades } from "@/features/grades";
@@ -12,28 +7,37 @@ import AddGradeModal from "@/features/grades/components/SimulateGradeModal";
 import { useGrade } from "@/features/grades/context/GradeContext";
 import { useSimulation } from "@/features/grades/hooks/useSimulation";
 import Period from "@/features/grades/models/Period";
+import type { FormattedPeriod } from "@/features/grades/types";
 import { formatGradeText } from "@/features/grades/utils/helpers";
+import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
+import { type ComponentType, useCallback, useEffect, useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+const SelectorView = Selector as ComponentType<any>;
+const DisciplineGroupItemView = DisciplineGroupItem as ComponentType<any>;
+const GradeFlameView = GradeFlame as ComponentType<any>;
+const AddGradeModalView = AddGradeModal as ComponentType<any>;
 
 export default function GradesContent() {
     const { colors } = useTheme();
 
     const token = useUserStore((state) => state.token);
-    const { data: gradesData, isLoading, isError } = useGrades(token);
+    const { data: gradesData, isRefetching, refetch } = useGrades(token);
     const { state, dispatch } = useGrade();
-    const [periodes, setPeriodes] = useState([]);
-    const [displayPeriode, setDisplayPeriode] = useState({});
-    const [displayPeriodeName, setDisplayPeriodeName] = useState(
+    const [periodes, setPeriodes] = useState<Array<{ label: string; value: string; id?: string }>>([]);
+    const [displayPeriode, setDisplayPeriode] = useState<Partial<FormattedPeriod> & Record<string, any>>({});
+    const [displayPeriodeName, setDisplayPeriodeName] = useState<string>(
         API.DEFAULT_PERIOD_KEY
     );
-    const [generalAverage, setGeneralAverage] = useState(0);
-    const [globalStreakScore, setGlobalStreakScore] = useState(0);
+    const [generalAverage, setGeneralAverage] = useState<number>(0);
+    const [globalStreakScore, setGlobalStreakScore] = useState<number>(0);
 
-    const [renderDisciplinesArray, setRenderDisciplineArray] = useState([]);
-    const [expandedChain, setExpandedChain] = useState(null);
+    const [renderDisciplinesArray, setRenderDisciplineArray] = useState<any[]>([]);
+    const [expandedChain, setExpandedChain] = useState<string | null>(null);
 
-    const [simulatedDisciplineCodes, setSimulatedDisciplineCodes] = useState({});
+    const [simulatedDisciplineCodes, setSimulatedDisciplineCodes] = useState<Record<string, any>>({});
 
     useSimulation({
         dispatch,
@@ -55,8 +59,8 @@ export default function GradesContent() {
                     key !== "activePeriod" &&
                     val &&
                     typeof val === "object" &&
-                    val.groups
-            );
+                    "groups" in val
+            ) as Array<[string, FormattedPeriod]>;
 
             const formattedPeriodes = validPeriodEntries.map(
                 ([value, { periodName }]) => ({
@@ -68,13 +72,14 @@ export default function GradesContent() {
             setPeriodes(formattedPeriodes);
 
             const initialPeriodKey =
-                gradesData.activePeriod?.periodCode ||
+                (gradesData.activePeriod as { periodCode?: string } | undefined)
+                    ?.periodCode ||
                 (gradesData[API.DEFAULT_PERIOD_KEY]
                     ? API.DEFAULT_PERIOD_KEY
                     : validPeriodEntries[0]?.[0]);
 
             if (initialPeriodKey && gradesData[initialPeriodKey]) {
-                setDisplayPeriode(gradesData[initialPeriodKey]);
+                setDisplayPeriode(gradesData[initialPeriodKey] as FormattedPeriod);
                 setDisplayPeriodeName(initialPeriodKey);
             }
         } catch (err) {
@@ -85,7 +90,7 @@ export default function GradesContent() {
     useEffect(() => {
         if (!gradesData || Object.keys(gradesData).length === 0) return;
         fetchAndProcessGrades();
-    }, [gradesData]);
+    }, [gradesData, fetchAndProcessGrades]);
 
     useEffect(() => {
         if (!displayPeriode || Object.keys(displayPeriode).length === 0) return;
@@ -93,16 +98,16 @@ export default function GradesContent() {
         try {
             setRenderDisciplineArray(flattenDisciplines(displayPeriode.groups));
             setGeneralAverage(
-                new Period(displayPeriode, displayPeriodeName).makeGeneralAverage()
+                new Period(displayPeriode, displayPeriodeName).makeGeneralAverage() ?? 0
             );
 
-            setGlobalStreakScore(displayPeriode.globalStreakScore);
+            setGlobalStreakScore(displayPeriode.globalStreakScore ?? 0);
         } catch (error) {
             console.error("Error when try to load periods:", error);
         }
-    }, [displayPeriode]);
+    }, [displayPeriode, displayPeriodeName]);
 
-    const handleItemPress = useCallback((chain) => {
+    const handleItemPress = useCallback((chain: string) => {
         setExpandedChain((prev) => (prev === chain ? null : chain));
     }, []);
 
@@ -110,7 +115,15 @@ export default function GradesContent() {
 
     return (
         <View style={{ flex: 1 }}>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={isRefetching}
+                        onRefresh={refetch}
+                    />
+                }
+            >
                 {periodes.length > 0 && (
                     <SafeAreaView
                         style={{
@@ -120,7 +133,7 @@ export default function GradesContent() {
                             alignItems: "flex-start",
                         }}
                     >
-                        <Selector
+                        <SelectorView
                             type="dropdown"
                             value={
                                 periodes.find(
@@ -129,11 +142,13 @@ export default function GradesContent() {
                                         p.id === displayPeriodeName
                                 ) || periodes[0]
                             }
-                            onSelect={(item) => {
+                            onSelect={(item: any) => {
                                 const value = item?.value ?? item?.id ?? item;
                                 const changedPeriod = gradesData[value];
-                                setDisplayPeriode(changedPeriod);
-                                setDisplayPeriodeName(value);
+                                if (changedPeriod && typeof changedPeriod === "object") {
+                                    setDisplayPeriode(changedPeriod as FormattedPeriod);
+                                    setDisplayPeriodeName(value);
+                                }
                             }}
                             options={periodes}
                             minWidth={200}
@@ -141,13 +156,13 @@ export default function GradesContent() {
                     </SafeAreaView>
                 )}
                 <View style={styles.flammesContainer}>
-                    <GradeFlame
+                    <GradeFlameView
                         color="orange"
                         value={globalStreakScore}
                         label="Streak"
                         width="30%"
                     />
-                    <GradeFlame
+                    <GradeFlameView
                         color="purple"
                         value={formatGradeText(generalAverage)}
                         label="Moyenne"
@@ -162,8 +177,8 @@ export default function GradesContent() {
                         marginTop: 30,
                     }}
                 >
-                    {displayPeriode.groups?.map((group, gIndex) => (
-                        <DisciplineGroupItem
+                    {displayPeriode.groups?.map((group: any, gIndex: number) => (
+                        <DisciplineGroupItemView
                             key={`group-${group.libelle || group.name || gIndex}-${gIndex}`}
                             group={group}
                             groupIndex={gIndex}
@@ -176,7 +191,7 @@ export default function GradesContent() {
                 <View style={{ height: 25 }} />
             </ScrollView>
 
-            <AddGradeModal
+            <AddGradeModalView
                 visible={state.simulation.modalOpen}
                 disciplineCodes={simulatedDisciplineCodes}
             />
@@ -184,14 +199,14 @@ export default function GradesContent() {
     );
 }
 
-function flattenDisciplines(groups) {
-    const result = [];
+function flattenDisciplines(groups: any[] | undefined) {
+    const result: any[] = [];
 
     groups?.forEach((group) => {
         result.push(group);
 
         if (Array.isArray(group.disciplines)) {
-            group.disciplines.forEach((discipline) => {
+            group.disciplines.forEach((discipline: any) => {
                 result.push(discipline);
             });
         }
@@ -200,7 +215,7 @@ function flattenDisciplines(groups) {
     return result;
 }
 
-const createStyles = (colors) =>
+const createStyles = (_colors: any) =>
     StyleSheet.create({
         flammesContainer: {
             zIndex: -1,

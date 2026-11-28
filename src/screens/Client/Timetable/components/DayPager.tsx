@@ -4,7 +4,7 @@ import { useNetworkStore } from "@/hooks/useNetworkStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { WifiOff } from "lucide-react-native";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, ScrollView, View } from "react-native";
+import { FlatList, RefreshControl, ScrollView, View } from "react-native";
 import { DayViewBreak, DayViewCourse } from "./DayViewCards";
 import { DayViewLeave } from "./DayViewLeave";
 import { useTimetablePagerStore } from "./timetablePagerStore";
@@ -28,10 +28,14 @@ const DayPage = memo(function DayPage({
     day,
     width,
     pageIndex,
+    isRefetching,
+    onRefresh,
 }: {
     day: FlatDay;
     width: number;
     pageIndex: number;
+    isRefetching?: boolean;
+    onRefresh?: () => void;
 }) {
     const leaveDay = useMemo(() => isLeaveDay(day), [day]);
 
@@ -45,10 +49,21 @@ const DayPage = memo(function DayPage({
         []
     );
 
+    const refreshControl = onRefresh ? (
+        <RefreshControl refreshing={Boolean(isRefetching)} onRefresh={onRefresh} />
+    ) : undefined;
+
     if (leaveDay) {
         return (
             <View style={{ width, flex: 1, paddingHorizontal: HORIZONTAL_PADDING }}>
-                <DayViewLeave pageIndex={pageIndex} />
+                <ScrollView
+                    style={{ flex: 1 }}
+                    contentContainerStyle={{ flexGrow: 1 }}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={refreshControl}
+                >
+                    <DayViewLeave pageIndex={pageIndex} />
+                </ScrollView>
             </View>
         );
     }
@@ -64,6 +79,7 @@ const DayPage = memo(function DayPage({
                 }}
                 showsVerticalScrollIndicator={false}
                 nestedScrollEnabled
+                refreshControl={refreshControl}
             >
                 {day.items.map((item) =>
                     item.kind === "course" ? (
@@ -86,6 +102,8 @@ interface DayPagerProps {
     onIndexChange: (index: number) => void;
     onExtendForward?: () => void;
     onExtendBackward?: () => void;
+    isRefetching?: boolean;
+    onRefresh?: () => void;
 }
 
 function DayPager({
@@ -94,6 +112,8 @@ function DayPager({
     onIndexChange,
     onExtendForward,
     onExtendBackward,
+    isRefetching,
+    onRefresh,
 }: DayPagerProps) {
     const [containerWidth, setContainerWidth] = useState(0);
     const { colors } = useTheme();
@@ -214,10 +234,12 @@ function DayPager({
                     day={item}
                     width={pageWidth}
                     pageIndex={itemIndex}
+                    isRefetching={isRefetching}
+                    onRefresh={onRefresh}
                 />
             );
         },
-        [pageWidth]
+        [pageWidth, isRefetching, onRefresh]
     );
 
     const getItemLayout = useCallback(

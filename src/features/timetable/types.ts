@@ -111,5 +111,7 @@ export type DayViewProps = {
     day: FlatDay;
     extendForward?: () => void;
     extendBackward?: () => void;
+    isRefetching?: boolean;
+    onRefresh?: () => void;
 };
 

@@ -133,11 +133,17 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [dataUpdatedAtKey, isDark, officialVersion]);
 
+    const refetch = useCallback(async () => {
+        await Promise.all(queries.map((q) => q.refetch()));
+    }, [queries]);
+
     return {
         data: allWeeks,
         extendForward,
         extendBackward,
         resetRange,
+        refetch,
+        isRefetching: queries.some((q) => q.isRefetching),
         isLoading:
             queries.some((q) => q.isLoading) ||
             (isRestoring && allWeeks.length === 0),

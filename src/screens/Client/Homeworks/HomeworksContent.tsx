@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, TouchableOpacity, View } from "react-native";
+import {
+    Pressable,
+    RefreshControl,
+    ScrollView,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
 import { ScreenStack } from "@/components";
 import { Text } from "@/components/core";
@@ -33,6 +39,8 @@ export default function HomeworksContent() {
     const {
         data: homeworksData,
         isLoading,
+        isRefetching,
+        refetch,
         toggleHomework,
     } = useHomeworks(token);
     const { dispatch } = useHomework();
@@ -130,9 +138,16 @@ export default function HomeworksContent() {
             />
             <ScreenStackView>
                 {isEmpty ? (
-                    <View
-                        style={{
-                            flex: 1,
+                    <ScrollView
+                        showsVerticalScrollIndicator={false}
+                        refreshControl={
+                            <RefreshControl
+                                refreshing={isRefetching}
+                                onRefresh={refetch}
+                            />
+                        }
+                        contentContainerStyle={{
+                            flexGrow: 1,
                             alignItems: "center",
                             justifyContent: "center",
                             paddingHorizontal: 24,
@@ -191,10 +206,16 @@ export default function HomeworksContent() {
                                 strokeWidth={3}
                             />
                         </TouchableOpacity>
-                    </View>
+                    </ScrollView>
                 ) : (
                     <ScrollView
                         showsVerticalScrollIndicator={false}
+                        refreshControl={
+                            <RefreshControl
+                                refreshing={isRefetching}
+                                onRefresh={refetch}
+                            />
+                        }
                         contentContainerStyle={{
                             paddingBottom: 40,
                         }}

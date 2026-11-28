@@ -12,9 +12,16 @@ import { GuestTestButtons } from "@/mock/guest/components";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
 import { useNavigation } from "@react-navigation/native";
+import { useQueryClient } from "@tanstack/react-query";
 import { type ComponentType, useCallback, useState } from "react";
-import { Image, type ImageSourcePropType, Pressable, View } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
+import {
+    Image,
+    type ImageSourcePropType,
+    Pressable,
+    RefreshControl,
+    ScrollView,
+    View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const ScreenStackView = ScreenStack as ComponentType<any>;
@@ -34,6 +41,17 @@ export default function HomeScreen() {
     const name = profile?.name ?? "";
     const { data: gradesData } = useGrades(token);
     const { data: homeworksData } = useHomeworks(token);
+    const queryClient = useQueryClient();
+    const [isRefreshing, setIsRefreshing] = useState(false);
+
+    const handleRefresh = useCallback(async () => {
+        setIsRefreshing(true);
+        try {
+            await queryClient.refetchQueries({ type: "active" });
+        } finally {
+            setIsRefreshing(false);
+        }
+    }, [queryClient]);
 
     const localPhotoUri = profile?.localPhotoUri;
 
@@ -50,9 +68,13 @@ export default function HomeScreen() {
             <View style={{ paddingHorizontal: 20 }}>
                 <ScrollView
                     showsVerticalScrollIndicator={false}
-                    bounces={false}
                     scrollEventThrottle={16}
-                    overScrollMode="never"
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={isRefreshing}
+                            onRefresh={handleRefresh}
+                        />
+                    }
                 >
                     <SafeAreaView
                         style={{

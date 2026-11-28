@@ -27,6 +27,8 @@ export default function TimetableContent() {
     const {
         data: weeks,
         isLoading,
+        isRefetching,
+        refetch,
         extendForward,
         extendBackward,
     } = useTimetable(token, selectedDate);
@@ -175,6 +177,8 @@ export default function TimetableContent() {
                                 day={day}
                                 extendForward={extendForward}
                                 extendBackward={extendBackward}
+                                isRefetching={isRefetching}
+                                onRefresh={refetch}
                             />
                         </Panel>
 
@@ -264,6 +268,8 @@ const DayView = memo(
         day,
         extendForward,
         extendBackward,
+        isRefetching,
+        onRefresh,
     }: DayViewProps) => {
         const handleIndexChange = useCallback(
             (i: number) => {
@@ -286,6 +292,8 @@ const DayView = memo(
                             onIndexChange={handleIndexChange}
                             onExtendForward={extendForward}
                             onExtendBackward={extendBackward}
+                            isRefetching={isRefetching}
+                            onRefresh={onRefresh}
                         />
                     </View>
                 )}
