@@ -1,6 +1,6 @@
 import { Text } from "@/components/core";
 import { CopyLeft } from "@/components/svg";
-import { CONFIG } from "@/constants/config";
+import { CONFIG, GITHUB_URL } from "@/constants/config";
 import { useTheme } from "@/hooks/useThemeStore";
 import { logger } from "@/utils/logger";
 import { fetch } from "expo/fetch";
@@ -18,7 +18,7 @@ import {
     Title,
 } from "../../components";
 
-const GITHUB_REPO = "as2pick/EcoleDirectePlus-Mobile";
+const GITHUB_REPO = "Kolybri-Lab/Kolybri-App";
 const MAIN_DEVS_LOGINS = ["as2pick", "Lucilus78"];
 
 const Paragraph = ({ style, children }) => {
@@ -592,14 +592,7 @@ export default function PrivacyPolicyScreen() {
                 <Paragraph>
                     • Curieux et motivé ? Rejoignez nous et participez au
                     développement de Kolybri à travers le{" "}
-                    <Link
-                        href={
-                            "https://github.com/Kolybri-Lab/EcoleDirectePlus-Mobile"
-                        }
-                    >
-                        dépôt Github
-                    </Link>
-                    .
+                    <Link href={GITHUB_URL}>dépôt Github</Link>.
                 </Paragraph>
                 <Paragraph>
                     • Rencontrez la communauté de Kolybri en rejoignant le{" "}

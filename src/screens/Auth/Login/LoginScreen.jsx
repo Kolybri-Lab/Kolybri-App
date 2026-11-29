@@ -2,12 +2,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useNavigation } from "@react-navigation/native";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-    Pressable,
-    StyleSheet,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 
 import {
     A2fSelectableModal,
@@ -20,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Text, TextInput } from "@/components/core";
 import { getApiMessage } from "@/constants/api/codes";
+import { GITHUB_URL } from "@/constants/config";
 import { useSignIn } from "@/hooks/useSignIn";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
@@ -100,9 +96,7 @@ export default function LoginScreen() {
                     <Discord fill={theme.colors.brand.primary} size={28} />
                 </LinkButton>
 
-                <LinkButton
-                    url={"https://github.com/as2pick/EcoleDirectePlus-Mobile"}
-                >
+                <LinkButton url={GITHUB_URL}>
                     <Github fill={theme.colors.brand.primary} size={28} />
                 </LinkButton>
             </SafeAreaView>
@@ -119,7 +113,9 @@ export default function LoginScreen() {
                     <View style={{ marginTop: 40 }}>
                         <Kolybri size={98} />
                     </View>
-                    <MaskedView maskElement={<Text preset="heading.hero">Kolybri</Text>}>
+                    <MaskedView
+                        maskElement={<Text preset="heading.hero">Kolybri</Text>}
+                    >
                         <LinearGradient
                             colors={[theme.logo.textFrom, theme.logo.textTo]}
                             start={{ x: 1, y: 0 }}
@@ -231,7 +227,9 @@ export default function LoginScreen() {
                         transform: [{ scale: 1.2 }],
                     }}
                 >
-                    <Text preset="control.sm" weight="medium">{"Se connecter      ➜"}</Text>
+                    <Text preset="control.sm" weight="medium">
+                        {"Se connecter      ➜"}
+                    </Text>
                 </TouchableOpacity>
             </View>
             {apiError && (
