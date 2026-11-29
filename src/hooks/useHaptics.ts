@@ -1,12 +1,14 @@
 import * as Haptics from "expo-haptics";
 import { useCallback } from "react";
-import { useThemeStore } from "./useThemeStore";
+import { useSettingsStore } from "./useSettingsStore";
 
 type FeedbackType =
     "light" | "medium" | "heavy" | "selection" | "success" | "warning" | "error";
 
 export const useHaptic = (feedbackType: FeedbackType = "selection") => {
-    const hapticsEnabled = useThemeStore((state) => state.hapticsEnabled);
+    const hapticsEnabled = useSettingsStore(
+        (state) => state.interactions.hapticsFeedback
+    );
     return useCallback(() => {
         if (!hapticsEnabled) return null;
         switch (feedbackType) {
@@ -33,3 +35,4 @@ export const useHaptic = (feedbackType: FeedbackType = "selection") => {
         }
     }, [feedbackType, hapticsEnabled]);
 };
+

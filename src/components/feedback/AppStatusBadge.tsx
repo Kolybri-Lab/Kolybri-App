@@ -2,10 +2,7 @@ import { Text } from "@/components";
 import { useErrorStore } from "@/hooks/useErrorStore";
 import { useNetworkStore } from "@/hooks/useNetworkStore";
 import { useTheme } from "@/hooks/useThemeStore";
-import {
-    useIsFetching,
-    useIsMutating,
-} from "@tanstack/react-query";
+import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { AlertCircle, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
@@ -31,6 +28,8 @@ const RECONNECTED_DURATION_MS = 2000;
 
 export function AppStatusBadge() {
     const { colors } = useTheme();
+
+    // const isEnabled =
 
     const isFetching = useIsFetching();
     const activeMutations = useIsMutating({
@@ -119,13 +118,7 @@ export function AppStatusBadge() {
             };
         }
         return null;
-    }, [
-        testOverride,
-        isSyncing,
-        showReconnected,
-        isOfflineConfirmed,
-        latestError,
-    ]);
+    }, [testOverride, isSyncing, showReconnected, isOfflineConfirmed, latestError]);
 
     const statusKey = status
         ? status.kind === "error"
@@ -133,7 +126,10 @@ export function AppStatusBadge() {
             : status.kind
         : null;
 
-    if (!status || (!testOverride && status.kind !== "sync" && dismissedKey === statusKey)) {
+    if (
+        !status ||
+        (!testOverride && status.kind !== "sync" && dismissedKey === statusKey)
+    ) {
         return null;
     }
 
@@ -152,42 +148,30 @@ export function AppStatusBadge() {
         }
     };
 
+    const DOT_COLORS: Partial<Record<BadgeStatus["kind"], string>> = {
+        sync: colors.brand.primary,
+        reconnected: colors.state.success,
+        offline: colors.state.warning,
+    };
+
+    const StatusIndicator = ({ status }: { status: BadgeStatus }) => {
+        if (status.kind === "error") {
+            return <AlertCircle size={15} color={colors.state.warning} />;
+        }
+
+        const color = DOT_COLORS[status.kind];
+        return color ? (
+            <View style={[styles.dot, { backgroundColor: color }]} />
+        ) : null;
+    };
+
     return (
         <View style={styles.overlay} pointerEvents="box-none">
             <View
-                style={[
-                    styles.badge,
-                    { backgroundColor: colors.surface.default },
-                ]}
+                style={[styles.badge, { backgroundColor: colors.surface.default }]}
             >
                 <View style={styles.leftRow}>
-                    {status.kind === "sync" && (
-                        <View
-                            style={[
-                                styles.dot,
-                                { backgroundColor: colors.brand.primary },
-                            ]}
-                        />
-                    )}
-                    {status.kind === "reconnected" && (
-                        <View
-                            style={[
-                                styles.dot,
-                                { backgroundColor: colors.state.success },
-                            ]}
-                        />
-                    )}
-                    {status.kind === "offline" && (
-                        <View
-                            style={[
-                                styles.dot,
-                                { backgroundColor: colors.state.warning },
-                            ]}
-                        />
-                    )}
-                    {status.kind === "error" && (
-                        <AlertCircle size={15} color={colors.state.warning} />
-                    )}
+                    <StatusIndicator status={status} />
 
                     <Text
                         preset="body.sm"
@@ -269,3 +253,4 @@ const styles = StyleSheet.create({
 });
 
 export default AppStatusBadge;
+

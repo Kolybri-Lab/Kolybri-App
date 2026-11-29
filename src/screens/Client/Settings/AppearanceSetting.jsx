@@ -1,59 +1,35 @@
-import { Section, Switch, Text } from "@/components";
-import { Lightning, Moon, Sun } from "@/components/svg";
+import { Section, Text } from "@/components";
+import { Moon, Sun } from "@/components/svg";
 import { useTheme, useThemeStore } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
-import { Vibrate } from "lucide-react-native";
 import { memo, useCallback } from "react";
 import { Pressable, View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";
 
-export default function ThemeScreen({ route }) {
-    const label = route?.params?.label || "Thème";
+export default function AppearanceScreen({ route }) {
+    const label = route?.params?.label || "Apparence";
 
-    const hapticsEnabled = useThemeStore((state) => state.hapticsEnabled);
-    const setHapticsEnabled = useThemeStore((state) => state.setHapticsEnabled);
-    const animationsEnabled = useThemeStore((state) => state.animationsEnabled);
-    const setAnimationsEnabled = useThemeStore(
-        (state) => state.setAnimationsEnabled
-    );
     const { colors } = useTheme();
 
-    const themeSettings = [
+    const appearanceSettings = [
         {
             label: "Thème",
             icon: <Sun fill={colors.text.primary} size={18} opacity={0.6} />,
             children: <ThemeSelector />,
-        },
-        {
-            label: "Jouer les animations",
-            icon: <Lightning stroke={colors.text.primary} size={18} opacity={0.6} />,
-            children: (
-                <Switch
-                    value={animationsEnabled}
-                    onValueChange={setAnimationsEnabled}
-                />
-            ),
-        },
-        {
-            label: "Retours haptiques",
-            icon: <Vibrate stroke={colors.text.primary} size={18} opacity={0.8} />,
-            children: (
-                <Switch value={hapticsEnabled} onValueChange={setHapticsEnabled} />
-            ),
         },
     ];
 
     return (
         <SettingSectionLayout label={label}>
             <View style={{ gap: 2 }}>
-                {themeSettings.map(({ children, icon, label }, index) => (
+                {appearanceSettings.map(({ children, icon, label }, index) => (
                     <Section
                         key={label}
                         label={label}
                         icon={icon}
                         disabled
                         index={index}
-                        totalLength={themeSettings.length}
+                        totalLength={appearanceSettings.length}
                     >
                         {children}
                     </Section>
@@ -147,7 +123,11 @@ const ThemeOption = memo(function ThemeOption({
             {Icon ? (
                 <Icon size={size} fill={selected ? activeColor : idleColor} />
             ) : (
-                <Text preset="control.sm" weight="medium" color={selected ? activeColor : idleColor}>
+                <Text
+                    preset="control.sm"
+                    weight="medium"
+                    color={selected ? activeColor : idleColor}
+                >
                     {label}
                 </Text>
             )}

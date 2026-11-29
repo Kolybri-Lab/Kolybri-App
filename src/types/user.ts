@@ -30,8 +30,6 @@ export interface UserProfile {
 export type AppTheme = "light" | "dark";
 
 export interface UserPreferences {
-    theme: AppTheme;
-    isFollowingSystem: boolean;
     dataPreferences: {
         sendData: "maximum" | "only_things" | "no";
         osInfo: boolean;

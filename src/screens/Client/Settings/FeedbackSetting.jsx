@@ -1,7 +1,6 @@
 import { Switch, Text, TextInput } from "@/components";
 import { SendingCheckLottie } from "@/components/lottie";
-import { useTheme } from "@/hooks/useThemeStore";
-import { useUserStore } from "@/hooks/useUserStore";
+import { useTheme, useThemeStore } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { sendDevReport } from "@/services/feedbackService";
 import { withAlpha } from "@/themes/color";
@@ -50,7 +49,7 @@ const TITLE_MAX_LENGTH = 50;
 
 export default function FeedbackScreen({ route }) {
     const label = route?.params?.label || "Vos retours";
-    const colorScheme = useUserStore((state) => state.preferences.theme);
+    const colorScheme = useThemeStore((state) => state.themeMode);
     const navigation = useNavigation();
     const [error, setError] = useState("");
     const { colors } = useTheme();
@@ -183,7 +182,12 @@ export default function FeedbackScreen({ route }) {
                             style={{ width: 140, height: 140 }}
                         />
                     </View>
-                    <Text preset="heading.section" size={18} weight="bold" align="center">
+                    <Text
+                        preset="heading.section"
+                        size={18}
+                        weight="bold"
+                        align="center"
+                    >
                         Merci pour votre retour !
                     </Text>
                     <Text
@@ -279,7 +283,12 @@ export default function FeedbackScreen({ route }) {
                         }}
                     >
                         <Text preset="control.md">Titre</Text>
-                        <Text preset="control.md" size={18} weight="bold" color={colors.brand.primary}>
+                        <Text
+                            preset="control.md"
+                            size={18}
+                            weight="bold"
+                            color={colors.brand.primary}
+                        >
                             *
                         </Text>
                     </View>
@@ -322,7 +331,12 @@ export default function FeedbackScreen({ route }) {
                         }}
                     >
                         <Text preset="control.md">Votre message</Text>
-                        <Text preset="control.md" size={18} weight="bold" color={colors.brand.primary}>
+                        <Text
+                            preset="control.md"
+                            size={18}
+                            weight="bold"
+                            color={colors.brand.primary}
+                        >
                             *
                         </Text>
                     </View>
@@ -463,8 +477,13 @@ function Option({
                 }}
             >
                 <View style={{ gap: 2, flex: 1 }}>
-                    <Text preset="cardTitle.md" weight="medium">{title}</Text>
-                    <Text preset="body.sm" color={withAlpha(colors.text.primary, 0.5)}>
+                    <Text preset="cardTitle.md" weight="medium">
+                        {title}
+                    </Text>
+                    <Text
+                        preset="body.sm"
+                        color={withAlpha(colors.text.primary, 0.5)}
+                    >
                         {subtitle}
                     </Text>
                 </View>
@@ -480,7 +499,11 @@ function Option({
                             borderRadius: 8,
                         }}
                     >
-                        <Text preset="badge.sm" weight="medium" color={colors.text.secondary}>
+                        <Text
+                            preset="badge.sm"
+                            weight="medium"
+                            color={colors.text.secondary}
+                        >
                             🔒 toujours incluse
                         </Text>
                     </View>
@@ -491,3 +514,4 @@ function Option({
         </View>
     );
 }
+

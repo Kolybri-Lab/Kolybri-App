@@ -4,19 +4,28 @@ import ContributorsScreen from "@/screens/Client/Settings/about/Contributors";
 import PlusScreen from "@/screens/Client/Settings/about/Plus";
 import AboutScreen from "@/screens/Client/Settings/AboutSetting";
 import AccountScreen from "@/screens/Client/Settings/AccountSetting";
+import AppearanceScreen from "@/screens/Client/Settings/AppearanceSetting";
 import DataAndConfidentialityScreen from "@/screens/Client/Settings/DataAndConfidentialitySetting";
+import DisplayScreen from "@/screens/Client/Settings/DisplaySetting";
 import FeedbackScreen from "@/screens/Client/Settings/FeedbackSetting";
+import InteractionsScreen from "@/screens/Client/Settings/InteractionsSetting";
 import ReleaseInfosScreen from "@/screens/Client/Settings/ReleaseNotesSetting";
 import SettingsScreen from "@/screens/Client/Settings/SettingsScreen";
-import ThemeScreen from "@/screens/Client/Settings/ThemeSetting";
 import { routesNames } from "../../../config/routesNames";
 
 const {
     settings: {
         home,
         account_settings: { account, data_and_confidentiality },
-        app_settings: { theme },
-        about_settings: { release_notes, about, contributors, plus, feedback, share },
+        app_settings: { appearance: theme, interactions, display },
+        about_settings: {
+            release_notes,
+            about,
+            contributors,
+            plus,
+            feedback,
+            share,
+        },
     },
 } = routesNames;
 
@@ -24,7 +33,9 @@ const settingsClientScreen = [
     createScreen(home, SettingsScreen),
     createScreen(account, AccountScreen),
     createScreen(data_and_confidentiality, DataAndConfidentialityScreen),
-    createScreen(theme, ThemeScreen),
+    createScreen(theme, AppearanceScreen),
+    createScreen(interactions, InteractionsScreen),
+    createScreen(display, DisplayScreen),
     createScreen(release_notes, ReleaseInfosScreen),
     createScreen(feedback, FeedbackScreen),
     createScreen(about, AboutScreen),
@@ -37,3 +48,4 @@ const settingsClientScreen = [
 ];
 
 export default settingsClientScreen;
+

@@ -34,14 +34,9 @@ export const useThemeStore = create<ThemeState>()(
             themeMode: "dark",
             followSystem: true,
             systemTheme: Appearance.getColorScheme() || "dark",
-            hapticsEnabled: true,
-            animationsEnabled: true,
-
             setThemeMode: (themeMode) => set({ themeMode, followSystem: false }),
             setFollowSystem: (followSystem) => set({ followSystem }),
             setSystemTheme: (systemTheme) => set({ systemTheme }),
-            setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
-            setAnimationsEnabled: (animationsEnabled) => set({ animationsEnabled }),
             getTheme: () => {
                 const { followSystem, systemTheme, themeMode } = get();
                 const activeMode = followSystem ? systemTheme : themeMode;
@@ -73,3 +68,4 @@ export const useActiveThemeMode = () => {
         state.followSystem ? state.systemTheme : state.themeMode
     );
 };
+

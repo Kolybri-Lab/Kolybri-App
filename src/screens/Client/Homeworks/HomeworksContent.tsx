@@ -27,6 +27,7 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { Plus } from "lucide-react-native";
 import type { ComponentType } from "react";
 import Animated, { LinearTransition } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
 const ScreenStackView = ScreenStack as ComponentType<any>;
@@ -54,7 +55,9 @@ export default function HomeworksContent() {
         open: false,
         documents: [],
     });
-    const [expandedHomeworkId, setExpandedHomeworkId] = useState<number | null>(null);
+    const [expandedHomeworkId, setExpandedHomeworkId] = useState<number | null>(
+        null
+    );
     const freeAnimRef = useRef<AnimatedLottieHandle | null>(null);
 
     const handleItemPress = useCallback((id: number) => {
@@ -87,7 +90,9 @@ export default function HomeworksContent() {
         return Array.isArray(tasks) ? tasks : [];
     }, [activeDate, homeworksData]);
 
-    const hasDates = Boolean(homeworksDates && Object.keys(homeworksDates).length > 0);
+    const hasDates = Boolean(
+        homeworksDates && Object.keys(homeworksDates).length > 0
+    );
     const isEmpty =
         !isLoading &&
         (!hasDates || (Boolean(activeDate) && displayTasks.length === 0));
@@ -123,6 +128,8 @@ export default function HomeworksContent() {
             : "";
     }, [progression]);
 
+    const insets = useSafeAreaInsets();
+
     return (
         <>
             <NewHomeworkModal visible={modalOpen} defaultDate={activeDate} />
@@ -144,6 +151,7 @@ export default function HomeworksContent() {
                             <RefreshControl
                                 refreshing={isRefetching}
                                 onRefresh={refetch}
+                                progressViewOffset={insets.top}
                             />
                         }
                         contentContainerStyle={{
@@ -155,11 +163,7 @@ export default function HomeworksContent() {
                             gap: 14,
                         }}
                     >
-                        <Text
-                            preset="heading.section"
-                            weight="bold"
-                            align="center"
-                        >
+                        <Text preset="heading.section" weight="bold" align="center">
                             Pas de devoir ! Tu es libre !
                         </Text>
                         <Pressable
@@ -247,10 +251,12 @@ export default function HomeworksContent() {
                                     dispatch={dispatch}
                                     homework={homework}
                                     isExpanded={expandedHomeworkId === homework.id}
-                                    onToggleExpand={() => handleItemPress(homework.id)}
-                                    onOpenDocuments={(documents: HomeworkDocument[]) =>
-                                        setDocumentModal({ open: true, documents })
+                                    onToggleExpand={() =>
+                                        handleItemPress(homework.id)
                                     }
+                                    onOpenDocuments={(
+                                        documents: HomeworkDocument[]
+                                    ) => setDocumentModal({ open: true, documents })}
                                 />
                             ))}
                             <AnimatedTouchableOpacity
@@ -281,3 +287,4 @@ export default function HomeworksContent() {
         </>
     );
 }
+

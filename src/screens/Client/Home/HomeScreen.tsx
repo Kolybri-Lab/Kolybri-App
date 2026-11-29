@@ -22,7 +22,7 @@ import {
     ScrollView,
     View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 const ScreenStackView = ScreenStack as ComponentType<any>;
 const ActiveCourseCardView = ActiveCourseCard as ComponentType<any>;
@@ -62,6 +62,7 @@ export default function HomeScreen() {
                 : require("../../../../assets/custom/default-user-picture.png"),
         [localPhotoUri]
     );
+    const insets = useSafeAreaInsets();
 
     return (
         <ScreenStackView>
@@ -71,6 +72,7 @@ export default function HomeScreen() {
                     scrollEventThrottle={16}
                     refreshControl={
                         <RefreshControl
+                            progressViewOffset={insets.top}
                             refreshing={isRefreshing}
                             onRefresh={handleRefresh}
                         />
@@ -158,9 +160,7 @@ export default function HomeScreen() {
                     <View style={{ gap: 26, marginTop: 10 }}>
                         <ActiveCourseCardView />
                         <View style={{ gap: 3 }}>
-                            <GeneralAveragePreviewView
-                                gradesData={gradesData}
-                            />
+                            <GeneralAveragePreviewView gradesData={gradesData} />
                             {(gradesData?.lastGrades?.length ?? 0) >= 1 && (
                                 <LastGradesView
                                     lastGradesObject={gradesData?.lastGrades}
@@ -176,3 +176,4 @@ export default function HomeScreen() {
         </ScreenStackView>
     );
 }
+

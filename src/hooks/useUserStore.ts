@@ -42,8 +42,6 @@ interface UserStoreState {
 }
 
 const DEFAULT_PREFERENCES: UserPreferences = {
-    theme: "dark",
-    isFollowingSystem: false,
     dataPreferences: {
         sendData: "only_things",
         osInfo: false,
@@ -150,3 +148,4 @@ export function shouldShowSharePrompt(sharePrompt: SharePromptState): boolean {
         SESSIONS_BETWEEN_RETRIES
     );
 }
+

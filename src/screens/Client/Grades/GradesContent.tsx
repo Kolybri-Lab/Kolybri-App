@@ -13,7 +13,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { type ComponentType, useCallback, useEffect, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 const SelectorView = Selector as ComponentType<any>;
 const DisciplineGroupItemView = DisciplineGroupItem as ComponentType<any>;
@@ -26,8 +26,12 @@ export default function GradesContent() {
     const token = useUserStore((state) => state.token);
     const { data: gradesData, isRefetching, refetch } = useGrades(token);
     const { state, dispatch } = useGrade();
-    const [periodes, setPeriodes] = useState<Array<{ label: string; value: string; id?: string }>>([]);
-    const [displayPeriode, setDisplayPeriode] = useState<Partial<FormattedPeriod> & Record<string, any>>({});
+    const [periodes, setPeriodes] = useState<
+        Array<{ label: string; value: string; id?: string }>
+    >([]);
+    const [displayPeriode, setDisplayPeriode] = useState<
+        Partial<FormattedPeriod> & Record<string, any>
+    >({});
     const [displayPeriodeName, setDisplayPeriodeName] = useState<string>(
         API.DEFAULT_PERIOD_KEY
     );
@@ -37,7 +41,9 @@ export default function GradesContent() {
     const [renderDisciplinesArray, setRenderDisciplineArray] = useState<any[]>([]);
     const [expandedChain, setExpandedChain] = useState<string | null>(null);
 
-    const [simulatedDisciplineCodes, setSimulatedDisciplineCodes] = useState<Record<string, any>>({});
+    const [simulatedDisciplineCodes, setSimulatedDisciplineCodes] = useState<
+        Record<string, any>
+    >({});
 
     useSimulation({
         dispatch,
@@ -98,7 +104,10 @@ export default function GradesContent() {
         try {
             setRenderDisciplineArray(flattenDisciplines(displayPeriode.groups));
             setGeneralAverage(
-                new Period(displayPeriode, displayPeriodeName).makeGeneralAverage() ?? 0
+                new Period(
+                    displayPeriode,
+                    displayPeriodeName
+                ).makeGeneralAverage() ?? 0
             );
 
             setGlobalStreakScore(displayPeriode.globalStreakScore ?? 0);
@@ -112,6 +121,7 @@ export default function GradesContent() {
     }, []);
 
     const styles = createStyles(colors);
+    const insets = useSafeAreaInsets();
 
     return (
         <View style={{ flex: 1 }}>
@@ -121,6 +131,7 @@ export default function GradesContent() {
                     <RefreshControl
                         refreshing={isRefetching}
                         onRefresh={refetch}
+                        progressViewOffset={insets.top}
                     />
                 }
             >
@@ -145,8 +156,13 @@ export default function GradesContent() {
                             onSelect={(item: any) => {
                                 const value = item?.value ?? item?.id ?? item;
                                 const changedPeriod = gradesData[value];
-                                if (changedPeriod && typeof changedPeriod === "object") {
-                                    setDisplayPeriode(changedPeriod as FormattedPeriod);
+                                if (
+                                    changedPeriod &&
+                                    typeof changedPeriod === "object"
+                                ) {
+                                    setDisplayPeriode(
+                                        changedPeriod as FormattedPeriod
+                                    );
                                     setDisplayPeriodeName(value);
                                 }
                             }}
@@ -234,3 +250,4 @@ const createStyles = (_colors: any) =>
             zIndex: -1,
         },
     });
+
