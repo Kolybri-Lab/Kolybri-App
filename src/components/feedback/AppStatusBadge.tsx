@@ -29,8 +29,6 @@ const RECONNECTED_DURATION_MS = 2000;
 export function AppStatusBadge() {
     const { colors } = useTheme();
 
-    // const isEnabled =
-
     const isFetching = useIsFetching();
     const activeMutations = useIsMutating({
         predicate: (mutation) =>

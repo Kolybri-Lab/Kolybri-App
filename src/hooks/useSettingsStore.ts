@@ -16,7 +16,7 @@ interface AccountSettings {
 }
 
 interface AppSettings {
-    appearance: Record<string, never>;
+    appearance: {};
     display: { showStatusBadge: boolean };
     interactions: { playAnimations: boolean; hapticsFeedback: boolean };
 }
@@ -75,3 +75,4 @@ export const useSettingsStore = create<SettingsStore>()(
         }
     )
 );
+

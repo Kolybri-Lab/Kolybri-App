@@ -6,7 +6,7 @@ import {
 } from "@react-navigation/bottom-tabs";
 import type { ComponentType } from "react";
 import { View } from "react-native";
-import { NavigationBottomBar } from "../../../../components";
+import { FeatureGate, NavigationBottomBar } from "../../../../components";
 import { routesNames } from "../../../config/routesNames";
 import tabClientScreens from "./indexClientTabs";
 
@@ -16,7 +16,9 @@ const NavigationBottomBarView =
 
 const renderTabBar = (props: BottomTabBarProps) => (
     <View>
-        <AppStatusBadge />
+        <FeatureGate when={(s) => s.display.showStatusBadge}>
+            <AppStatusBadge />
+        </FeatureGate>
         <NavigationBottomBarView {...props} />
     </View>
 );
@@ -43,3 +45,4 @@ export default function Tabs() {
         </Tab.Navigator>
     );
 }
+
