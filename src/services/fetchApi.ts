@@ -1,9 +1,9 @@
 import { API } from "@/constants/api/api";
 import { useUserStore } from "@/hooks/useUserStore";
+import { logger } from "@/utils/logger";
 import { fetch } from "expo/fetch";
 import { errorNormalizer } from "./errorNormalizer";
 import { convertApiResponse } from "./responseUtils";
-import { logger } from "@/utils/logger";
 
 export default async function fetchApi<T>(
     url: string,
@@ -14,7 +14,6 @@ export default async function fetchApi<T>(
     try {
         const token =
             requestPayload?.headers?.["X-Token"] || useUserStore.getState().token;
-
         if (token === "guest_token" && !url.includes("/login.awp")) {
             logger.log(`[FETCH GUEST] ${reqMethod} ${url}`);
             const { getGuestData } = require("@/mock/guest/guestData");
@@ -27,15 +26,23 @@ export default async function fetchApi<T>(
         }
 
         const defaultHeaders = {
-            "User-Agent": `Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0`,
+            "User-Agent": `Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0`,
         };
 
-        const reqBody =
-            reqMethod !== "GET"
-                ? requestPayload?.body
-                    ? `data=${encodeURIComponent(JSON.stringify(requestPayload?.body))}`
-                    : "data={}"
-                : null;
+        const isLogin = url.includes("/login.awp");
+
+        const buildBody = (payload) => {
+            if (reqMethod === "GET") return null;
+            if (!payload) return "data={}";
+
+            const json = JSON.stringify(payload);
+
+            return isLogin
+                ? `data=${json.replace(/&/g, "%26")}` // idk why but work, we may need to add filters in the future.
+                : `data=${encodeURIComponent(json)}`;
+        };
+
+        const reqBody = buildBody(requestPayload?.body);
         const requestConfig = {
             ...requestPayload,
             headers: {
@@ -56,6 +63,7 @@ export default async function fetchApi<T>(
                 : url;
 
         logger.log(`[FETCH] ${reqMethod} ${url}`);
+        logger.log(reqBody, requestConfig, requestPayload);
         const apiResponse = await fetch(url, requestConfig);
         const duration = Date.now() - startTime;
         logger.log(
@@ -70,6 +78,7 @@ export default async function fetchApi<T>(
         }
 
         const data = await convertApiResponse(apiResponse);
+        logger.log("[RAW]", JSON.stringify(data));
 
         if (!data) {
             throw {
@@ -114,3 +123,4 @@ export default async function fetchApi<T>(
         throw normalizedError || error;
     }
 }
+

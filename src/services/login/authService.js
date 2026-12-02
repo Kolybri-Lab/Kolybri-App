@@ -39,6 +39,7 @@ const authService = {
                               motdepasse: password,
                               isReLogin: false,
                               uuid: "",
+                              fa: [],
                           },
                 method: "POST",
                 headers: headers,
@@ -106,3 +107,4 @@ const authService = {
 };
 
 export default authService;
+
