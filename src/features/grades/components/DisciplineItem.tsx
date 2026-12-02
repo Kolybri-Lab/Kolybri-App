@@ -1,7 +1,7 @@
-import { Text as CoreText } from "@/components/core";
+import { Text } from "@/components/core";
 import { formatGradeText } from "@/features/grades/utils/helpers";
 import { useTheme } from "@/hooks/useThemeStore";
-import { addOpacityToCssRgb } from "@/utils/colorGenerator";
+import { withAlpha } from "@/themes/color";
 import { useEffect, useState } from "react";
 import { TouchableOpacity, View } from "react-native";
 import Animated, {
@@ -17,7 +17,6 @@ import Grade from "../models/Grade";
 import GradeItem from "./GradeItem";
 import SimpleFlamme from "./SimpleFlamme";
 import SimulatedGradeItem from "./SimulatedGradeItem";
-const Text = CoreText as any;
 
 interface DisciplineItemProps {
     discipline: Discipline;
@@ -117,12 +116,12 @@ export default function DisciplineItem({
         { label: "Min", value: discipline.averageDatas?.minAverage },
     ];
 
-    const mainColor = colors?.surface?.default ?? "hsla(240, 11%, 20%, 1.00)";
-    const secondaryColor = colors?.surface?.default ?? "hsl(240, 27%, 16%)";
-    const txt1Color = colors?.text?.primary ?? colors?.text?.primary ?? "#FFFFFF";
+    const mainColor = colors.surface.default;
+    const secondaryColor = colors.surface.default;
+    const txt1Color = colors.text.primary;
 
     const boxStyle = {
-        backgroundColor: addOpacityToCssRgb(mainColor, 0.3),
+        backgroundColor: withAlpha(mainColor, 0.3),
         paddingHorizontal: 20,
         paddingVertical: 8,
         borderRadius: 8,
@@ -179,13 +178,15 @@ export default function DisciplineItem({
                                 size={50}
                             />
                             <Text
+                                preset="metric.md"
+                                weight="semibold"
                                 align="center"
-                                color={"white"}
+                                // White text over the orange/gray flame SVG
+                                color="white"
+                                maxFontSizeMultiplier={1.15}
                                 style={{
                                     marginTop: -43,
                                     marginLeft: -2,
-                                    fontSize: 22,
-                                    fontFamily: "SemiBold",
                                 }}
                             >
                                 {discipline.streakCount}
@@ -200,21 +201,17 @@ export default function DisciplineItem({
                             }}
                         >
                             <Text
+                                preset="cardTitle.lg"
                                 oneLine
-                                style={{
-                                    fontFamily: "Bold",
-                                    fontSize: 18,
-                                    color: discipline.color,
-                                }}
+                                color={discipline.color}
                             >
                                 {discipline.libelle}
                             </Text>
                             {teachersText.length > 0 && (
                                 <Text
+                                    preset="meta.md"
                                     style={{
                                         opacity: 0.72,
-                                        fontFamily: "Medium",
-                                        fontSize: 14,
                                         marginTop: -3,
                                     }}
                                     oneLine
@@ -228,22 +225,22 @@ export default function DisciplineItem({
                         style={{
                             width: 86,
                             height: 40,
-                            backgroundColor: addOpacityToCssRgb(
+                            backgroundColor: withAlpha(
                                 discipline.color,
                                 0.12
                             ),
                             alignItems: "center",
                             justifyContent: "center",
                             borderWidth: 1,
-                            borderColor: addOpacityToCssRgb(discipline.color, 0.2),
+                            borderColor: withAlpha(discipline.color, 0.2),
                             borderRadius: 7,
                         }}
                     >
                         <Text
+                            preset="metric.lg"
+                            color={discipline.color}
+                            maxFontSizeMultiplier={1.15}
                             style={{
-                                color: discipline.color,
-                                fontFamily: "Bold",
-                                fontSize: 26,
                                 marginTop: -1,
                             }}
                         >
@@ -255,7 +252,7 @@ export default function DisciplineItem({
                 <Animated.View style={[{ gap: 8 }, contentAnimatedStyle]}>
                     <View
                         style={{
-                            backgroundColor: addOpacityToCssRgb(txt1Color, 0.4),
+                            backgroundColor: withAlpha(txt1Color, 0.4),
                             height: 2,
                             borderRadius: 5,
                             marginHorizontal: 20,
@@ -276,9 +273,9 @@ export default function DisciplineItem({
                                     marginBottom: 10,
                                 }}
                             >
-                                <Text style={{ marginBottom: 8 }}>{label}</Text>
+                                <Text preset="meta.md" style={{ marginBottom: 8 }}>{label}</Text>
                                 <View style={boxStyle}>
-                                    <Text preset="label2">
+                                    <Text preset="metric.xs">
                                         {formatGradeText(value)}
                                     </Text>
                                 </View>
@@ -317,7 +314,7 @@ export default function DisciplineItem({
                                 style={{
                                     alignItems: "center",
                                     justifyContent: "center",
-                                    backgroundColor: addOpacityToCssRgb(
+                                    backgroundColor: withAlpha(
                                         mainColor,
                                         0.8
                                     ),
@@ -326,7 +323,7 @@ export default function DisciplineItem({
                                     borderRadius: 20,
                                 }}
                             >
-                                <Text preset="h3" align="center" marginTop={-3}>
+                                <Text preset="control.lg" size={24} weight="bold" align="center">
                                     +
                                 </Text>
                             </View>

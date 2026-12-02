@@ -42,8 +42,6 @@ interface UserStoreState {
 }
 
 const DEFAULT_PREFERENCES: UserPreferences = {
-    theme: "dark",
-    isFollowingSystem: false,
     dataPreferences: {
         sendData: "only_things",
         osInfo: false,
@@ -131,7 +129,6 @@ export const useUserStore = create<UserStoreState>()(
                 profile: state.profile,
                 preferences: state.preferences,
                 sharePrompt: state.sharePrompt,
-                token: state.token,
             }),
             onRehydrateStorage: () => (state) => {
                 state?.setHasHydrated(true);
@@ -151,3 +148,4 @@ export function shouldShowSharePrompt(sharePrompt: SharePromptState): boolean {
         SESSIONS_BETWEEN_RETRIES
     );
 }
+

@@ -25,6 +25,7 @@ interface CustomDataState {
     addCustomHomework: (homework: Homework) => void;
     toggleCustomHomeworkDone: (id: number) => void;
     removeCustomHomework: (id: number) => void;
+    pruneExpiredHomeworks: (minDate: string) => void;
     clearCustomHomeworks: () => void;
 
     addSimulatedGrade: (grade: SimulatedGrade) => void;
@@ -38,8 +39,8 @@ interface CustomDataState {
 export const useCustomDataStore = create<CustomDataState>()(
     persist(
         (set, get) => ({
-            customHomeworks: [],
-            simulatedGrades: [],
+            customHomeworks: [] as Homework[],
+            simulatedGrades: [] as SimulatedGrade[],
             selectedGradePeriodInfos: null,
             selectedGradePeriod: null,
 
@@ -66,6 +67,16 @@ export const useCustomDataStore = create<CustomDataState>()(
                         (hw) => hw.id !== id
                     ),
                 })),
+
+            pruneExpiredHomeworks: (minDate) => {
+                const current = get().customHomeworks;
+                const filtered = current.filter(
+                    (hw) => !hw.date || hw.date >= minDate
+                );
+                if (filtered.length !== current.length) {
+                    set({ customHomeworks: filtered });
+                }
+            },
 
             clearCustomHomeworks: () =>
                 set({

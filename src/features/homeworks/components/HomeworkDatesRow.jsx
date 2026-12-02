@@ -43,7 +43,7 @@ export const HomeworkDateItem = memo(
                             backgroundColor: colors.surface.default,
                             borderRadius: 16,
                             borderWidth: allTasksCompleted ? 1.5 : 0,
-                            borderColor: "#129e43",
+                            borderColor: colors.state.success,
                         },
                         animatedStyle,
                     ]}
@@ -51,21 +51,17 @@ export const HomeworkDateItem = memo(
                     activeOpacity={0.7}
                 >
                     <Text
-                        style={{
-                            fontSize: 20,
-                            fontFamily: "SemiBold",
-                            color: isEvaluation ? "#ff4b4b" : colors.text.primary,
-                        }}
+                        preset="control.lg"
+                        color={isEvaluation ? colors.state.warning : colors.text.primary}
+                        maxFontSizeMultiplier={1.15}
                     >
                         {contracted[1]}
                     </Text>
                     <Text
-                        style={{
-                            fontSize: 20,
-                            fontFamily: "SemiBold",
-                            color: isEvaluation ? "#ff4b4b" : colors.text.primary,
-                            marginTop: -12,
-                        }}
+                        preset="control.lg"
+                        color={isEvaluation ? colors.state.warning : colors.text.primary}
+                        maxFontSizeMultiplier={1.15}
+                        style={{ marginTop: -2 }}
                     >
                         {contracted[0]}
                     </Text>

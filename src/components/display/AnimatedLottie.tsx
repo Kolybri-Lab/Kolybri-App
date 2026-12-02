@@ -1,5 +1,5 @@
 // components/AnimatedLottie.tsx
-import { useThemeStore } from "@/hooks/useThemeStore";
+import { useSettingsStore } from "@/hooks/useSettingsStore";
 import LottieView, { type LottieViewProps } from "lottie-react-native";
 import { forwardRef, useImperativeHandle, useRef } from "react";
 
@@ -12,7 +12,9 @@ export type AnimatedLottieHandle = Pick<
 
 const AnimatedLottie = forwardRef<AnimatedLottieHandle, AnimatedLottieProps>(
     function AnimatedLottie({ autoPlay, loop, progress, ...rest }, ref) {
-        const animationsEnabled = useThemeStore((state) => state.animationsEnabled);
+        const animationsEnabled = useSettingsStore(
+            (state) => state.interactions.playAnimations
+        );
         const innerRef = useRef<LottieView>(null);
 
         useImperativeHandle(
@@ -43,3 +45,4 @@ const AnimatedLottie = forwardRef<AnimatedLottieHandle, AnimatedLottieProps>(
 );
 
 export default AnimatedLottie;
+

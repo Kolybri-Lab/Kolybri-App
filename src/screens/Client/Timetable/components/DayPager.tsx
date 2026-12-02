@@ -1,12 +1,20 @@
+import { Text } from "@/components";
 import { FlatDay } from "@/features/timetable";
+import { useNetworkStore } from "@/hooks/useNetworkStore";
+import { useTheme } from "@/hooks/useThemeStore";
+import { WifiOff } from "lucide-react-native";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, ScrollView, View } from "react-native";
+import { FlatList, RefreshControl, ScrollView, View } from "react-native";
 import { DayViewBreak, DayViewCourse } from "./DayViewCards";
 import { DayViewLeave } from "./DayViewLeave";
 import { useTimetablePagerStore } from "./timetablePagerStore";
 
 const HORIZONTAL_PADDING = 22;
 const PAGE_GAP = 16;
+
+const PageSeparator = memo(function PageSeparator() {
+    return <View style={{ width: PAGE_GAP }} />;
+});
 
 export const isLeaveDay = (day: FlatDay): boolean => {
     const hasCourses = day.items.some((item) => item.kind === "course");
@@ -20,10 +28,14 @@ const DayPage = memo(function DayPage({
     day,
     width,
     pageIndex,
+    isRefetching,
+    onRefresh,
 }: {
     day: FlatDay;
     width: number;
     pageIndex: number;
+    isRefetching?: boolean;
+    onRefresh?: () => void;
 }) {
     const leaveDay = useMemo(() => isLeaveDay(day), [day]);
 
@@ -37,10 +49,21 @@ const DayPage = memo(function DayPage({
         []
     );
 
+    const refreshControl = onRefresh ? (
+        <RefreshControl refreshing={Boolean(isRefetching)} onRefresh={onRefresh} />
+    ) : undefined;
+
     if (leaveDay) {
         return (
             <View style={{ width, flex: 1, paddingHorizontal: HORIZONTAL_PADDING }}>
-                <DayViewLeave pageIndex={pageIndex} />
+                <ScrollView
+                    style={{ flex: 1 }}
+                    contentContainerStyle={{ flexGrow: 1 }}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={refreshControl}
+                >
+                    <DayViewLeave pageIndex={pageIndex} />
+                </ScrollView>
             </View>
         );
     }
@@ -56,6 +79,7 @@ const DayPage = memo(function DayPage({
                 }}
                 showsVerticalScrollIndicator={false}
                 nestedScrollEnabled
+                refreshControl={refreshControl}
             >
                 {day.items.map((item) =>
                     item.kind === "course" ? (
@@ -78,6 +102,8 @@ interface DayPagerProps {
     onIndexChange: (index: number) => void;
     onExtendForward?: () => void;
     onExtendBackward?: () => void;
+    isRefetching?: boolean;
+    onRefresh?: () => void;
 }
 
 function DayPager({
@@ -86,8 +112,12 @@ function DayPager({
     onIndexChange,
     onExtendForward,
     onExtendBackward,
+    isRefetching,
+    onRefresh,
 }: DayPagerProps) {
     const [containerWidth, setContainerWidth] = useState(0);
+    const { colors } = useTheme();
+    const isOffline = useNetworkStore((state) => state.isOfflineMode);
     const listRef = useRef<FlatList>(null);
     const currentIndex = useRef(index);
 
@@ -111,6 +141,7 @@ function DayPager({
 
     const checkThresholds = useCallback(
         (targetIndex: number) => {
+            if (isOffline) return;
             // Antérieur à J-3 (3 jours ou moins depuis le début)
             if (targetIndex <= 3) {
                 onExtendBackward?.();
@@ -120,7 +151,7 @@ function DayPager({
                 onExtendForward?.();
             }
         },
-        [days.length, onExtendBackward, onExtendForward]
+        [isOffline, days.length, onExtendBackward, onExtendForward]
     );
 
     useEffect(() => {
@@ -166,6 +197,21 @@ function DayPager({
                 e.nativeEvent.contentOffset.x / snapInterval
             );
 
+            if (nextIndex >= days.length) {
+                const lastIndex = Math.max(0, days.length - 1);
+                isProgrammaticScrollRef.current = true;
+                currentIndex.current = lastIndex;
+                listRef.current?.scrollToOffset({
+                    offset: lastIndex * snapInterval,
+                    animated: true,
+                });
+                const lastDay = days[lastIndex];
+                useTimetablePagerStore
+                    .getState()
+                    .setBoth(lastIndex, lastDay ? isLeaveDay(lastDay) : false);
+                return;
+            }
+
             const nextDay = days[nextIndex];
             const isLeave = nextDay ? isLeaveDay(nextDay) : false;
             useTimetablePagerStore.getState().setBoth(nextIndex, isLeave);
@@ -179,24 +225,21 @@ function DayPager({
         [snapInterval, onIndexChange, checkThresholds, days]
     );
 
+    const keyExtractor = useCallback((day: FlatDay) => day.date, []);
+
     const renderItem = useCallback(
         ({ item, index: itemIndex }: { item: FlatDay; index: number }) => {
             return (
-                <View
-                    style={{
-                        width: pageWidth,
-                        marginRight: itemIndex < days.length - 1 ? PAGE_GAP : 0,
-                    }}
-                >
-                    <DayPage
-                        day={item}
-                        width={pageWidth}
-                        pageIndex={itemIndex}
-                    />
-                </View>
+                <DayPage
+                    day={item}
+                    width={pageWidth}
+                    pageIndex={itemIndex}
+                    isRefetching={isRefetching}
+                    onRefresh={onRefresh}
+                />
             );
         },
-        [pageWidth, days.length]
+        [pageWidth, isRefetching, onRefresh]
     );
 
     const getItemLayout = useCallback(
@@ -208,6 +251,41 @@ function DayPager({
         [snapInterval]
     );
 
+    const offlineFooter = useMemo(() => {
+        if (!isOffline || pageWidth === 0) return null;
+        return (
+            <View
+                style={{
+                    width: Math.round(pageWidth * 0.6),
+                    marginLeft: PAGE_GAP,
+                    flex: 1,
+                    alignItems: "flex-start",
+                    justifyContent: "center",
+                    paddingLeft: 12,
+                    paddingRight: 20,
+                    gap: 8,
+                }}
+            >
+                <WifiOff size={26} color={colors.text.secondary} />
+                <Text
+                    preset="body.lg"
+                    weight="medium"
+                    align="left"
+                    color={colors.text.primary}
+                >
+                    Hors connexion
+                </Text>
+                <Text
+                    preset="body.sm"
+                    align="left"
+                    color={colors.text.secondary}
+                >
+                    Reconnectez-vous pour voir la suite.
+                </Text>
+            </View>
+        );
+    }, [isOffline, pageWidth, colors.text.primary, colors.text.secondary]);
+
     return (
         <View
             style={{ flex: 1, width: "100%" }}
@@ -217,8 +295,10 @@ function DayPager({
                 <FlatList
                     ref={listRef}
                     data={days}
-                    keyExtractor={(day) => day.date}
+                    keyExtractor={keyExtractor}
                     renderItem={renderItem}
+                    ItemSeparatorComponent={PageSeparator}
+                    ListFooterComponent={offlineFooter}
                     getItemLayout={getItemLayout}
                     initialScrollIndex={index >= 0 ? index : 0}
                     horizontal

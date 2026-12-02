@@ -1,6 +1,6 @@
 import { Text } from "@/components/core";
 import { CopyLeft } from "@/components/svg";
-import { CONFIG } from "@/constants/config";
+import { CONFIG, GITHUB_URL } from "@/constants/config";
 import { useTheme } from "@/hooks/useThemeStore";
 import { logger } from "@/utils/logger";
 import { fetch } from "expo/fetch";
@@ -18,11 +18,15 @@ import {
     Title,
 } from "../../components";
 
-const GITHUB_REPO = "as2pick/EcoleDirectePlus-Mobile";
+const GITHUB_REPO = "Kolybri-Lab/Kolybri-App";
 const MAIN_DEVS_LOGINS = ["as2pick", "Lucilus78"];
 
-const Paragraph = ({ children }) => {
-    return <Text style={styles.paragraph}>{children}</Text>;
+const Paragraph = ({ style, children }) => {
+    return (
+        <Text preset="body.md" style={[styles.paragraph, style]}>
+            {children}
+        </Text>
+    );
 };
 
 const Link = ({ href, isPeople = false, children }) => {
@@ -30,7 +34,9 @@ const Link = ({ href, isPeople = false, children }) => {
     return (
         <LinkText
             href={String(href)}
-            color={colors.text.brand}
+            preset="body.md"
+            weight="semibold"
+            color={colors.brand.primary}
             underline={isPeople}
         >
             {children}
@@ -97,16 +103,20 @@ export default function PrivacyPolicyScreen() {
     const dependenciesList = Object.keys(packageJson.dependencies);
 
     return (
-        <ScreenStack style={{ flex: 1, backgroundColor: colors.background.auth }}>
+        <ScreenStack style={{ flex: 1, backgroundColor: colors.background.app }}>
             <View style={{ marginHorizontal: 20 }}>
                 <GoBackHeader />
             </View>
             <ScrollView showsVerticalScrollIndicator={false}>
                 <View>
                     <Title>Politique de confidentialité – Kolybri</Title>
-                    <Paragraph style={{ fontStyle: "italic" }}>
+                    <Text
+                        preset="meta.md"
+                        color={colors.text.secondary}
+                        style={styles.paragraph}
+                    >
                         Dernière mise à jour : 12 septembre 2026
-                    </Paragraph>
+                    </Text>
 
                     <Subtitle>1. Présentation</Subtitle>
                     <Paragraph>
@@ -582,14 +592,7 @@ export default function PrivacyPolicyScreen() {
                 <Paragraph>
                     • Curieux et motivé ? Rejoignez nous et participez au
                     développement de Kolybri à travers le{" "}
-                    <Link
-                        href={
-                            "https://github.com/Kolybri-Lab/EcoleDirectePlus-Mobile"
-                        }
-                    >
-                        dépôt Github
-                    </Link>
-                    .
+                    <Link href={GITHUB_URL}>dépôt Github</Link>.
                 </Paragraph>
                 <Paragraph>
                     • Rencontrez la communauté de Kolybri en rejoignant le{" "}
@@ -634,9 +637,13 @@ export default function PrivacyPolicyScreen() {
                         marginTop: 14,
                     }}
                 >
-                    <Text>Copyleft 2026</Text>
+                    <Text preset="meta.sm" color={colors.text.secondary}>
+                        Copyleft 2026
+                    </Text>
                     <CopyLeft size={17} />
-                    <Text>Kolybri</Text>
+                    <Text preset="meta.sm" color={colors.text.secondary}>
+                        Kolybri
+                    </Text>
                 </SafeAreaView>
             </ScrollView>
         </ScreenStack>

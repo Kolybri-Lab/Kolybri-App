@@ -1,6 +1,14 @@
-export interface SubjectColorContext {
-    color?: string;
+export interface SubjectColor {
+    light: string;
+    dark: string;
+}
+
+export interface OfficialSubject {
+    code: string;
+    name: string;
+    teachers: string[];
     index: number;
+    color: SubjectColor;
 }
 
 export interface UserProfile {
@@ -22,8 +30,6 @@ export interface UserProfile {
 export type AppTheme = "light" | "dark";
 
 export interface UserPreferences {
-    theme: AppTheme;
-    isFollowingSystem: boolean;
     dataPreferences: {
         sendData: "maximum" | "only_things" | "no";
         osInfo: boolean;

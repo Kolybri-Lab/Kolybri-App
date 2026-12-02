@@ -1,6 +1,6 @@
-import { AnimatedLottie, Switch, Text } from "@/components";
-import { useTheme } from "@/hooks/useThemeStore";
-import { useUserStore } from "@/hooks/useUserStore";
+import { Switch, Text, TextInput } from "@/components";
+import { SendingCheckLottie } from "@/components/lottie";
+import { useTheme, useThemeStore } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { sendDevReport } from "@/services/feedbackService";
 import { withAlpha } from "@/themes/color";
@@ -14,11 +14,9 @@ import {
     Platform,
     Pressable,
     ScrollView,
-    TextInput,
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import SendingCheckAnimation from "../../../../assets/lottie/Sending Check.json";
 import SettingSectionLayout from "./components/SettingSectionLayout";
 
 const THEMES_OPT = { dark: "Sombre", light: "Clair" };
@@ -51,7 +49,7 @@ const TITLE_MAX_LENGTH = 50;
 
 export default function FeedbackScreen({ route }) {
     const label = route?.params?.label || "Vos retours";
-    const colorScheme = useUserStore((state) => state.preferences.theme);
+    const colorScheme = useThemeStore((state) => state.themeMode);
     const navigation = useNavigation();
     const [error, setError] = useState("");
     const { colors } = useTheme();
@@ -172,24 +170,28 @@ export default function FeedbackScreen({ route }) {
                             width: 94,
                             height: 94,
                             borderRadius: 90,
-                            backgroundColor: "hsla(140, 60%, 55%, .16)",
+                            backgroundColor: withAlpha(colors.state.success, 0.16),
                             alignItems: "center",
                             justifyContent: "center",
                             marginBottom: 8,
                         }}
                     >
-                        <AnimatedLottie
+                        <SendingCheckLottie
                             loop={false}
                             autoPlay
-                            source={SendingCheckAnimation}
                             style={{ width: 140, height: 140 }}
                         />
                     </View>
-                    <Text preset="title1" align="center">
+                    <Text
+                        preset="heading.section"
+                        size={18}
+                        weight="bold"
+                        align="center"
+                    >
                         Merci pour votre retour !
                     </Text>
                     <Text
-                        preset="body1"
+                        preset="body.lg"
                         color={withAlpha(colors.text.primary, 0.6)}
                         align="center"
                     >
@@ -205,7 +207,7 @@ export default function FeedbackScreen({ route }) {
                             });
                         }}
                         style={{
-                            backgroundColor: "#7C83EB",
+                            backgroundColor: colors.brand.primary,
                             paddingVertical: 14,
                             paddingHorizontal: 28,
                             borderRadius: 14,
@@ -213,7 +215,9 @@ export default function FeedbackScreen({ route }) {
                             marginTop: 16,
                         }}
                     >
-                        <Text preset="label1">Retour aux paramètres</Text>
+                        <Text preset="control.md" color={colors.text.onBrand}>
+                            Retour aux paramètres
+                        </Text>
                     </Pressable>
                 </SafeAreaView>
             </SettingSectionLayout>
@@ -227,7 +231,7 @@ export default function FeedbackScreen({ route }) {
         >
             <ScrollView contentContainerStyle={{ gap: 16, flex: 1 }}>
                 <View style={{ gap: 8 }}>
-                    <Text preset="label1">Sur quoi porte votre retour ?</Text>
+                    <Text preset="control.md">Sur quoi porte votre retour ?</Text>
                     <ScrollView
                         horizontal
                         contentContainerStyle={{ gap: 8 }}
@@ -254,10 +258,11 @@ export default function FeedbackScreen({ route }) {
                                     }}
                                 >
                                     <Text
-                                        preset="body1"
+                                        preset="control.md"
+                                        weight="medium"
                                         color={
                                             isActive
-                                                ? colors.text.brand
+                                                ? colors.brand.primary
                                                 : withAlpha(colors.text.primary, 0.6)
                                         }
                                     >
@@ -277,8 +282,13 @@ export default function FeedbackScreen({ route }) {
                             gap: 6,
                         }}
                     >
-                        <Text preset="label1">Titre</Text>
-                        <Text preset="title1" color="hsl(236, 74%, 70%)">
+                        <Text preset="control.md">Titre</Text>
+                        <Text
+                            preset="control.md"
+                            size={18}
+                            weight="bold"
+                            color={colors.brand.primary}
+                        >
                             *
                         </Text>
                     </View>
@@ -306,7 +316,7 @@ export default function FeedbackScreen({ route }) {
                                 0.4
                             )}
                         />
-                        <Text preset="body3" align="right">
+                        <Text preset="meta.sm" align="right">
                             {formValues.message.length}/{TITLE_MAX_LENGTH}
                         </Text>
                     </View>
@@ -320,8 +330,13 @@ export default function FeedbackScreen({ route }) {
                             gap: 6,
                         }}
                     >
-                        <Text preset="label1">Votre message</Text>
-                        <Text preset="title1" color="hsl(236, 74%, 70%)">
+                        <Text preset="control.md">Votre message</Text>
+                        <Text
+                            preset="control.md"
+                            size={18}
+                            weight="bold"
+                            color={colors.brand.primary}
+                        >
                             *
                         </Text>
                     </View>
@@ -352,13 +367,13 @@ export default function FeedbackScreen({ route }) {
                             )}
                         />
                         <View style={{ flexDirection: "row" }}>
-                            <Text preset="body3" style={{ flexShrink: 1 }}>
+                            <Text preset="body.sm" style={{ flexShrink: 1 }}>
                                 Note: si vous souhaitez un retour de notre part
                                 pensez à indiquer un moyen de contact dans votre
                                 message (Discord, e-mail, etc)
                             </Text>
                             <Text
-                                preset="body3"
+                                preset="meta.sm"
                                 align="right"
                                 style={{ flexShrink: 0 }}
                             >
@@ -371,7 +386,7 @@ export default function FeedbackScreen({ route }) {
                 <View
                     style={{
                         height: 2,
-                        backgroundColor: "hsla(0, 0%, 100%, .3)",
+                        backgroundColor: colors.border.subtle,
                         marginVertical: 10,
                     }}
                 />
@@ -390,10 +405,10 @@ export default function FeedbackScreen({ route }) {
                         }}
                     >
                         <View style={{ gap: 2 }}>
-                            <Text preset="label1">
+                            <Text preset="control.md">
                                 Informations techniques envoyées
                             </Text>
-                            <Text preset="body3">
+                            <Text preset="body.sm">
                                 Elles aident les developpeurs à corriger les
                                 problèmes.{"\n"}
                                 Choisissez ce que vous partagez.
@@ -411,19 +426,19 @@ export default function FeedbackScreen({ route }) {
                             />
                         ))}
                     </View>
-                    {error && <Text color="hsl(5, 33%, 52%)">{error}</Text>}
+                    {error && <Text color={colors.state.warning}>{error}</Text>}
                     <Pressable
                         onPress={sendFeedback}
                         disabled={isSending}
                         style={{
-                            backgroundColor: colors.brand.highlight,
+                            backgroundColor: colors.brand.primary,
                             paddingVertical: 14,
                             borderRadius: 14,
                             alignItems: "center",
                             opacity: isSending ? 0.6 : 1,
                         }}
                     >
-                        <Text preset="label1" color={colors.text.onBrand}>
+                        <Text preset="control.md" color={colors.text.onBrand}>
                             {isSending ? "En cours d'envoi..." : "Envoyer"}
                         </Text>
                     </Pressable>
@@ -462,8 +477,13 @@ function Option({
                 }}
             >
                 <View style={{ gap: 2, flex: 1 }}>
-                    <Text preset="body1">{title}</Text>
-                    <Text preset="body3" color={withAlpha(colors.text.primary, 0.5)}>
+                    <Text preset="cardTitle.md" weight="medium">
+                        {title}
+                    </Text>
+                    <Text
+                        preset="body.sm"
+                        color={withAlpha(colors.text.primary, 0.5)}
+                    >
                         {subtitle}
                     </Text>
                 </View>
@@ -479,7 +499,11 @@ function Option({
                             borderRadius: 8,
                         }}
                     >
-                        <Text preset="body3" opacity={0.5}>
+                        <Text
+                            preset="badge.sm"
+                            weight="medium"
+                            color={colors.text.secondary}
+                        >
                             🔒 toujours incluse
                         </Text>
                     </View>
@@ -490,3 +514,4 @@ function Option({
         </View>
     );
 }
+

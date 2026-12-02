@@ -1,9 +1,8 @@
 import { useTheme } from "@/hooks/useThemeStore";
 import appConfig from "app.config";
 import { Pressable, Share, View } from "react-native";
-import WinnerBadge from "../../../assets/lottie/Winner Badge.json";
 import { Text } from "../core";
-import AnimatedLottie from "../display/AnimatedLottie";
+import { WinnerBadgeLottie } from "../lottie";
 
 export default function SharePopup({ navigation }) {
     const { colors } = useTheme();
@@ -34,6 +33,7 @@ export default function SharePopup({ navigation }) {
         <View
             style={{
                 flex: 1,
+                // Intentional fixed dark scrim for modal backdrop
                 backgroundColor: "rgba(0,0,0,0.5)",
                 justifyContent: "center",
                 alignItems: "center",
@@ -57,20 +57,20 @@ export default function SharePopup({ navigation }) {
                         marginBottom: 16,
                     }}
                 >
-                    <AnimatedLottie
+                    <WinnerBadgeLottie
                         loop={false}
                         autoPlay
-                        source={WinnerBadge}
                         speed={0.65}
                         style={{ width: 90, aspectRatio: 1 }}
                     />
                 </View>
 
                 <Text
+                    preset="heading.section"
                     size={18}
+                    weight="bold"
                     align="center"
                     style={{
-                        fontWeight: "700",
                         marginBottom: 8,
                     }}
                 >
@@ -78,12 +78,11 @@ export default function SharePopup({ navigation }) {
                 </Text>
 
                 <Text
-                    size={14}
+                    preset="body.md"
+                    color={colors.text.secondary}
                     align="center"
                     style={{
-                        color: colors.text.secondary,
                         marginBottom: 24,
-                        lineHeight: 20,
                     }}
                 >
                     Plus vous êtes nombreux à utiliser l'app, plus elle est utile
@@ -93,7 +92,7 @@ export default function SharePopup({ navigation }) {
 
                 <Pressable
                     style={({ pressed }) => ({
-                        backgroundColor: colors.brand.highlight,
+                        backgroundColor: colors.brand.primary,
                         paddingVertical: 13,
                         paddingHorizontal: 32,
                         borderRadius: 12,
@@ -104,12 +103,7 @@ export default function SharePopup({ navigation }) {
                     })}
                     onPress={handleShare}
                 >
-                    <Text
-                        size={15}
-                        style={{
-                            fontWeight: "600",
-                        }}
-                    >
+                    <Text preset="control.md" color={colors.text.onBrand}>
                         Partager avec ma classe
                     </Text>
                 </Pressable>
@@ -119,7 +113,7 @@ export default function SharePopup({ navigation }) {
                     hitSlop={8}
                     style={{ opacity: 0.4 }}
                 >
-                    <Text size={14}>Plus tard</Text>
+                    <Text preset="control.sm">Plus tard</Text>
                 </Pressable>
             </View>
         </View>

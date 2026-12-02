@@ -19,6 +19,7 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
 import { useNavigation } from "@react-navigation/native";
+import { Blocks, SlidersHorizontal } from "lucide-react-native";
 import { useCallback } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -86,9 +87,27 @@ export default function SettingsScreen({}) {
     ];
     const appOptions = [
         {
-            label: "Thème",
+            label: "Apparence",
             icon: <Sun size={ICON_SIZE} opacity={0.6} fill={colors.text.primary} />,
-            route: routesNames.settings.app_settings.theme,
+            route: routesNames.settings.app_settings.appearance,
+        },
+        {
+            label: "Interactions",
+            icon: (
+                <Blocks size={ICON_SIZE} opacity={0.8} color={colors.text.primary} />
+            ),
+            route: routesNames.settings.app_settings.interactions,
+        },
+        {
+            label: "Affichage",
+            icon: (
+                <SlidersHorizontal
+                    size={ICON_SIZE}
+                    opacity={0.8}
+                    color={colors.text.primary}
+                />
+            ),
+            route: routesNames.settings.app_settings.display,
         },
     ];
     const aboutOptions = [
@@ -163,7 +182,7 @@ export default function SettingsScreen({}) {
                         onPress={() => navigation.goBack()}
                     >
                         <Cross size={ICON_SIZE} fill={colors.text.primary} />
-                        <Text preset="h4">Paramètres</Text>
+                        <Text preset="heading.section">Paramètres</Text>
                     </Pressable>
                 </SafeAreaView>
                 <View
@@ -184,14 +203,15 @@ export default function SettingsScreen({}) {
                                 height: 50,
                                 alignItems: "center",
                                 justifyContent: "center",
-                                backgroundColor: "hsla(0, 0%, 100%, 0.3)",
                                 overflow: "hidden",
                             }}
                         >
                             {!profile?.localPhotoUri ? (
                                 <Text
-                                    preset="h4"
-                                    style={{ fontFamily: "Petrona-SemiBold" }}
+                                    preset="heading.section"
+                                    size={18}
+                                    family="petrona"
+                                    weight="semibold"
                                 >
                                     {profile?.name?.[0] ?? ""}
                                 </Text>
@@ -209,12 +229,13 @@ export default function SettingsScreen({}) {
                         </View>
                         <View>
                             <Text
-                                preset="label1"
-                                style={{ fontFamily: "Petrona-ExtraBold" }}
+                                preset="cardTitle.md"
+                                family="petrona"
+                                weight="extrabold"
                             >
                                 {profile?.name} {profile?.surname}
                             </Text>
-                            <Text preset="label2">{profile?.schoolName}</Text>
+                            <Text preset="meta.md">{profile?.schoolName}</Text>
                         </View>
                     </View>
 
@@ -317,7 +338,7 @@ export default function SettingsScreen({}) {
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                     <Text
-                        preset="label2"
+                        preset="meta.md"
                         style={{ marginTop: 26 }}
                         color={colors.text.primary}
                     >
@@ -325,7 +346,7 @@ export default function SettingsScreen({}) {
                     </Text>
                     <SettingsSection options={accountOptions} />
                     <Text
-                        preset="label2"
+                        preset="meta.md"
                         style={{ marginTop: 26 }}
                         color={colors.text.primary}
                     >
@@ -333,7 +354,7 @@ export default function SettingsScreen({}) {
                     </Text>
                     <SettingsSection options={appOptions} />
                     <Text
-                        preset="label2"
+                        preset="meta.md"
                         style={{ marginTop: 26 }}
                         color={colors.text.primary}
                     >
@@ -343,24 +364,25 @@ export default function SettingsScreen({}) {
                     <View style={{ marginTop: 28, marginBottom: 18 }}>
                         <Section
                             label={"Se déconnecter"}
+                            textColor={colors.text.onBrand}
                             icon={
                                 <Power
                                     size={18}
-                                    opacity={0.6}
-                                    fill={colors.text.primary}
+                                    opacity={0.85}
+                                    fill={colors.text.onBrand}
                                 />
                             }
                             onPress={signOut}
                             index={0}
                             totalLength={1}
-                            backgroundColor="hsla(0, 47%, 55%, .8)"
+                            backgroundColor={withAlpha(colors.state.warning, 0.8)}
                         />
                     </View>
                 </View>
                 <SafeAreaView edges={["bottom"]} style={{ marginBottom: 20 }}>
                     <View
                         style={{
-                            backgroundColor: "hsla(0, 0%, 0%, 0.25)",
+                            backgroundColor: withAlpha(colors.surface.raised, 0.6),
                             paddingVertical: 12,
                             paddingHorizontal: 14,
                             alignItems: "center",
@@ -368,7 +390,7 @@ export default function SettingsScreen({}) {
                             borderRadius: 20,
                         }}
                     >
-                        <Text preset="label3" color="hsla(0, 0%, 100%, .6)">
+                        <Text preset="body.sm" color={colors.text.secondary}>
                             Le meilleur reste à venir...
                         </Text>
                     </View>
@@ -377,3 +399,4 @@ export default function SettingsScreen({}) {
         </ScreenStack>
     );
 }
+

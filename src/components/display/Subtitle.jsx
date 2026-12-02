@@ -8,8 +8,9 @@ export default function Subtitle({ children, ...props }) {
     return (
         <Text
             style={UiStyles.subtitle}
-            color={theme.colors.text.brand}
-            preset="title2"
+            color={theme.colors.brand.primary}
+            preset="heading.section"
+            size={16}
             oneLine
             {...props}
         >

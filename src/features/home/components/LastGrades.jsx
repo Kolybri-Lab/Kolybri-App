@@ -3,9 +3,8 @@ import { formatGradeText } from "@/features/grades/utils/helpers";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
-import { blendWithWhite } from "@/utils/colorGenerator";
+import { withAlpha } from "@/themes/color";
 import { useNavigation } from "@react-navigation/native";
-import { useMemo } from "react";
 import { FlatList, TouchableOpacity, View } from "react-native";
 
 const RADIUS_IN = 4;
@@ -15,8 +14,8 @@ export default function LastGrades({ lastGradesObject }) {
     const haptic = useHaptic("light");
 
     const count = lastGradesObject?.length || 0;
-    if (lastGradesObject?.lenght === 0) {
-        return;
+    if (count === 0) {
+        return null;
     }
 
     return (
@@ -55,10 +54,6 @@ export default function LastGrades({ lastGradesObject }) {
     );
 }
 const GradeCard = ({ disciplineColor, disciplineName, data, index, count }) => {
-    const lightColor = useMemo(
-        () => blendWithWhite(disciplineColor, 0.35),
-        [disciplineColor]
-    );
     const { colors } = useTheme();
 
     if (!disciplineName || !data) return null;
@@ -103,13 +98,11 @@ const GradeCard = ({ disciplineColor, disciplineName, data, index, count }) => {
             ]}
         >
             <Text
+                preset="cardTitle.sm"
                 align="left"
                 oneLine
-                style={{
-                    color: disciplineColor,
-                    fontSize: 14,
-                    fontFamily: "Bold",
-                }}
+                color={disciplineColor}
+                maxFontSizeMultiplier={1.15}
             >
                 {disciplineName.toUpperCase()}
             </Text>
@@ -124,23 +117,23 @@ const GradeCard = ({ disciplineColor, disciplineName, data, index, count }) => {
                 }}
             >
                 <Text
-                    style={{ fontSize: 22, fontFamily: "Bold" }}
-                    color={lightColor}
+                    preset="metric.md"
+                    color={withAlpha(disciplineColor, 0.9)}
+                    maxFontSizeMultiplier={1.15}
                 >
                     {formatGradeText(data.grade)}
                     <Text
-                        style={{ fontFamily: "Medium", fontSize: 12 }}
+                        preset="meta.sm"
                         color={colors.text.secondary}
+                        maxFontSizeMultiplier={1.15}
                     >
                         /{data.outOf}
                     </Text>
                 </Text>
                 <Text
+                    preset="meta.sm"
                     color={colors.text.secondary}
-                    style={{
-                        fontFamily: "Medium",
-                        fontSize: 12,
-                    }}
+                    maxFontSizeMultiplier={1.15}
                 >
                     ({data.coef})
                 </Text>

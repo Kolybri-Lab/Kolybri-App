@@ -190,7 +190,8 @@ function Selector({
                     style={({ pressed }) => ({
                         backgroundColor: colors.surface.default,
                         paddingHorizontal: 20,
-                        paddingVertical: 4,
+                        paddingVertical: 7,
+                        minHeight: 40,
                         borderRadius: type === "dropdown" ? 14 : 50,
                         flexShrink: 1,
                         minWidth: 0,
@@ -201,7 +202,8 @@ function Selector({
                     })}
                 >
                     <MorphingText
-                        style={{ fontFamily: "SemiBold", fontSize }}
+                        preset="control.lg"
+                        size={fontSize}
                         duration={250}
                         translateDistance={4}
                         value={displayedText}
@@ -254,6 +256,7 @@ function Selector({
                                     offsetY: 0,
                                     blurRadius: 14,
                                     spreadDistance: 3,
+                                    // Intentional neutral black drop-shadow
                                     color: `hsla(0, 0%, 0%, ${isDark ? 0.3 : 0.14})`,
                                 },
                             ],
@@ -282,15 +285,13 @@ function Selector({
                                     })}
                                 >
                                     <Text
-                                        style={{
-                                            fontFamily: isSelected
-                                                ? "SemiBold"
-                                                : "Medium",
-                                            fontSize: 16,
-                                            color: isSelected
-                                                ? colors.text.accent
-                                                : colors.text.primary,
-                                        }}
+                                        preset="control.md"
+                                        weight={isSelected ? "semibold" : "medium"}
+                                        color={
+                                            isSelected
+                                                ? colors.brand.primary
+                                                : colors.text.primary
+                                        }
                                     >
                                         {optName}
                                     </Text>
@@ -298,7 +299,7 @@ function Selector({
                                         style={{
                                             width: 6,
                                             aspectRatio: 1,
-                                            backgroundColor: colors.text.accent,
+                                            backgroundColor: colors.brand.primary,
                                             opacity: isSelected ? 0.7 : 0,
                                             borderRadius: 50,
                                         }}

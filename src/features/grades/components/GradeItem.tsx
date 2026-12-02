@@ -1,4 +1,4 @@
-import { Text as CoreText } from "@/components/core";
+import { Text } from "@/components/core";
 import {
     BestGrade,
     EqualToDisciplineAverage,
@@ -11,7 +11,6 @@ import { formatGradeText } from "@/features/grades/utils/helpers";
 import { useTheme } from "@/hooks/useThemeStore";
 import { TouchableOpacity, View } from "react-native";
 import Grade from "../models/Grade";
-const Text = CoreText as any;
 
 interface GradeItemProps {
     grade: Grade;
@@ -29,7 +28,7 @@ const UI_BADGES: Record<string, any> = {
 
 export default function GradeItem({ grade, dispatch }: GradeItemProps) {
     const { colors } = useTheme() as any;
-    const softColor = colors?.brand?.soft ?? "hsl(240, 95%, 85%)";
+    const softColor = colors.brand.soft;
 
     let backgroundColor = softColor;
     switch (grade.actionOnStreak) {
@@ -37,14 +36,16 @@ export default function GradeItem({ grade, dispatch }: GradeItemProps) {
             backgroundColor = softColor;
             break;
         case "up":
+            // Fixed amber tint for streak-up grade cards
             backgroundColor = "hsla(36, 100%, 34%, .35)";
             break;
         case "previous up":
+            // Fixed muted tint for previous streak-up grade cards
             backgroundColor = "hsla(36, 10%, 41%, .3)";
             break;
     }
 
-    const borderColor = colors?.border?.subtle ?? "hsla(240, 62%, 58%, 0.2)";
+    const borderColor = colors.border.subtle;
 
     return (
         <TouchableOpacity
@@ -70,7 +71,12 @@ export default function GradeItem({ grade, dispatch }: GradeItemProps) {
                     borderWidth: 1,
                 }}
             >
-                <Text style={{ flexShrink: 1 }} oneLine preset="label2">
+                <Text
+                    style={{ flexShrink: 1 }}
+                    oneLine
+                    preset="cardTitle.sm"
+                    weight="medium"
+                >
                     {grade.libelle}
                 </Text>
                 <View
@@ -89,14 +95,14 @@ export default function GradeItem({ grade, dispatch }: GradeItemProps) {
                             );
                         })}
                 </View>
-                <Text preset="label1">
+                <Text preset="metric.sm">
                     {grade.notSignificant
                         ? `(${formatGradeText(grade.data?.grade)})`
                         : formatGradeText(grade.data?.grade)}
                     {grade.data?.outOf !== 20 &&
                         grade.data?.outOf !== null &&
                         grade.data?.outOf !== undefined && (
-                            <Text preset="label3">{`/${grade.data.outOf}`}</Text>
+                            <Text preset="meta.sm">{`/${grade.data.outOf}`}</Text>
                         )}
                 </Text>
             </View>

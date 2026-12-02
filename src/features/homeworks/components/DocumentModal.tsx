@@ -1,17 +1,18 @@
 import { Modal } from "@/components";
-import { Text as CoreText } from "@/components/core";
+import { Text } from "@/components/core";
 import { File } from "@/components/svg";
 import {
     downloadDocument,
     openDocument,
 } from "@/features/homeworks/utils/documents";
 import { assignUnit } from "@/features/homeworks/utils/homeworks";
+import { useNetworkStore } from "@/hooks/useNetworkStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
+import { withAlpha } from "@/themes/color";
 import React, { useCallback, useState } from "react";
 import { ListRenderItemInfo, TouchableOpacity, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
-const Text = CoreText as any;
 
 export interface HomeworkDocument {
     id: number | string;
@@ -47,6 +48,7 @@ export default function DocumentModal({
     const theme = useTheme();
     const colors = extras?.colors || (theme.colors as any);
     const userAccessToken = useUserStore((state) => state.token);
+    const isOfflineMode = useNetworkStore((state) => state.isOfflineMode);
     const [downloadProgress, setDownloadProgress] = useState<
         Record<string | number, number>
     >({});
@@ -90,7 +92,7 @@ export default function DocumentModal({
                                 top: 0,
                                 bottom: 0,
                                 width: `${prog}%`,
-                                backgroundColor: "#4CAF5066",
+                                backgroundColor: withAlpha(colors.brand.primary, 0.4),
                                 borderRadius: 9,
                             }}
                         />
@@ -108,8 +110,8 @@ export default function DocumentModal({
                         }}
                     >
                         <View style={{ flex: 1 }}>
-                            <Text preset="label2">{libelle}</Text>
-                            <Text preset="label3">{assignUnit(size)}</Text>
+                            <Text preset="cardTitle.sm" weight="medium">{libelle}</Text>
+                            <Text preset="meta.sm">{assignUnit(size)}</Text>
                         </View>
                         <File fill={colors.text.primary} size={25} extention={ext} />
                     </View>
@@ -134,15 +136,17 @@ export default function DocumentModal({
 
     return (
         <Modal visible={visible} handleClose={onClose}>
-            <Text preset="title1" style={{ marginBottom: 12 }}>
+            <Text preset="heading.section" size={18} weight="bold" style={{ marginBottom: 12 }}>
                 Documents associés
             </Text>
             <Text
-                preset="label3"
+                preset="body.sm"
                 color={colors?.text?.secondary}
                 style={{ marginBottom: 6 }}
             >
-                Note du dev: maintenir pour télécharger
+                {isOfflineMode
+                    ? "Connexion requise pour télécharger les documents."
+                    : "Note du dev: maintenir pour télécharger"}
             </Text>
             <FlatList
                 data={documents}

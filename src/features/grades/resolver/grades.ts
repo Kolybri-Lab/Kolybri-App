@@ -1,4 +1,4 @@
-import { useColorStore } from "@/hooks/useColorStore";
+import { useSubjectStore } from "@/hooks/useSubjectStore";
 import fetchApi from "@/services/fetchApi";
 import { FetchApiResponse } from "@/types";
 import { isInDateInterval } from "@/utils/date";
@@ -12,15 +12,18 @@ import {
     FormattedGrade,
     FormattedPeriod,
     ResolvedGrades,
+    SkillLevel,
 } from "../types";
 import { parseNumber } from "../utils/averages";
 import { streakDataInjectedIntoGrades } from "../utils/streaks";
 
-const skillColorsCodes: Record<string, string> = {
-    "1": "red",
-    "2": "orange",
-    "3": "paleGreen",
-    "4": "green",
+
+// Intentional fixed semantic colors for curriculum skill acquisition levels
+const SKILL_LEVELS: Record<string, SkillLevel> = {
+    "1": { label: "Non acquis",           color: "hsl(0, 40%, 50%)" },
+    "2": { label: "Partiellement acquis", color: "hsl(60, 70%, 40%)" },
+    "3": { label: "Acquis",               color: "hsl(200, 40%, 50%)" },
+    "4": { label: "Dépassé",              color: "hsl(130, 50%, 60%)" },
 };
 
 export default async function gradesResolver(
@@ -161,7 +164,11 @@ function parseDiscipline(discipline: ApiDiscipline) {
         code: discipline.codeMatiere,
         codeSousMatiere: (discipline as any).codeSousMatiere || "",
         libelle: discipline.discipline,
-        color: useColorStore.getState().getOrAssignColor(discipline.codeMatiere),
+        color: useSubjectStore.getState().registerSubject({
+            code: discipline.codeMatiere,
+            name: discipline.discipline,
+            teachers: teachersWithoutId,
+        }),
         averageDatas: {
             classAverage: parseNumber(discipline.moyenneClasse),
             minAverage: parseNumber(discipline.moyenneMin),
@@ -225,7 +232,7 @@ function formatGrade(grade: ApiGrade, periodCode: string): FormattedGrade {
             ({ descriptif, valeur, libelleCompetence }: any) => ({
                 name: libelleCompetence,
                 description: descriptif,
-                value: skillColorsCodes[String(valeur)] || null,
+                value: SKILL_LEVELS[String(valeur)] ?? null,
             })
         ),
         onlySkills:
@@ -316,9 +323,9 @@ export function getLatestGrades(rawNotes: ApiGrade[], limit = 5): any[] {
                 libelle: note.devoir,
                 date: note.date,
                 disciplineName: note.libelleMatiere,
-                disciplineColor: useColorStore
+                disciplineColor: useSubjectStore
                     .getState()
-                    .getOrAssignColor(note.codeMatiere),
+                    .getSubjectColor(note.codeMatiere),
                 codes: {
                     period: note.codePeriode,
                     discipline: note.codeMatiere,

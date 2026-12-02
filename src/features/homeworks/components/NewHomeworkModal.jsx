@@ -1,4 +1,4 @@
-import { Text } from "@/components/core";
+import { Text, TextInput } from "@/components/core";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
 import { formatDate } from "@/utils/date";
@@ -8,7 +8,6 @@ import { useEffect, useState } from "react";
 import {
     Platform,
     ScrollView,
-    TextInput,
     TouchableOpacity,
     View,
 } from "react-native";
@@ -129,6 +128,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                 style={[
                     {
                         flex: 1,
+                        // Intentional fixed dark scrim for modal backdrop
                         backgroundColor: "rgba(0,0,0,0.7)",
                     },
                     backdropStyle,
@@ -170,14 +170,14 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                 {error && (
                     <View
                         style={{
-                            backgroundColor: "hsla(0, 70%, 50%, 0.2)",
+                            backgroundColor: withAlpha(colors.state.warning, 0.2),
                             marginHorizontal: 60,
                             paddingVertical: 12,
                             borderRadius: 10,
                             justifyContent: "center",
                             alignItems: "center",
                             borderWidth: 1,
-                            borderColor: "hsla(0, 70%, 50%, 0.5)",
+                            borderColor: withAlpha(colors.state.warning, 0.5),
                             marginBottom: 10,
                         }}
                     >
@@ -185,12 +185,12 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                     </View>
                 )}
                 <View style={{ marginBottom: 12 }}>
-                    <Text preset="h2">Ajouter un devoir</Text>
+                    <Text preset="heading.page">Ajouter un devoir</Text>
                     <Text
                         style={{
                             marginTop: 4,
                         }}
-                        preset="body2"
+                        preset="body.md"
                     >
                         Ajouter un devoir pour s'épargner l'agenda !
                     </Text>
@@ -243,7 +243,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                         <TouchableOpacity
                             style={{
                                 backgroundColor: homeworkDatas.isEvaluation
-                                    ? "hsl(0, 54%, 57%)"
+                                    ? colors.state.warning
                                     : colors.surface.default,
                                 alignSelf: "center",
                                 paddingHorizontal: 14,
@@ -257,7 +257,16 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                                 }))
                             }
                         >
-                            <Text preset="label1">Contrôle</Text>
+                            <Text
+                                preset="control.md"
+                                color={
+                                    homeworkDatas.isEvaluation
+                                        ? colors.text.onBrand
+                                        : colors.text.primary
+                                }
+                            >
+                                Contrôle
+                            </Text>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -269,7 +278,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                     keyboardShouldPersistTaps="handled"
                 >
                     <View style={{ marginBottom: 20 }}>
-                        <Text style={{ marginBottom: 8 }} preset="label1">
+                        <Text style={{ marginBottom: 8 }} preset="control.md">
                             Matière
                         </Text>
                         <View
@@ -303,7 +312,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                     </View>
 
                     <View style={{}}>
-                        <Text style={{ marginBottom: 8 }} preset="label1">
+                        <Text style={{ marginBottom: 8 }} preset="control.md">
                             Tâche à faire
                         </Text>
                         <View
@@ -348,7 +357,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                             alignItems: "center",
                         }}
                     >
-                        <Text preset="label1">Annuler</Text>
+                        <Text preset="control.md">Annuler</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={{
@@ -360,7 +369,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                         }}
                         onPress={handleCreate}
                     >
-                        <Text preset="label1" color={colors.text.onBrand}>
+                        <Text preset="control.md" color={colors.text.onBrand}>
                             Ajouter
                         </Text>
                     </TouchableOpacity>

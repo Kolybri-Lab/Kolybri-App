@@ -186,26 +186,6 @@ export const isDarkColor = (hsl) => {
     return lightness < 50;
 };
 
-const HSL_PARTS_RE = /^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%/i;
-
-// Applique une opacité à n'importe quelle couleur et renvoie du hsla().
-// - hsl()/hsla() : on garde les valeurs telles quelles (aucune perte).
-// - autre format (rgb, hex, nom) : converti en HSL.
-export const addOpacity = (text, a) => {
-    if (a === undefined || a === null) a = 1;
-    const opacity = a > 1 ? Math.min(1, a / 100) : Math.max(0, a);
-
-    const m = typeof text === "string" ? HSL_PARTS_RE.exec(text.trim()) : null;
-    if (m) return `hsla(${m[1]}, ${m[2]}%, ${m[3]}%, ${opacity})`;
-
-    const [r, g, b] = parseToRgb(text);
-    const [h, s, l] = rgbToHsl(r, g, b);
-    return `hsla(${h}, ${s}%, ${l}%, ${opacity})`;
-};
-
-// Ancien nom conservé pour ne pas toucher aux imports existants.
-export const addOpacityToCssRgb = addOpacity;
-
 export const adjustLightness = (hslString, amount) => {
     if (!hslString) return "hsl(0, 0%, 50%)";
     const match = hslString.match(/hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/);
@@ -236,22 +216,5 @@ export const adjustSaturation = (hslString, amount) => {
     const newS = Math.max(0, Math.min(100, s + amount));
 
     return `hsl(${h}, ${newS}%, ${l}%)`;
-};
-
-export const blendWithWhite = (hslColor, opacity = 0.35) => {
-    const match = hslColor.match(
-        /hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%/i
-    );
-
-    if (!match) return hslColor;
-
-    const [, h, s, l] = match.map(Number);
-    const [r, g, b] = hslToRgb(h, s / 100, l / 100);
-
-    const blendedR = Math.round(r * opacity + 255 * (1 - opacity));
-    const blendedG = Math.round(g * opacity + 255 * (1 - opacity));
-    const blendedB = Math.round(b * opacity + 255 * (1 - opacity));
-
-    return `rgb(${blendedR}, ${blendedG}, ${blendedB})`;
 };
 

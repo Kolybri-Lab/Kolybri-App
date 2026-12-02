@@ -1,6 +1,6 @@
 import { getApiMessage } from "@/constants/api/codes";
 import { GUEST_CREDENTIALS } from "@/constants/config";
-import { queryClient } from "@/provider/QueryProvider";
+import { mmkvPersister, queryClient } from "@/provider/QueryProvider";
 import authService from "@/services/login/authService";
 import { handleA2fSubmit } from "@/services/login/tools/a2fHandler";
 import storeDatas from "@/services/login/tools/storeLoginDatas";
@@ -59,8 +59,8 @@ export const useSignIn = () => {
                 });
 
                 setA2fInfos({
-                    identifiant: encodeURIComponent(username),
-                    motdepasse: encodeURIComponent(password),
+                    identifiant: username,
+                    motdepasse: password,
                 });
 
                 const { token } = apiLoginData;
@@ -78,8 +78,8 @@ export const useSignIn = () => {
                                 token,
                                 accountData.id,
                                 {
-                                    identifiant: encodeURIComponent(username),
-                                    motdepasse: encodeURIComponent(password),
+                                    identifiant: username,
+                                    motdepasse: password,
                                 }
                             );
                         }
@@ -122,6 +122,7 @@ export const useSignIn = () => {
         useCustomDataStore.getState().reset();
         useErrorStore.getState().clearAll();
         queryClient.clear();
+        await mmkvPersister.removeClient();
     }, [resetAuth]);
 
     useEffect(() => {

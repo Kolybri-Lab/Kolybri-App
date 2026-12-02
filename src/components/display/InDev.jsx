@@ -1,7 +1,7 @@
 import { CONFIG } from "@/constants/config";
 import { useTheme } from "@/hooks/useThemeStore";
 import { getShadow } from "@/themes/tokens";
-import { addOpacityToCssRgb } from "@/utils/colorGenerator";
+import { withAlpha } from "@/themes/color";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../core";
 import LinkText from "./LinkText";
@@ -9,9 +9,9 @@ import LinkText from "./LinkText";
 export default function InDev({}) {
     const { colors, isDark } = useTheme();
     const shadow = getShadow(isDark);
-    const mainColor = addOpacityToCssRgb(colors.text.brand, 0.7);
-    const shadowColor = addOpacityToCssRgb(shadow.color, shadow.opacity);
-    const caseColor = addOpacityToCssRgb(colors.surface.raised, 0.8);
+    const mainColor = withAlpha(colors.brand.primary, 0.7);
+    const shadowColor = withAlpha(shadow.color, shadow.opacity);
+    const caseColor = withAlpha(colors.surface.raised, 0.8);
     return (
         <View style={[styles.parent]}>
             <View
@@ -23,11 +23,11 @@ export default function InDev({}) {
                     },
                 ]}
             >
-                <Text align="center" preset="body1" color={mainColor}>
+                <Text align="center" preset="body.lg" color={mainColor}>
                     Fonctionnalité en cours de développement...
                 </Text>
 
-                <Text align="center" preset="body1" color={mainColor}>
+                <Text align="center" preset="body.lg" color={mainColor}>
                     Rejoignez le{" "}
                     <LinkText href={CONFIG.discordInviteLink} color={mainColor}>
                         serveur Discord d'Kolybri

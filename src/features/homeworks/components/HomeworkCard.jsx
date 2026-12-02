@@ -3,7 +3,7 @@ import { serializeHomework } from "@/features/homeworks/utils/homeworks";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
-import { addOpacity } from "@/utils/colorGenerator";
+import { withAlpha } from "@/themes/color";
 import { formatShortDate } from "@/utils/date";
 import { FolderOpen, Maximize2, Trash2 } from "lucide-react-native";
 import { useCallback } from "react";
@@ -80,7 +80,7 @@ export default function HomeworkCard({
                 width: "100%",
                 borderRadius: 20,
                 overflow: "hidden",
-                paddingTop: 17,
+                paddingTop: 13,
                 paddingHorizontal: 20,
                 borderColor: homework.discipline?.color || "grey",
                 borderWidth: isExpanded ? 1 : 0,
@@ -107,12 +107,9 @@ export default function HomeworkCard({
                         }}
                     >
                         <Text
+                            preset="cardTitle.lg"
                             oneLine
-                            style={{
-                                fontSize: 18,
-                                fontFamily: "Bold",
-                                color: homework.discipline?.color || "grey",
-                            }}
+                            color={homework.discipline?.color || "grey"}
                         >
                             {homework.discipline.name}
                         </Text>
@@ -121,32 +118,21 @@ export default function HomeworkCard({
                                 style={{
                                     paddingTop: 1,
                                     paddingHorizontal: 8,
-                                    borderWidth: 1,
-                                    borderRadius: 7,
-                                    borderColor: addOpacity("#F87171", 0.2),
-                                    backgroundColor: addOpacity("#F87171", 0.12),
+                                    borderRadius: 10,
+                                    backgroundColor: colors.brand.primary,
                                     flexShrink: 0,
                                 }}
                             >
                                 <Text
-                                    style={{
-                                        color: "#F87171",
-                                        fontSize: 14,
-                                        fontFamily: "Medium",
-                                    }}
+                                    preset="badge.md"
+                                    color={colors.text.onBrand}
                                 >
                                     Contrôle
                                 </Text>
                             </View>
                         )}
                     </View>
-                    <Text
-                        style={{
-                            fontSize: 12,
-                            fontFamily: "Medium",
-                            color: colors.text.primary,
-                        }}
-                    >
+                    <Text preset="meta.sm">
                         {homework.discipline.teacher}
                     </Text>
                 </View>
@@ -171,19 +157,12 @@ export default function HomeworkCard({
                         height: 1.5,
                         width: "95%",
                         borderRadius: 2,
-                        backgroundColor: addOpacity(colors.text.primary, 0.4),
+                        backgroundColor: withAlpha(colors.text.primary, 0.4),
                         marginTop: 12,
                     }}
                 />
 
-                <Text
-                    style={{
-                        color: colors.text.primary,
-                        padding: 12,
-                        fontSize: 14,
-                        fontFamily: "Lexend-Regular",
-                    }}
-                >
+                <Text preset="body.md" style={{ padding: 12 }}>
                     {homework.plainText}
                 </Text>
 
@@ -192,7 +171,7 @@ export default function HomeworkCard({
                         height: 1.5,
                         width: "95%",
                         borderRadius: 2,
-                        backgroundColor: addOpacity(colors.text.primary, 0.4),
+                        backgroundColor: withAlpha(colors.text.primary, 0.4),
                         marginBottom: 12,
                     }}
                 />
@@ -210,13 +189,7 @@ export default function HomeworkCard({
                     backgroundColor: colors.surface.default,
                 }}
             >
-                <Text
-                    style={{
-                        fontSize: 12,
-                        fontFamily: "Medium",
-                        color: colors.text.primary,
-                    }}
-                >
+                <Text preset="meta.sm">
                     Donnée le {formatShortDate(homework.givenOn)}
                 </Text>
                 {isExpanded && (
@@ -249,7 +222,7 @@ export default function HomeworkCard({
                                 style={{ margin: -2 }}
                                 hitSlop={8}
                             >
-                                <Trash2 size={20} color="#F87171" />
+                                <Trash2 size={20} color={colors.state.warning} />
                             </TouchableOpacity>
                         )}
                     </Animated.View>

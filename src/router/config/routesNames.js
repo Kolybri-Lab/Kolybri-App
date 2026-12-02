@@ -39,7 +39,9 @@ export const routesNames = {
             data_and_confidentiality: "data_and_confidentiality_setting",
         },
         app_settings: {
-            theme: "theme_setting",
+            appearance: "theme_setting",
+            interactions: "interactions_setting",
+            display: "display_setting",
         },
         about_settings: {
             release_notes: "releaes_notes_setting",
@@ -95,14 +97,16 @@ export const linking = {
                     [routesNames.settings.home]: "settings",
                     [routesNames.settings.about_settings.release_notes]:
                         "settings/release-notes",
-                    [routesNames.settings.app_settings.theme]: "settings/theme",
+                    [routesNames.settings.app_settings.appearance]: "settings/theme",
                     [routesNames.settings.about_settings.about]: "settings/about",
                     [routesNames.settings.about_settings.contributors]:
                         "settings/contributors",
                     [routesNames.settings.about_settings.plus]: "settings/plus",
                     [routesNames.settings.about_settings.share]: "settings/share",
-                    [routesNames.settings.about_settings.feedback]: "settings/feedback",
-                    [routesNames.settings.account_settings.account]: "settings/account",
+                    [routesNames.settings.about_settings.feedback]:
+                        "settings/feedback",
+                    [routesNames.settings.account_settings.account]:
+                        "settings/account",
                     [routesNames.settings.account_settings.data_and_confidentiality]:
                         "settings/data-and-confidentiality",
                 },
@@ -110,3 +114,4 @@ export const linking = {
         },
     },
 };
+

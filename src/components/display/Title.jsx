@@ -7,8 +7,8 @@ export default function Title({ children, ...props }) {
     return (
         <Text
             style={UiStyles.title}
-            color={theme.colors.text.brand}
-            preset="h3"
+            color={theme.colors.brand.primary}
+            preset="heading.page"
             {...props}
         >
             {children}

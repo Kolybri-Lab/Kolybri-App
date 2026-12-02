@@ -2,13 +2,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useNavigation } from "@react-navigation/native";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-    Pressable,
-    StyleSheet,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 
 import {
     A2fSelectableModal,
@@ -19,11 +13,12 @@ import {
 import { Account, Discord, Github, Kolybri } from "@/components/svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Text } from "@/components/core";
+import { Text, TextInput } from "@/components/core";
 import { getApiMessage } from "@/constants/api/codes";
+import { GITHUB_URL } from "@/constants/config";
 import { useSignIn } from "@/hooks/useSignIn";
 import { routesNames } from "@/router/config/routesNames";
-import { addOpacityToCssRgb } from "@/utils/colorGenerator";
+import { withAlpha } from "@/themes/color";
 import MaskedView from "@react-native-masked-view/masked-view";
 import { LinearGradient } from "expo-linear-gradient";
 import { EyeClosedIcon, EyeIcon } from "lucide-react-native";
@@ -31,7 +26,7 @@ import { EyeClosedIcon, EyeIcon } from "lucide-react-native";
 export default function LoginScreen() {
     const navigation = useNavigation();
     const theme = useTheme();
-    const caseColor = addOpacityToCssRgb(theme.colors.surface.raised, 0.3);
+    const caseColor = withAlpha(theme.colors.surface.raised, 0.3);
 
     const styles = createStyles(theme, caseColor); //Temporary
     const { signIn, mcqDatas, setChoice, setMcqDatas, apiError, setApiError } =
@@ -101,9 +96,7 @@ export default function LoginScreen() {
                     <Discord fill={theme.colors.brand.primary} size={28} />
                 </LinkButton>
 
-                <LinkButton
-                    url={"https://github.com/as2pick/EcoleDirectePlus-Mobile"}
-                >
+                <LinkButton url={GITHUB_URL}>
                     <Github fill={theme.colors.brand.primary} size={28} />
                 </LinkButton>
             </SafeAreaView>
@@ -120,13 +113,15 @@ export default function LoginScreen() {
                     <View style={{ marginTop: 40 }}>
                         <Kolybri size={98} />
                     </View>
-                    <MaskedView maskElement={<Text preset="h1">Kolybri</Text>}>
+                    <MaskedView
+                        maskElement={<Text preset="heading.hero">Kolybri</Text>}
+                    >
                         <LinearGradient
                             colors={[theme.logo.textFrom, theme.logo.textTo]}
                             start={{ x: 1, y: 0 }}
                             end={{ x: 0, y: 0 }}
                         >
-                            <Text preset="h1" style={{ opacity: 0 }}>
+                            <Text preset="heading.hero" style={{ opacity: 0 }}>
                                 Kolybri
                             </Text>
                         </LinearGradient>
@@ -199,13 +194,12 @@ export default function LoginScreen() {
                                     {passwordVisible ? (
                                         <EyeIcon
                                             size={26}
-
-                                            color="hsl(222, 54%, 75%)"
+                                            color={theme.colors.brand.primary}
                                         />
                                     ) : (
                                         <EyeClosedIcon
                                             size={26}
-                                            color="hsl(222, 54%, 75%)"
+                                            color={theme.colors.brand.primary}
                                         />
                                     )}
                                 </Pressable>
@@ -233,11 +227,13 @@ export default function LoginScreen() {
                         transform: [{ scale: 1.2 }],
                     }}
                 >
-                    <Text preset="label2">{"Se connecter      ➜"}</Text>
+                    <Text preset="control.sm" weight="medium">
+                        {"Se connecter      ➜"}
+                    </Text>
                 </TouchableOpacity>
             </View>
             {apiError && (
-                <Text style={styles.error} color={theme.colors.state.danger}>
+                <Text style={styles.error} color={theme.colors.state.warning}>
                     {apiError}
                 </Text>
             )}
@@ -257,8 +253,9 @@ export default function LoginScreen() {
                     <Text
                         style={[styles.privacyPolicy]}
                         align="center"
-                        color={theme.colors.text.brand}
-                        preset="body2"
+                        color={theme.colors.brand.primary}
+                        preset="control.sm"
+                        weight="medium"
                     >
                         Politique de confidentialité et Conditions d'utilisation
                     </Text>
@@ -293,7 +290,7 @@ const createStyles = (theme, caseColor) =>
             left: 8,
             marginLeft: 12,
             gap: 16,
-            color: theme.colors.text.brand,
+            color: theme.colors.brand.primary,
         },
         checkBox: {
             marginLeft: "5%",
@@ -307,7 +304,7 @@ const createStyles = (theme, caseColor) =>
             zIndex: 1,
             justifyContent: "center",
             alignItems: "center",
-            backgroundColor: "rgb(10, 10, 10)",
+            backgroundColor: theme.colors.background.app,
         },
         form: {
             marginTop: 26,
@@ -382,7 +379,7 @@ const createStyles = (theme, caseColor) =>
         error: {
             padding: 12,
             backgroundColor: theme.colors.surface.default,
-            borderColor: theme.colors.state.danger,
+            borderColor: theme.colors.state.warning,
             borderWidth: 0.9,
             borderRadius: 12,
         },

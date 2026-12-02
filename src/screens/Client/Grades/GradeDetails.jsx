@@ -16,7 +16,7 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { formatFrenchDate } from "@/utils/date";
 import { useMemo } from "react";
-import { FlatList, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { GoBackHeader } from "../../../components";
 
 const UI_BADGES = {
@@ -28,12 +28,6 @@ const UI_BADGES = {
     equal_to_discipline_average: EqualToDisciplineAverage,
 };
 
-const SKILLS_COLORS = {
-    "Non acquis": "hsl(0, 40%, 50%)",
-    "Partiellement acquis": "hsl(60, 70%, 40%)",
-    Acquis: "hsl(200, 40%, 50%)",
-    Dépassé: "hsl(130, 50%, 60%)",
-};
 
 export default function GradeDetails({ route }) {
     const token = useUserStore((state) => state.token);
@@ -83,47 +77,8 @@ export default function GradeDetails({ route }) {
         [disciplineData]
     );
 
-    const renderItem = ({ item }) => (
-        <View style={{ minWidth: "90%", marginVertical: 10 }}>
-            <Text
-                style={{
-                    marginBottom: 4,
-                }}
-                decoration="underline"
-                color={"hsl(240, 40%, 75%)"} // EDIT
-                preset="body1"
-            >
-                {item?.name}
-            </Text>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text
-                    style={{
-                        marginLeft: 16,
-                        flex: 1,
-                    }}
-                    color={"hsl(240, 40%, 68%)"} // EDIT
-                    preset="body2"
-                >
-                    {item?.description}
-                </Text>
-                <Text
-                    style={{
-                        marginLeft: 8,
-                        width: "30%",
-                        flexShrink: 1,
-                    }}
-                    align="right"
-                    preset="label2"
-                    color={SKILLS_COLORS[item?.value]}
-                >
-                    {item?.value}
-                </Text>
-            </View>
-        </View>
-    );
-
     return (
-        <View style={{ flex: 1 }}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
             <View style={{ marginHorizontal: 22, flex: 1 }}>
                 <GoBackHeader fallbackRoute={routesNames.client.grades.content} />
                 <View
@@ -137,7 +92,7 @@ export default function GradeDetails({ route }) {
                     }}
                 >
                     <View style={{ flexDirection: "column", maxWidth: "70%" }}>
-                        <Text preset="label1">{grade.libelle}</Text>
+                        <Text preset="cardTitle.md">{grade.libelle}</Text>
                         <Teachers teachers={discipline.teachers} />
                     </View>
                     <View
@@ -148,7 +103,7 @@ export default function GradeDetails({ route }) {
                             paddingVertical: 4,
                         }}
                     >
-                        <Text preset="h3">
+                        <Text preset="metric.md">
                             {formatGradeText(
                                 discipline.getWeightedAverage() ??
                                     discipline.averageDatas?.userAverage
@@ -171,7 +126,7 @@ export default function GradeDetails({ route }) {
                         padding: 14,
                     }}
                 >
-                    <Text preset="h2" color={colors.text.accent}>
+                    <Text preset="heading.page" color={colors.brand.primary}>
                         Informations
                     </Text>
 
@@ -208,26 +163,66 @@ export default function GradeDetails({ route }) {
                             marginBottom: 10,
                         }}
                     >
-                        <Text preset="label2">
+                        <Text preset="body.md">
                             · Type d'évaluation :{" "}
                             {grade.homeworkType || "Non spécifié"}
                         </Text>
-                        <Text preset="label2">
+                        <Text preset="body.md">
                             · Date : {formatFrenchDate(grade.date)}
                         </Text>
                     </View>
 
-                    <FlatList
-                        data={grade.skills || []}
-                        renderItem={renderItem}
-                        keyExtractor={(_, i) => i.toString()}
-                        showsVerticalScrollIndicator={false}
-                        showsHorizontalScrollIndicator={false}
-                        style={{ width: "100%" }}
-                    />
+                    <View>
+                        {(grade.skills || []).map((item, index) => (
+                            <View
+                                key={index}
+                                style={{ minWidth: "90%", marginVertical: 10 }}
+                            >
+                                <Text
+                                    style={{
+                                        marginBottom: 4,
+                                    }}
+                                    color={colors.text.primary} // EDIT
+                                    preset="cardTitle.md"
+                                    weight="medium"
+                                >
+                                    {item?.name}
+                                </Text>
+                                <View
+                                    style={{
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                    }}
+                                >
+                                    <Text
+                                        style={{
+                                            marginLeft: 16,
+                                            flex: 1,
+                                        }}
+                                        color={colors.text.secondary} // EDIT
+                                        preset="body.md"
+                                    >
+                                        {item?.description}
+                                    </Text>
+                                    <Text
+                                        style={{
+                                            marginLeft: 8,
+                                            width: "30%",
+                                            flexShrink: 1,
+                                        }}
+                                        align="right"
+                                        preset="meta.md"
+                                        color={item?.value?.color}
+                                    >
+                                        {item?.value?.label}
+                                    </Text>
+                                </View>
+                            </View>
+                        ))}
+                    </View>
                 </View>
             </View>
-        </View>
+        </ScrollView>
     );
 }
 
@@ -236,7 +231,7 @@ const Teachers = ({ teachers = [] }) => {
     const { colors } = useTheme();
     if (safeTeachers.length > 1) {
         return safeTeachers.map((teacher, i) => (
-            <Text key={i} oneLine preset="label2" color={colors.text.secondary}>
+            <Text key={i} oneLine preset="meta.md" color={colors.text.secondary}>
                 - {teacher}
             </Text>
         ));
@@ -244,14 +239,14 @@ const Teachers = ({ teachers = [] }) => {
 
     if (safeTeachers.length === 1) {
         return (
-            <Text oneLine preset="label2" color={colors.text.secondary}>
+            <Text oneLine preset="meta.md" color={colors.text.secondary}>
                 {safeTeachers[0]}
             </Text>
         );
     }
 
     return (
-        <Text preset="label3" color={"hsl(320, 52%, 55%)"} /* EDIT */>
+        <Text preset="meta.sm" color={colors.text.secondary}>
             Aucun enseignant pour cette discipline
         </Text>
     );
@@ -282,13 +277,15 @@ const Cards = ({ datas }) => {
                     }}
                 >
                     <Text
-                        preset="label2"
+                        preset="meta.md"
                         numberOfLines={2}
                         color={colors.text.secondary} // EDIT
                     >
                         {card.label}
                     </Text>
-                    <Text preset="h3">{card.value}</Text>
+                    <Text preset="metric.md">
+                        {card.value}
+                    </Text>
                 </View>
             ))}
         </>

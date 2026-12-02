@@ -1,9 +1,10 @@
+import { Text } from "@/components/core";
 import { useTheme } from "@/hooks/useThemeStore";
-import { AnnouncementItem, ChangelogItem, WhatsNewItem } from "@/hooks/useWhatsNew";
+import { AnnouncementItem, WhatsNewItem } from "@/hooks/useWhatsNew";
 import { isInternalUrl, openUrl } from "@/utils/url";
 import * as Application from "expo-application";
 import { Link } from "lucide-react-native";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 type Props = {
     item: WhatsNewItem | null;
@@ -36,11 +37,7 @@ export default function WhatsNewModal({ item, dismiss }: Props) {
                         maxHeight: "80%",
                     }}
                 >
-                    {item.kind === "changelog" ? (
-                        <ChangelogLayout entries={item.entries} />
-                    ) : (
-                        <AnnouncementLayout announcement={item.announcement} />
-                    )}
+                    <AnnouncementLayout announcement={item.announcement} />
 
                     <View
                         style={{
@@ -51,7 +48,7 @@ export default function WhatsNewModal({ item, dismiss }: Props) {
                             gap: 10,
                         }}
                     >
-                        {item.kind === "announcement" && item.announcement.link ? (
+                        {item.announcement.link ? (
                             <Pressable
                                 accessibilityRole="link"
                                 onPress={() => {
@@ -80,15 +77,11 @@ export default function WhatsNewModal({ item, dismiss }: Props) {
                                     }}
                                 >
                                     <Text
-                                        numberOfLines={1}
-                                        ellipsizeMode="tail"
-                                        style={{
-                                            color: colors.text.onBrand,
-                                            fontFamily: "SemiBold",
-                                            fontSize: 13,
-                                            includeFontPadding: false,
-                                            flexShrink: 1,
-                                        }}
+                                        preset="control.sm"
+                                        size={13}
+                                        color={colors.text.onBrand}
+                                        oneLine
+                                        style={{ flexShrink: 1 }}
                                     >
                                         {item.announcement.link.label}
                                     </Text>
@@ -102,14 +95,11 @@ export default function WhatsNewModal({ item, dismiss }: Props) {
                             </Pressable>
                         ) : (
                             <Text
-                                numberOfLines={1}
-                                style={{
-                                    color: colors.text.secondary,
-                                    fontSize: 13,
-                                    fontFamily: "Medium",
-                                    marginLeft: 6,
-                                    flexShrink: 1,
-                                }}
+                                preset="meta.sm"
+                                size={13}
+                                color={colors.text.secondary}
+                                oneLine
+                                style={{ marginLeft: 6, flexShrink: 1 }}
                             >
                                 v{Application.nativeApplicationVersion ?? "0.0.0"}
                             </Text>
@@ -130,13 +120,10 @@ export default function WhatsNewModal({ item, dismiss }: Props) {
                             })}
                         >
                             <Text
-                                numberOfLines={1}
-                                style={{
-                                    color: colors.text.brand,
-                                    fontSize: 13,
-                                    fontFamily: "SemiBold",
-                                    includeFontPadding: false,
-                                }}
+                                preset="control.sm"
+                                size={13}
+                                color={colors.brand.primary}
+                                oneLine
                             >
                                 Fermer
                             </Text>
@@ -148,55 +135,15 @@ export default function WhatsNewModal({ item, dismiss }: Props) {
     );
 }
 
-function ChangelogLayout({ entries }: { entries: ChangelogItem[] }) {
-    const { colors } = useTheme();
-    return (
-        <ScrollView showsVerticalScrollIndicator={false}>
-            {entries.map((e) => (
-                <View key={e.version} style={{ marginBottom: 16 }}>
-                    <Text
-                        style={{
-                            fontFamily: "Petrona-SemiBold",
-                            textDecorationStyle: "solid",
-                            textDecorationLine: "underline",
-                            fontSize: 22,
-                            color: colors.text.primary,
-                            marginLeft: 6,
-                            marginBottom: 8,
-                        }}
-                    >
-                        {e.title ?? `Version ${e.version} 🎉`} :
-                    </Text>
-                    <View
-                        style={{
-                            flexShrink: 1,
-                            marginTop: 10,
-                            borderRadius: 18,
-                            backgroundColor: colors.surface.muted,
-                            padding: 10,
-                        }}
-                    >
-                        {e.changes.map((c, i) => (
-                            <Text key={i} style={{ color: colors.text.primary }}>
-                                • [{c.type}] {c.text}
-                            </Text>
-                        ))}
-                    </View>
-                </View>
-            ))}
-        </ScrollView>
-    );
-}
-
 function AnnouncementLayout({ announcement }: { announcement: AnnouncementItem }) {
     const { colors } = useTheme();
     return (
         <View style={{ flexShrink: 1 }}>
             <Text
+                preset="heading.page"
+                size={22}
+                weight="semibold"
                 style={{
-                    fontFamily: "SemiBold",
-                    fontSize: 22,
-                    color: colors.text.primary,
                     marginLeft: 6,
                     marginBottom: 8,
                 }}
@@ -213,13 +160,9 @@ function AnnouncementLayout({ announcement }: { announcement: AnnouncementItem }
                 showsVerticalScrollIndicator={false}
             >
                 <Text
-                    style={{
-                        color: colors.text.secondary,
-                        fontSize: 14,
-                        lineHeight: 20,
-                        textAlign: "left",
-                        fontFamily: "Medium",
-                    }}
+                    preset="body.md"
+                    color={colors.text.secondary}
+                    align="left"
                 >
                     {announcement.message}
                 </Text>

@@ -1,4 +1,5 @@
 import { useTheme } from "@/hooks/useThemeStore";
+import { FONT_FAMILIES } from "@/themes/tokens";
 import { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -124,7 +125,7 @@ export default function ViewSelector({ value, onChange }) {
                         label={option.label}
                         index={index}
                         progress={progress}
-                        activeColor={colors.text.brand}
+                        activeColor={colors.brand.primary}
                         inactiveColor={colors.text.secondary}
                         selected={value === option.value}
                         onPress={() => handleSelect(option.value)}
@@ -187,7 +188,15 @@ function Tab({
                 ]}
             >
                 <Animated.Text
-                    style={[{ fontFamily: "SemiBold", fontSize: 16 }, textStyle]}
+                    style={[
+                        {
+                            fontFamily: FONT_FAMILIES.baloo.semibold,
+                            fontSize: 16,
+                            lineHeight: 22,
+                            includeFontPadding: false,
+                        },
+                        textStyle,
+                    ]}
                 >
                     {label}
                 </Animated.Text>

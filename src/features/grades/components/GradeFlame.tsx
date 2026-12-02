@@ -1,12 +1,12 @@
-import { AnimatedLottie } from "@/components";
-import { useTheme } from "@/hooks/useThemeStore";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Text } from "@/components/core";
+import { FlameOrangeLottie, FlamePurpleLottie } from "@/components/lottie";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 
 const ASPECT_RATIO = 1.34;
 
-const FLAME_SOURCES: Record<string, any> = {
-    orange: require("assets/lottie/flamme.json"),
-    purple: require("assets/lottie/flamme2.json"),
+const FLAME_COMPONENTS: Record<string, typeof FlameOrangeLottie> = {
+    orange: FlameOrangeLottie,
+    purple: FlamePurpleLottie,
 };
 
 interface GradeFlameProps {
@@ -25,8 +25,7 @@ export default function GradeFlame({
     style,
 }: GradeFlameProps) {
     const { width: windowWidth } = useWindowDimensions();
-    const { colors } = useTheme();
-    const flameSource = FLAME_SOURCES[color] || FLAME_SOURCES.orange;
+    const FlameLottie = FLAME_COMPONENTS[color] || FLAME_COMPONENTS.orange;
 
     let finalWidth: number;
     if (typeof width === "number") {
@@ -48,36 +47,35 @@ export default function GradeFlame({
                 style,
             ]}
         >
-            <AnimatedLottie
-                source={flameSource}
+            <FlameLottie
                 autoPlay
                 loop
                 style={[styles.flamme, { width: finalWidth, height: finalHeight }]}
             />
             {value !== undefined && (
                 <Text
-                    style={[
-                        styles.flammeText,
-                        {
-                            fontSize: Math.round(28 * scale),
-                            marginTop: Math.round(92 * scale),
-                            marginLeft: Math.round(-5 * scale),
-                        },
-                    ]}
+                    preset="metric.md"
+                    size={Math.round(28 * scale)}
+                    // Intentional fixed white text over the flame SVG illustration
+                    color="#FFFFFF"
+                    maxFontSizeMultiplier={1.15}
+                    style={{
+                        marginTop: Math.round(92 * scale),
+                        marginLeft: Math.round(-5 * scale),
+                    }}
                 >
                     {value}
                 </Text>
             )}
             {label && (
                 <Text
-                    style={[
-                        styles.flammeSubText,
-                        {
-                            fontSize: Math.round(24 * scale),
-                            marginTop: Math.round(28 * scale),
-                            color: colors.text.primary,
-                        },
-                    ]}
+                    preset="meta.md"
+                    size={Math.round(24 * scale)}
+                    weight="semibold"
+                    maxFontSizeMultiplier={1.15}
+                    style={{
+                        marginTop: Math.round(28 * scale),
+                    }}
                 >
                     {label}
                 </Text>
@@ -93,12 +91,5 @@ const styles = StyleSheet.create({
     },
     flamme: {
         position: "absolute",
-    },
-    flammeText: {
-        fontWeight: "bold",
-        color: "#FFFFFF",
-    },
-    flammeSubText: {
-        fontFamily: "SemiBold",
     },
 });

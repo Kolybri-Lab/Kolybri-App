@@ -42,6 +42,7 @@ interface Schedules {
 
 export interface Course {
     id: number;
+    codeMatiere?: string;
     libelle: string;
     teacher: string;
     room: string;
@@ -110,5 +111,7 @@ export type DayViewProps = {
     day: FlatDay;
     extendForward?: () => void;
     extendBackward?: () => void;
+    isRefetching?: boolean;
+    onRefresh?: () => void;
 };
 
