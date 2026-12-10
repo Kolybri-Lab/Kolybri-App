@@ -51,7 +51,6 @@ export async function ensureNotificationChannel(): Promise<void> {
                 importance: Notifications.AndroidImportance.HIGH,
                 vibrationPattern: [0, 250, 250, 250],
                 lightColor: "#3A92FD",
-                sound: "default",
             }
         )
             .then(() => undefined)
@@ -107,7 +106,7 @@ export async function sendLocalNotification({
             title,
             body,
             data: data ?? {},
-            sound: "default",
+            sound: true,
             ...(Platform.OS === "android"
                 ? { channelId: KOLYBRI_NOTIFICATION_CHANNEL_ID }
                 : {}),
