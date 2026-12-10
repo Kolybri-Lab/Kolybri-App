@@ -6,6 +6,7 @@ import {
     useSubjectColorDependencies,
 } from "@/services/query/subjectColors";
 import { useAccountQueryContext } from "@/services/query/useAccountQuery";
+import { queryKeys } from "@/services/query/queryKeys";
 import { onlineManager, useQueries } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
@@ -73,7 +74,7 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
 
     const queries = useQueries({
         queries: weekMondays.map((mondayDate) => ({
-            queryKey: ["timetable", activeUserId, mondayDate] as const,
+            queryKey: queryKeys.timetableWeek(activeUserId, mondayDate),
             queryFn: () =>
                 timetableResolver({
                     mondayDate,

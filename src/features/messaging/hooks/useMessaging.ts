@@ -2,6 +2,7 @@ import messagingResolver, {
     messageContentResolver,
 } from "@/features/messaging/resolver/messaging";
 import { useAccountQueryContext } from "@/services/query/useAccountQuery";
+import { queryKeys } from "@/services/query/queryKeys";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { MessageContent, ResolvedMessaging } from "../types";
 
@@ -27,7 +28,7 @@ export function useMessaging(
         useAccountQueryContext(token);
 
     const query = useInfiniteQuery<ResolvedMessaging>({
-        queryKey: ["messaging", userId, typeOfRecovery, binderId],
+        queryKey: queryKeys.messaging(userId, typeOfRecovery, binderId),
         queryFn: ({ pageParam = 0 }) =>
             messagingResolver({
                 token: activeToken!,
@@ -86,7 +87,7 @@ export function useMessageContent(
         useAccountQueryContext(token);
 
     const query = useQuery<MessageContent>({
-        queryKey: ["message", userId, messageId, mode],
+        queryKey: queryKeys.messageContent(userId, messageId, mode),
         queryFn: () =>
             messageContentResolver({
                 token: activeToken!,
