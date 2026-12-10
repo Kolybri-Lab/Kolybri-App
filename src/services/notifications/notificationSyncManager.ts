@@ -22,7 +22,12 @@ import {
 import dayjs from "dayjs";
 import { sendLocalNotification } from "./notificationService";
 import {
+    buildGradesSnapshot,
+    buildHomeworksSnapshot,
+    buildMessagesSnapshot,
+    buildTimetableSnapshot,
     getDomainSnapshot,
+    getGradeKey,
     isSessionExpiredNotified,
     markDomainDirty,
     setDomainSnapshot,
@@ -30,7 +35,6 @@ import {
 } from "./notificationSnapshotStorage";
 
 const BACKGROUND_REQUEST_TIMEOUT_MS = 12000;
-const MAX_STORED_MESSAGE_IDS = 300;
 
 export interface NotificationSyncResult {
     status:
@@ -50,88 +54,6 @@ export interface RunNotificationSyncOptions {
     ignoreEnabledFlag?: boolean;
     /** If true, only captures snapshots without emitting notifications */
     baselineOnly?: boolean;
-}
-
-// --- Snapshot builders (shared with foreground TanStack Query bridge in B4) ---
-
-export function getGradeKey(grade: ApiGrade): string {
-    if (grade.id != null) return String(grade.id);
-    return `${grade.codePeriode}|${grade.codeMatiere}|${grade.date}|${grade.devoir}`;
-}
-
-export function getGradeSignature(grade: ApiGrade): string {
-    return `${grade.valeur ?? ""}|${grade.noteSur ?? ""}|${grade.coef ?? ""}|${Boolean(grade.nonSignificatif)}|${grade.devoir ?? ""}`;
-}
-
-export function buildGradesSnapshot(
-    notes: ApiGrade[]
-): Record<string, string> {
-    const map: Record<string, string> = {};
-    for (const note of notes) {
-        map[getGradeKey(note)] = getGradeSignature(note);
-    }
-    return map;
-}
-
-export function buildMessagesSnapshot(
-    messages: Pick<ApiMessage, "id">[],
-    previousIds: number[] = []
-): number[] {
-    const seen = new Set<number>();
-    const merged: number[] = [];
-
-    // Keep newest fetched IDs first, then previous IDs up to cap
-    for (const msg of messages) {
-        if (typeof msg.id === "number" && !seen.has(msg.id)) {
-            seen.add(msg.id);
-            merged.push(msg.id);
-        }
-    }
-    for (const id of previousIds) {
-        if (merged.length >= MAX_STORED_MESSAGE_IDS) break;
-        if (typeof id === "number" && !seen.has(id)) {
-            seen.add(id);
-            merged.push(id);
-        }
-    }
-    return merged;
-}
-
-export function getHomeworkSignature(
-    date: string,
-    hw: ApiHomeworkSummary
-): string {
-    // Intentionally excludes `effectue` so checking off a homework does not trigger a notification
-    return `${date}|${hw.codeMatiere ?? ""}|${Boolean(hw.aFaire)}|${Boolean(hw.interrogation)}|${Boolean(hw.documentsAFaire)}|${Boolean(hw.rendreEnLigne)}`;
-}
-
-export function buildHomeworksSnapshot(
-    overview: ApiHomeworksOverviewResponse
-): Record<string, string> {
-    const map: Record<string, string> = {};
-    for (const [date, list] of Object.entries(overview || {})) {
-        if (!Array.isArray(list)) continue;
-        for (const hw of list) {
-            if (hw?.idDevoir == null) continue;
-            map[String(hw.idDevoir)] = getHomeworkSignature(date, hw);
-        }
-    }
-    return map;
-}
-
-export function getTimetableSignature(entry: ApiTimetableEntry): string {
-    return `${entry.start_date ?? ""}|${entry.end_date ?? ""}|${Boolean(entry.isAnnule)}|${Boolean(entry.isModifie)}|${(entry.salle ?? "").trim()}`;
-}
-
-export function buildTimetableSnapshot(
-    entries: ApiTimetableEntry[]
-): Record<string, string> {
-    const map: Record<string, string> = {};
-    for (const entry of entries) {
-        if (!entry || entry.id <= 0 || entry.typeCours === "CONGE") continue;
-        map[String(entry.id)] = getTimetableSignature(entry);
-    }
-    return map;
 }
 
 // --- Auth expiration helper ---

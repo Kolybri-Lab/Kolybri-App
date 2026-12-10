@@ -1,5 +1,6 @@
 import { useSubjectStore } from "@/hooks/useSubjectStore";
 import fetchApi from "@/services/fetchApi";
+import { syncGradesBaselineFromForeground } from "@/services/notifications/queryNotificationBridge";
 import { FetchApiResponse } from "@/types";
 import { isInDateInterval } from "@/utils/date";
 import base64Handler from "@/utils/handleBase64";
@@ -68,6 +69,7 @@ export default async function gradesResolver(
     if (!grades) {
         return {};
     }
+    syncGradesBaselineFromForeground(grades.notes);
     const activePeriod = extractActivePeriod(grades.periodes);
     const periodsObj = (grades.periodes || []).reduce<
         Record<string, FormattedPeriod>

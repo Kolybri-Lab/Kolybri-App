@@ -1,5 +1,6 @@
 import { sortTimetable } from "@/features/timetable/utils/sort";
 import fetchApi from "@/services/fetchApi";
+import { syncTimetableBaselineFromForeground } from "@/services/notifications/queryNotificationBridge";
 import { FetchApiResponse } from "@/types";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
@@ -75,6 +76,7 @@ export default async function timetableResolver({
             },
         ];
     }
+    syncTimetableBaselineFromForeground(rawEntries);
 
     return sortTimetable(rawEntries, requestedMonday, requestedSunday);
 }

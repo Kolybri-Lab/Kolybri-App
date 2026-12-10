@@ -2,6 +2,7 @@ import { useSubjectStore } from "@/hooks/useSubjectStore";
 import { createHomework } from "../utils/homeworks";
 import { extractDates } from "../utils/dates";
 import fetchApi from "@/services/fetchApi";
+import { syncHomeworksBaselineFromForeground } from "@/services/notifications/queryNotificationBridge";
 import { FetchApiResponse } from "@/types";
 import {
     ResolvedHomeworks,
@@ -53,6 +54,7 @@ export default async function homeworksResolver({
     if (!homeworks) {
         return {};
     }
+    syncHomeworksBaselineFromForeground(homeworks);
     const entries: [string, any][] = await Promise.all(
         Object.entries(homeworks).map(async ([date, value]) => {
             const details = await homeworksDetails({ date, token });

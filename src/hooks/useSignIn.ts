@@ -4,6 +4,8 @@ import { mmkvPersister, queryClient } from "@/provider/QueryProvider";
 import authService from "@/services/login/authService";
 import { handleA2fSubmit } from "@/services/login/tools/a2fHandler";
 import storeDatas from "@/services/login/tools/storeLoginDatas";
+import { unregisterBackgroundNotificationTask } from "@/services/notifications/backgroundNotificationTask";
+import { clearAllSnapshots } from "@/services/notifications/notificationSnapshotStorage";
 import { useCallback, useEffect } from "react";
 import { useAuthStore } from "./useAuthStore";
 import { useCustomDataStore } from "./useCustomDataStore";
@@ -117,6 +119,8 @@ export const useSignIn = () => {
 
     const signOut = useCallback(async () => {
         await authService.deleteCredentials();
+        await unregisterBackgroundNotificationTask();
+        clearAllSnapshots();
         resetAuth();
         useUserStore.getState().reset();
         useCustomDataStore.getState().reset();

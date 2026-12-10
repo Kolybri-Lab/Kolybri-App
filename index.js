@@ -1,5 +1,6 @@
 import { registerRootComponent } from "expo";
 import { initLogger } from "./src/utils/logger";
+import "./src/services/notifications/backgroundNotificationTask";
 import App from "./src/App.jsx";
 
 initLogger();

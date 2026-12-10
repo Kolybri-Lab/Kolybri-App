@@ -1,4 +1,5 @@
 import fetchApi from "@/services/fetchApi";
+import { syncMessagesBaselineFromForeground } from "@/services/notifications/queryNotificationBridge";
 import { FetchApiResponse } from "@/types";
 import base64Handler from "@/utils/handleBase64";
 import {
@@ -91,6 +92,9 @@ export default async function messagingResolver({
         });
         if (!rawData) {
             return DEFAULT_MESSAGING;
+        }
+        if (typeOfRecovery === "received" && binderId === 0 && page === 0) {
+            syncMessagesBaselineFromForeground(rawData.messages?.received);
         }
 
         const {

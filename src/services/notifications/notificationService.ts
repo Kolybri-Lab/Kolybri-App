@@ -1,6 +1,8 @@
+import { queryClient } from "@/provider/QueryProvider";
 import { navigateFromUrl, navigationRef } from "@/router/rootNavigation";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { flushDirtyDomainsToQueryClient } from "./queryNotificationBridge";
 
 export const KOLYBRI_NOTIFICATION_CHANNEL_ID = "kolybri_default_channel";
 export const KOLYBRI_NOTIFICATION_CHANNEL_NAME = "Notifications Kolybri";
@@ -151,6 +153,7 @@ export function initNotificationListeners(): () => void {
 
     const responseSub = Notifications.addNotificationResponseReceivedListener(
         (response) => {
+            flushDirtyDomainsToQueryClient(queryClient);
             const url = response?.notification?.request?.content?.data?.url;
             if (typeof url === "string" && url.length > 0) {
                 tryNavigateToNotificationUrl(url);
