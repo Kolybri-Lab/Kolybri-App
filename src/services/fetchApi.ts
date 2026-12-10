@@ -5,17 +5,33 @@ import { fetch } from "expo/fetch";
 import { errorNormalizer } from "./errorNormalizer";
 import { convertApiResponse } from "./responseUtils";
 
+export interface FetchApiRequestPayload {
+    headers?: Record<string, string>;
+    body?: any;
+    method?: string;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    userId?: string | number;
+    silent?: boolean;
+}
+
 export default async function fetchApi<T>(
     url: string,
-    requestPayload?: { headers?: any; body?: any; method?: string }
+    requestPayload?: FetchApiRequestPayload
 ): Promise<T> {
     const reqMethod = requestPayload?.method || "GET";
     const startTime = Date.now();
+    const silent = Boolean(requestPayload?.silent);
+
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    let controller: AbortController | undefined;
+    let externalAbortHandler: (() => void) | undefined;
+
     try {
         const token =
             requestPayload?.headers?.["X-Token"] || useUserStore.getState().token;
         if (token === "guest_token" && !url.includes("/login.awp")) {
-            logger.log(`[FETCH GUEST] ${reqMethod} ${url}`);
+            if (!silent) logger.log(`[FETCH GUEST] ${reqMethod} ${url}`);
             const { getGuestData } = require("@/mock/guest/guestData");
             const response = getGuestData(url, requestPayload?.body);
             return {
@@ -31,7 +47,7 @@ export default async function fetchApi<T>(
 
         const isLogin = url.includes("/login.awp");
 
-        const buildBody = (payload) => {
+        const buildBody = (payload: any) => {
             if (reqMethod === "GET") return null;
             if (!payload) return "data={}";
 
@@ -43,32 +59,63 @@ export default async function fetchApi<T>(
         };
 
         const reqBody = buildBody(requestPayload?.body);
-        const requestConfig = {
-            ...requestPayload,
+
+        let effectiveSignal: AbortSignal | undefined = requestPayload?.signal;
+        if (requestPayload?.timeoutMs && requestPayload.timeoutMs > 0) {
+            controller = new AbortController();
+            if (requestPayload.signal) {
+                if (requestPayload.signal.aborted) {
+                    controller.abort();
+                } else {
+                    externalAbortHandler = () => controller?.abort();
+                    requestPayload.signal.addEventListener(
+                        "abort",
+                        externalAbortHandler,
+                        { once: true }
+                    );
+                }
+            }
+            timeoutId = setTimeout(() => {
+                controller?.abort();
+            }, requestPayload.timeoutMs);
+            effectiveSignal = controller.signal;
+        }
+
+        const requestConfig: {
+            headers: Record<string, string>;
+            body: string | null;
+            method: string;
+            signal?: AbortSignal;
+        } = {
             headers: {
                 ...defaultHeaders,
                 ...(requestPayload?.headers || {}),
             },
             body: reqBody,
             method: reqMethod,
+            ...(effectiveSignal ? { signal: effectiveSignal } : {}),
         };
 
         url = url.includes("{API_VERSION}")
             ? url.replace("{API_VERSION}", `v=${API.API_VERSION}`)
             : url;
-        const userId = useUserStore.getState().profile?.id;
+        const userId =
+            requestPayload?.userId ?? useUserStore.getState().profile?.id;
         url =
             url.includes("{USER_ID}") && userId != null
                 ? url.replace("{USER_ID}", String(userId))
                 : url;
 
-        logger.log(`[FETCH] ${reqMethod} ${url}`);
-        logger.log(reqBody, requestConfig, requestPayload);
-        const apiResponse = await fetch(url, requestConfig);
+        if (!silent) {
+            logger.log(`[FETCH] ${reqMethod} ${url}`);
+        }
+        const apiResponse = await fetch(url, requestConfig as any);
         const duration = Date.now() - startTime;
-        logger.log(
-            `[RESPONSE] ${reqMethod} ${url} -> ${apiResponse.status} (${duration}ms)`
-        );
+        if (!silent) {
+            logger.log(
+                `[RESPONSE] ${reqMethod} ${url} -> ${apiResponse.status} (${duration}ms)`
+            );
+        }
 
         if (!apiResponse.ok) {
             throw {
@@ -78,7 +125,6 @@ export default async function fetchApi<T>(
         }
 
         const data = await convertApiResponse(apiResponse);
-        logger.log("[RAW]", JSON.stringify(data));
 
         if (!data) {
             throw {
@@ -109,18 +155,43 @@ export default async function fetchApi<T>(
         } as T;
     } catch (error: any) {
         const duration = Date.now() - startTime;
-        logger.log(
-            `[RESPONSE ERROR] ${reqMethod} ${url} (${duration}ms):`,
-            error?.message || error?.code || error
-        );
-        // Si l'erreur n'est pas encore normalisée et provient d'un échec de transport/fetch
-        if (!error?.type && typeof error?.code !== "number") {
-            error.isNetworkError = true;
+        if (!silent) {
+            logger.log(
+                `[RESPONSE ERROR] ${reqMethod} ${url} (${duration}ms):`,
+                error?.message || error?.code || error
+            );
         }
 
-        const normalizedError = error?.type ? error : errorNormalizer(error);
-        console.warn("Erreur capturée dans fetchApi :", normalizedError || error);
-        throw normalizedError || error;
+        const normalizedTarget =
+            error && typeof error === "object"
+                ? error
+                : { message: String(error), isNetworkError: true };
+
+        // Si l'erreur n'est pas encore normalisée et provient d'un échec de transport/fetch ou timeout
+        if (
+            normalizedTarget.name === "AbortError" ||
+            (!normalizedTarget.type && typeof normalizedTarget.code !== "number")
+        ) {
+            normalizedTarget.isNetworkError = true;
+        }
+
+        const normalizedError = normalizedTarget.type
+            ? normalizedTarget
+            : errorNormalizer(normalizedTarget);
+        if (!silent) {
+            console.warn(
+                "Erreur capturée dans fetchApi :",
+                normalizedError || normalizedTarget
+            );
+        }
+        throw normalizedError || normalizedTarget;
+    } finally {
+        if (timeoutId !== undefined) {
+            clearTimeout(timeoutId);
+        }
+        if (externalAbortHandler && requestPayload?.signal) {
+            requestPayload.signal.removeEventListener("abort", externalAbortHandler);
+        }
     }
 }
 
