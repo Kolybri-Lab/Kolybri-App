@@ -12,6 +12,7 @@ import {
     initNetworkListeners,
     teardownNetworkListeners,
 } from "./services/networkListener";
+import { initNotificationListeners } from "./services/notifications/notificationService";
 import { UpdateNotifier } from "./updates/components/UpdateNotifer";
 
 SplashScreen.preventAutoHideAsync();
@@ -30,6 +31,10 @@ export default function App() {
     useEffect(() => {
         initNetworkListeners();
         return () => teardownNetworkListeners();
+    }, []);
+
+    useEffect(() => {
+        return initNotificationListeners();
     }, []);
 
     useEffect(() => {

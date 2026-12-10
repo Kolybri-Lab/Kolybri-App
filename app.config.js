@@ -54,6 +54,14 @@ export default {
         "expo-splash-screen",
         "@react-native-community/datetimepicker",
         [
+            "expo-notifications",
+            {
+                icon: "./assets/icons/monochromatic-icon.png",
+                color: "#3A92FD",
+            },
+        ],
+        "expo-background-task",
+        [
             "expo-build-properties",
             {
                 android: {
