@@ -100,6 +100,124 @@ export const resetGuestHomeworks = () => {
     guestOverrides.homeworksEmpty = false;
 };
 
+interface GuestNotificationSimulations {
+    injectedGrades: any[];
+    modifiedFirstGradeValue: string | null;
+    injectedMessages: any[];
+    injectedHomeworks: Record<string, any[]>;
+    cancelledCourseIds: number[];
+}
+
+let guestNotificationSimulations: GuestNotificationSimulations = {
+    injectedGrades: [],
+    modifiedFirstGradeValue: null,
+    injectedMessages: [],
+    injectedHomeworks: {},
+    cancelledCourseIds: [],
+};
+
+let simulationSeq = 1;
+
+export const injectGuestNewGrade = () => {
+    const seq = simulationSeq++;
+    const today = dayjs().format("YYYY-MM-DD");
+    guestNotificationSimulations.injectedGrades.push({
+        id: 900000 + seq,
+        devoir: `DS Test Notification #${seq}`,
+        codePeriode: "A002",
+        codeMatiere: "MATHS",
+        libelleMatiere: "MATHEMATIQUES",
+        codeSousMatiere: "",
+        typeDevoir: "Devoir surveillé",
+        enLettre: false,
+        commentaire: "",
+        uncSujet: "",
+        uncCorrige: "",
+        date: today,
+        dateSaisie: today,
+        coef: "2",
+        noteSur: "20",
+        valeur: "17,5",
+        valeurisee: false,
+        nonSignificatif: false,
+        moyenneClasse: "13,20",
+        minClasse: "7,00",
+        maxClasse: "19,00",
+        elementsProgramme: [],
+    });
+};
+
+export const injectGuestModifiedGrade = () => {
+    const seq = simulationSeq++;
+    const score = 14 + (seq % 6);
+    guestNotificationSimulations.modifiedFirstGradeValue = `${score},5`;
+};
+
+export const injectGuestNewMessage = (read = false) => {
+    const seq = simulationSeq++;
+    guestNotificationSimulations.injectedMessages.unshift({
+        id: 800000 + seq,
+        mtype: "received",
+        read,
+        idDossier: -1,
+        idClasseur: 0,
+        transferred: false,
+        answered: false,
+        canAnswer: true,
+        to_cc_cci: "to",
+        subject: `Message Test #${seq}`,
+        date: dayjs().format("YYYY-MM-DD HH:mm:ss"),
+        files: [],
+        from: {
+            id: 400 + seq,
+            civilite: "M.",
+            prenom: "Jean",
+            nom: "Dupont",
+            role: "P",
+        },
+    });
+};
+
+export const injectGuestNewHomework = () => {
+    const seq = simulationSeq++;
+    const targetDate = dayjs().add(2, "day").format("YYYY-MM-DD");
+    const list = guestNotificationSimulations.injectedHomeworks[targetDate] || [];
+    list.push({
+        matiere: "PHYSIQUE-CHIMIE",
+        codeMatiere: "PH-CH",
+        aFaire: true,
+        idDevoir: 700000 + seq,
+        documentsAFaire: false,
+        donneLe: dayjs().format("YYYY-MM-DD"),
+        effectue: false,
+        interrogation: seq % 2 === 0,
+        rendreEnLigne: false,
+    });
+    guestNotificationSimulations.injectedHomeworks[targetDate] = list;
+};
+
+export const injectGuestCancelledCourse = () => {
+    const courses = (mockTimetable.data || []).filter(
+        (c: any) => c.id > 0 && c.typeCours !== "CONGE" && !c.isAnnule
+    );
+    const nextToCancel = courses.find(
+        (c: any) => !guestNotificationSimulations.cancelledCourseIds.includes(c.id)
+    );
+    if (nextToCancel) {
+        guestNotificationSimulations.cancelledCourseIds.push(nextToCancel.id);
+    }
+};
+
+export const resetGuestNotificationsSimulations = () => {
+    guestNotificationSimulations = {
+        injectedGrades: [],
+        modifiedFirstGradeValue: null,
+        injectedMessages: [],
+        injectedHomeworks: {},
+        cancelledCourseIds: [],
+    };
+};
+
 export const resetAllGuestTests = () => {
     guestOverrides = {
         timetableEmpty: false,
@@ -108,6 +226,7 @@ export const resetAllGuestTests = () => {
         activeTestCourse: false,
         hiddenCurrentCourse: false,
     };
+    resetGuestNotificationsSimulations();
 };
 
 export const getGuestData = (url: string, body?: any): any => {
@@ -129,7 +248,24 @@ export const getGuestData = (url: string, body?: any): any => {
                 },
             };
         }
-        return mockGrades;
+        const hasSimulations =
+            guestNotificationSimulations.injectedGrades.length > 0 ||
+            guestNotificationSimulations.modifiedFirstGradeValue !== null;
+        if (!hasSimulations) {
+            return mockGrades;
+        }
+        const baseNotes = (mockGrades.data?.notes || []).map((n: any, idx: number) =>
+            idx === 0 && guestNotificationSimulations.modifiedFirstGradeValue !== null
+                ? { ...n, valeur: guestNotificationSimulations.modifiedFirstGradeValue }
+                : n
+        );
+        return {
+            ...mockGrades,
+            data: {
+                ...mockGrades.data,
+                notes: [...guestNotificationSimulations.injectedGrades, ...baseNotes],
+            },
+        };
     }
 
     if (url.includes("/emploidutemps.awp")) {
@@ -152,7 +288,25 @@ export const getGuestData = (url: string, body?: any): any => {
                 data: {},
             };
         }
-        return mockHomeworks;
+        const injectedDates = Object.keys(
+            guestNotificationSimulations.injectedHomeworks
+        );
+        if (injectedDates.length === 0) {
+            return mockHomeworks;
+        }
+        const mergedData: Record<string, any[]> = {
+            ...(mockHomeworks.data || {}),
+        };
+        for (const date of injectedDates) {
+            mergedData[date] = [
+                ...(mergedData[date] || []),
+                ...guestNotificationSimulations.injectedHomeworks[date],
+            ];
+        }
+        return {
+            ...mockHomeworks,
+            data: mergedData,
+        };
     }
 
     if (url.includes("/messages.awp")) {
@@ -168,7 +322,35 @@ export const getGuestData = (url: string, body?: any): any => {
         if (requestedPage >= 2) {
             return mockMessagesReceivedPage3;
         }
-        return mockMessagesReceivedPage1;
+        if (guestNotificationSimulations.injectedMessages.length === 0) {
+            return mockMessagesReceivedPage1;
+        }
+        const injectedUnreadCount =
+            guestNotificationSimulations.injectedMessages.filter(
+                (m) => !m.read
+            ).length;
+        return {
+            ...mockMessagesReceivedPage1,
+            data: {
+                ...mockMessagesReceivedPage1.data,
+                messages: {
+                    ...mockMessagesReceivedPage1.data.messages,
+                    received: [
+                        ...guestNotificationSimulations.injectedMessages,
+                        ...(mockMessagesReceivedPage1.data.messages?.received || []),
+                    ],
+                },
+                pagination: {
+                    ...mockMessagesReceivedPage1.data.pagination,
+                    messagesRecusCount:
+                        (mockMessagesReceivedPage1.data.pagination?.messagesRecusCount || 0) +
+                        guestNotificationSimulations.injectedMessages.length,
+                    messagesRecusNotReadCount:
+                        (mockMessagesReceivedPage1.data.pagination
+                            ?.messagesRecusNotReadCount || 0) + injectedUnreadCount,
+                },
+            },
+        };
     }
 
     // (messages/{messageId}.awp)
@@ -364,6 +546,9 @@ const getShiftedTimetable = (requestedMonday?: string) => {
             ...course,
             start_date: start.add(diffInDays, "day").format("YYYY-MM-DD HH:mm"),
             end_date: end.add(diffInDays, "day").format("YYYY-MM-DD HH:mm"),
+            ...(guestNotificationSimulations.cancelledCourseIds.includes(course.id)
+                ? { isAnnule: true }
+                : {}),
         };
     });
 

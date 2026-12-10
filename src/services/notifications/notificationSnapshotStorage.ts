@@ -2,8 +2,8 @@ import type { NotificationDomain } from "@/hooks/useNotificationStore";
 import { createMMKV } from "react-native-mmkv";
 
 export interface NotificationSnapshotMap {
-    /** Unique keys/IDs of already-known grades */
-    grades: string[];
+    /** Map of gradeKey -> compact signature to detect both added and modified grades */
+    grades: Record<string, string>;
     /** Numeric IDs of already-known received messages */
     messages: number[];
     /** Map of idDevoir -> compact signature to detect both new and modified homeworks */
