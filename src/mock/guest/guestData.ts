@@ -193,7 +193,8 @@ const getGuestHomeworksForDate = (date: string) => {
         };
     }
 
-    const dayHomeworks = mockHomeworks?.data?.[date] || [];
+    const dayHomeworks =
+        (mockHomeworks?.data as Record<string, any> | undefined)?.[date] || [];
 
     const matieres = dayHomeworks.map((hw: any) => ({
         entityCode: "1",

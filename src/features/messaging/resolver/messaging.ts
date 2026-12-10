@@ -192,11 +192,6 @@ function formatMessage(
     msg: ApiMessage,
     foldersById: Record<number, string> = {}
 ): FormattedMessage {
-    const fullSenderName =
-        [msg.from.civilite, msg.from.prenom, msg.from.particule, msg.from.nom]
-            .filter(Boolean)
-            .join(" ")
-            .trim() || "Inconnu";
     return {
         id: msg.id,
         subject: msg.subject || "(Sans objet)",
