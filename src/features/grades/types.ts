@@ -1,9 +1,11 @@
 export interface ApiGrade {
+    id?: number;
     codeMatiere: string;
     codePeriode: string;
     devoir: string;
     libelleMatiere: string;
     date: string;
+    dateSaisie?: string;
     coef: string;
     noteSur: string;
     valeur: string;

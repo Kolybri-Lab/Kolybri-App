@@ -8,6 +8,50 @@ import { fillHolidays } from "../utils/holidays";
 
 dayjs.extend(isoWeek);
 
+export interface FetchTimetableRawParams {
+    token?: string;
+    dateDebut: string;
+    dateFin: string;
+    avecTrous?: boolean;
+    userId?: string | number;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    silent?: boolean;
+}
+
+export async function fetchTimetableRaw({
+    token,
+    dateDebut,
+    dateFin,
+    avecTrous = true,
+    userId,
+    signal,
+    timeoutMs,
+    silent,
+}: FetchTimetableRawParams): Promise<ApiTimetableEntry[] | null> {
+    const timetableResponse = await fetchApi<FetchApiResponse<ApiTimetableEntry[]>>(
+        `https://api.ecoledirecte.com/v3/E/{USER_ID}/emploidutemps.awp?verbe=get&{API_VERSION}`,
+        {
+            body: {
+                dateDebut,
+                dateFin,
+                avecTrous,
+            },
+            headers: token ? { "X-Token": token } : undefined,
+            method: "POST",
+            userId,
+            signal,
+            timeoutMs,
+            silent,
+        }
+    );
+
+    if (timetableResponse?.isDataEmpty || !timetableResponse?.data) {
+        return null;
+    }
+    return timetableResponse.data;
+}
+
 export default async function timetableResolver({
     mondayDate,
     token,
@@ -15,20 +59,14 @@ export default async function timetableResolver({
     const requestedMonday = dayjs(mondayDate).startOf("isoWeek").format("YYYY-MM-DD");
     const requestedSunday = dayjs(requestedMonday).add(6, "day").format("YYYY-MM-DD");
 
-    const timetableResponse = await fetchApi<FetchApiResponse<ApiTimetableEntry[]>>(
-        `https://api.ecoledirecte.com/v3/E/{USER_ID}/emploidutemps.awp?verbe=get&{API_VERSION}`,
-        {
-            body: {
-                dateDebut: requestedMonday,
-                dateFin: requestedSunday,
-                avecTrous: true,
-            },
-            headers: token ? { "X-Token": token } : undefined,
-            method: "POST",
-        }
-    );
+    const rawEntries = await fetchTimetableRaw({
+        token,
+        dateDebut: requestedMonday,
+        dateFin: requestedSunday,
+        avecTrous: true,
+    });
 
-    if (timetableResponse?.isDataEmpty || !timetableResponse?.data) {
+    if (!rawEntries) {
         return [
             {
                 from: { date: requestedMonday, time: "00:00" },
@@ -38,5 +76,5 @@ export default async function timetableResolver({
         ];
     }
 
-    return sortTimetable(timetableResponse.data, requestedMonday, requestedSunday);
+    return sortTimetable(rawEntries, requestedMonday, requestedSunday);
 }

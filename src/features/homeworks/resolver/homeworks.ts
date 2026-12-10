@@ -7,21 +7,52 @@ import {
     ResolvedHomeworks,
     ApiHomework,
     ApiHomeworksDetailsResponse,
+    ApiHomeworksOverviewResponse,
 } from "../types";
+
+export interface FetchHomeworksRawParams {
+    token: string;
+    userId?: string | number;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    silent?: boolean;
+}
+
+export async function fetchHomeworksRaw({
+    token,
+    userId,
+    signal,
+    timeoutMs,
+    silent,
+}: FetchHomeworksRawParams): Promise<ApiHomeworksOverviewResponse | null> {
+    const homeworksResponse = await fetchApi<
+        FetchApiResponse<ApiHomeworksOverviewResponse>
+    >(
+        "https://api.ecoledirecte.com/v3/Eleves/{USER_ID}/cahierdetexte.awp?verbe=get&{API_VERSION}",
+        {
+            headers: { "X-Token": token },
+            method: "POST",
+            userId,
+            signal,
+            timeoutMs,
+            silent,
+        }
+    );
+    if (!homeworksResponse || homeworksResponse.isDataEmpty || !homeworksResponse.data) {
+        return null;
+    }
+    return homeworksResponse.data;
+}
 
 export default async function homeworksResolver({
     token,
 }: {
     token: string;
 }): Promise<ResolvedHomeworks | Record<string, never>> {
-    const homeworksResponse = await fetchApi<FetchApiResponse<Record<string, any>>>(
-        "https://api.ecoledirecte.com/v3/Eleves/{USER_ID}/cahierdetexte.awp?verbe=get&{API_VERSION}",
-        { headers: { "X-Token": token }, method: "POST" }
-    );
-    if (!homeworksResponse || homeworksResponse.isDataEmpty) {
+    const homeworks = await fetchHomeworksRaw({ token });
+    if (!homeworks) {
         return {};
     }
-    const homeworks = homeworksResponse.data;
     const entries: [string, any][] = await Promise.all(
         Object.entries(homeworks).map(async ([date, value]) => {
             const details = await homeworksDetails({ date, token });

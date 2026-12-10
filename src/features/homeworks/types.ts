@@ -69,6 +69,20 @@ export interface ApiHomework {
     };
 }
 
+export interface ApiHomeworkSummary {
+    matiere: string;
+    codeMatiere: string;
+    aFaire: boolean;
+    idDevoir: number;
+    documentsAFaire: boolean;
+    donneLe: string;
+    effectue: boolean;
+    interrogation: boolean;
+    rendreEnLigne: boolean;
+}
+
+export type ApiHomeworksOverviewResponse = Record<string, ApiHomeworkSummary[]>;
+
 export interface ApiHomeworksDetailsResponse {
     date: string;
     matieres: ApiHomework[];

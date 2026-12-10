@@ -37,6 +37,43 @@ const DEFAULT_MESSAGING: ResolvedMessaging = {
     },
 };
 
+export interface FetchMessagesRawParams extends MessagingResolverParams {
+    userId?: string | number;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    silent?: boolean;
+}
+
+export async function fetchMessagesRaw({
+    token,
+    page = 0,
+    itemsPerPage = 20,
+    typeOfRecovery = "received",
+    binderId = 0,
+    userId,
+    signal,
+    timeoutMs,
+    silent,
+}: FetchMessagesRawParams): Promise<ApiMessagingResponseData | null> {
+    const messagingResponse = await fetchApi<
+        FetchApiResponse<ApiMessagingResponseData>
+    >(
+        `https://api.ecoledirecte.com/v3/eleves/{USER_ID}/messages.awp?force=false&typeRecuperation=${typeOfRecovery}&idClasseur=${binderId}&orderBy=date&order=desc&query=&onlyRead=&page=${page}&itemsPerPage=${itemsPerPage}&getAll=0&verbe=get&{API_VERSION}`,
+        {
+            headers: { "X-Token": token },
+            method: "POST",
+            userId,
+            signal,
+            timeoutMs,
+            silent,
+        }
+    );
+    if (!messagingResponse || messagingResponse.isDataEmpty || !messagingResponse.data) {
+        return null;
+    }
+    return messagingResponse.data;
+}
+
 export default async function messagingResolver({
     token,
     page = 0,
@@ -45,16 +82,14 @@ export default async function messagingResolver({
     binderId = 0,
 }: MessagingResolverParams): Promise<ResolvedMessaging> {
     try {
-        const messagingResponse = await fetchApi<
-            FetchApiResponse<ApiMessagingResponseData>
-        >(
-            `https://api.ecoledirecte.com/v3/eleves/{USER_ID}/messages.awp?force=false&typeRecuperation=${typeOfRecovery}&idClasseur=${binderId}&orderBy=date&order=desc&query=&onlyRead=&page=${page}&itemsPerPage=${itemsPerPage}&getAll=0&verbe=get&{API_VERSION}`,
-            {
-                headers: { "X-Token": token },
-                method: "POST",
-            }
-        );
-        if (!messagingResponse || messagingResponse.isDataEmpty) {
+        const rawData = await fetchMessagesRaw({
+            token,
+            page,
+            itemsPerPage,
+            typeOfRecovery,
+            binderId,
+        });
+        if (!rawData) {
             return DEFAULT_MESSAGING;
         }
 
@@ -63,7 +98,7 @@ export default async function messagingResolver({
             pagination,
             classeurs: folders,
             parametrage: settings,
-        } = messagingResponse.data;
+        } = rawData;
 
         const foldersById = (folders || []).reduce<Record<number, string>>(
             (acc, { id, libelle }) => {
