@@ -7,13 +7,12 @@ import {
 } from "@/components/svg";
 import {
     ALLOWED_NOTIFICATION_INTERVALS,
-    useNotificationStore,
-} from "@/hooks/useNotificationStore";
+    useSettingsStore,
+} from "@/hooks/useSettingsStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import {
     BACKGROUND_NOTIFICATION_TASK,
-    registerBackgroundNotificationTask,
-    unregisterBackgroundNotificationTask,
+    waitForPendingTaskOps,
 } from "@/services/notifications/backgroundNotificationTask";
 import {
     getNotificationPermissionStatus,
@@ -35,19 +34,20 @@ export default function NotificationsScreen({ route }) {
     const label = route?.params?.label || "Notifications";
     const { colors } = useTheme();
 
-    const enabled = useNotificationStore((state) => state.enabled);
-    const intervalMinutes = useNotificationStore(
-        (state) => state.intervalMinutes
+    const enabled = useSettingsStore((state) => state.notifications.enabled);
+    const intervalMinutes = useSettingsStore(
+        (state) => state.notifications.intervalMinutes
     );
-    const domains = useNotificationStore((state) => state.domains);
-    const lastSyncAt = useNotificationStore((state) => state.lastSyncAt);
+    const domains = useSettingsStore((state) => state.notifications.domains);
+    const lastSyncAt = useSettingsStore(
+        (state) => state.notifications.lastSyncAt
+    );
 
-    const setEnabled = useNotificationStore((state) => state.setEnabled);
-    const setIntervalMinutes = useNotificationStore(
-        (state) => state.setIntervalMinutes
+    const updateNotifications = useSettingsStore(
+        (state) => state.updateNotifications
     );
-    const setDomainEnabled = useNotificationStore(
-        (state) => state.setDomainEnabled
+    const setDomainEnabled = useSettingsStore(
+        (state) => state.setNotificationDomainEnabled
     );
 
     const [permissionGranted, setPermissionGranted] = useState(null);
@@ -56,6 +56,7 @@ export default function NotificationsScreen({ route }) {
 
     const refreshDiagnostics = useCallback(async () => {
         try {
+            await waitForPendingTaskOps();
             const [permStatus, registered] = await Promise.all([
                 getNotificationPermissionStatus(),
                 TaskManager.isTaskRegisteredAsync(BACKGROUND_NOTIFICATION_TASK),
@@ -76,9 +77,7 @@ export default function NotificationsScreen({ route }) {
     const handleToggleEnabled = useCallback(
         async (nextValue) => {
             if (!nextValue) {
-                setEnabled(false);
-                await unregisterBackgroundNotificationTask();
-                await refreshDiagnostics();
+                updateNotifications({ enabled: false });
                 return;
             }
 
@@ -99,9 +98,7 @@ export default function NotificationsScreen({ route }) {
                 return;
             }
 
-            setEnabled(true);
-            await registerBackgroundNotificationTask();
-            await refreshDiagnostics();
+            updateNotifications({ enabled: true });
 
             // Capture baseline silently so the first WorkManager cycle only notifies new changes
             runNotificationSync({
@@ -109,19 +106,15 @@ export default function NotificationsScreen({ route }) {
                 baselineOnly: true,
             }).catch(() => undefined);
         },
-        [setEnabled, refreshDiagnostics]
+        [updateNotifications]
     );
 
     const handleSelectInterval = useCallback(
-        async (option) => {
+        (option) => {
             if (!option?.id) return;
-            setIntervalMinutes(option.id);
-            if (enabled) {
-                await registerBackgroundNotificationTask();
-                await refreshDiagnostics();
-            }
+            updateNotifications({ intervalMinutes: option.id });
         },
-        [setIntervalMinutes, enabled, refreshDiagnostics]
+        [updateNotifications]
     );
 
     const handleManualSync = useCallback(async () => {

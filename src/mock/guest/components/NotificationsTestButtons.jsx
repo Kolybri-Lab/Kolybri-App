@@ -1,4 +1,6 @@
 import { Text } from "@/components";
+import { useSettingsStore } from "@/hooks/useSettingsStore";
+import { useWhatsNewStore } from "@/hooks/useWhatsNew";
 import {
     requestNotificationPermissions,
     sendLocalNotification,
@@ -27,35 +29,19 @@ export default function NotificationsTestButtons() {
     const [statusMessage, setStatusMessage] = useState(null);
     const [busy, setBusy] = useState(false);
 
-    const ensurePermission = async () => {
-        const granted = await requestNotificationPermissions();
-        if (!granted) {
-            setStatusMessage("Permission refusée par Android");
-            Alert.alert(
-                "Permission requise",
-                "Activez les notifications pour Kolybri dans les paramètres Android pour tester."
-            );
-            return false;
-        }
-        return true;
-    };
-
-    const ensureBaselineReady = async (domain) => {
-        if (!getDomainSnapshot(domain)) {
-            await runNotificationSync({
-                source: "baseline",
-                ignoreEnabledFlag: true,
-                baselineOnly: true,
-            });
-        }
-    };
-
     const runWithFeedback = async (label, action) => {
         if (busy) return;
         setBusy(true);
         try {
-            const ok = await ensurePermission();
-            if (!ok) return;
+            const granted = await requestNotificationPermissions();
+            if (!granted) {
+                setStatusMessage("Permission refusée par Android");
+                Alert.alert(
+                    "Permission requise",
+                    "Activez les notifications pour Kolybri dans les paramètres Android pour tester."
+                );
+                return;
+            }
             const summary = await action();
             setStatusMessage(`${label} → ${summary}`);
         } catch (err) {
@@ -65,158 +51,138 @@ export default function NotificationsTestButtons() {
         }
     };
 
-    const handleTestImmediate = () =>
-        runWithFeedback("Notif directe", async () => {
-            const id = await sendLocalNotification({
-                title: "Test Kolybri",
-                body: "Notification locale fonctionnelle ! Appuyez pour ouvrir vos notes.",
-                data: { url: "kolybri://grades", domain: "grades" },
-            });
-            return id ? "Envoyée (canal : Notifications Kolybri)" : "Échec";
-        });
-
-    const handleCaptureBaseline = () =>
-        runWithFeedback("Baseline", async () => {
-            const res = await runNotificationSync({
-                source: "baseline",
-                ignoreEnabledFlag: true,
-                baselineOnly: true,
-            });
-            return `Capturée (${res.baselineDomains.join(", ") || "aucun domaine"})`;
-        });
-
-    const handleSimulateNewGrade = () =>
-        runWithFeedback("Nouvelle note", async () => {
-            await ensureBaselineReady("grades");
-            injectGuestNewGrade();
+    const runDomainSimulation = (label, domain, injectFn, emptyMsg) =>
+        runWithFeedback(label, async () => {
+            if (!getDomainSnapshot(domain)) {
+                await runNotificationSync({
+                    source: "baseline",
+                    ignoreEnabledFlag: true,
+                    baselineOnly: true,
+                });
+            }
+            injectFn();
             const res = await runNotificationSync({
                 source: "manual",
                 ignoreEnabledFlag: true,
             });
-            return res.notifiedDomains.includes("grades")
-                ? "Notif note envoyée"
-                : `Statut: ${res.status}`;
+            return res.notifiedDomains.includes(domain)
+                ? `Notif ${domain} envoyée`
+                : emptyMsg || `Statut: ${res.status}`;
         });
-
-    const handleSimulateModifiedGrade = () =>
-        runWithFeedback("Note modifiée", async () => {
-            await ensureBaselineReady("grades");
-            injectGuestModifiedGrade();
-            const res = await runNotificationSync({
-                source: "manual",
-                ignoreEnabledFlag: true,
-            });
-            return res.notifiedDomains.includes("grades")
-                ? "Notif modification envoyée"
-                : `Statut: ${res.status}`;
-        });
-
-    const handleSimulateNewMessage = () =>
-        runWithFeedback("Nouveau message", async () => {
-            await ensureBaselineReady("messages");
-            injectGuestNewMessage(false);
-            const res = await runNotificationSync({
-                source: "manual",
-                ignoreEnabledFlag: true,
-            });
-            return res.notifiedDomains.includes("messages")
-                ? "Notif messagerie envoyée"
-                : `Statut: ${res.status}`;
-        });
-
-    const handleSimulateNewHomework = () =>
-        runWithFeedback("Nouveau devoir", async () => {
-            await ensureBaselineReady("homeworks");
-            injectGuestNewHomework();
-            const res = await runNotificationSync({
-                source: "manual",
-                ignoreEnabledFlag: true,
-            });
-            return res.notifiedDomains.includes("homeworks")
-                ? "Notif devoir envoyée"
-                : `Statut: ${res.status}`;
-        });
-
-    const handleSimulateCancelledCourse = () =>
-        runWithFeedback("Cours annulé", async () => {
-            await ensureBaselineReady("timetable");
-            injectGuestCancelledCourse();
-            const res = await runNotificationSync({
-                source: "manual",
-                ignoreEnabledFlag: true,
-            });
-            return res.notifiedDomains.includes("timetable")
-                ? "Notif cours annulé envoyée"
-                : `Aucun cours restant à annuler (${res.status})`;
-        });
-
-    const handleSimulateSessionExpired = () =>
-        runWithFeedback("Session expirée", async () => {
-            setSessionExpiredNotified(false);
-            const sent = await notifySessionExpiredOnce();
-            return sent ? "Notif reconnexion envoyée" : "Déjà notifiée";
-        });
-
-    const handleReset = () => {
-        clearAllSnapshots();
-        resetGuestNotificationsSimulations();
-        setStatusMessage("Snapshots MMKV et simulations réinitialisés");
-    };
 
     const buttons = [
         {
+            label: "🪟 Prévisualiser la pop-up d'autorisation",
+            bg: "rgba(58, 146, 253, 0.15)",
+            color: "#93C5FD",
+            onPress: () => {
+                useSettingsStore
+                    .getState()
+                    .updateNotifications({ hasPromptedNotifications: false });
+                useWhatsNewStore
+                    .getState()
+                    .setTestItem({ kind: "notification_prompt" });
+            },
+        },
+        {
             label: "🔔 Tester une notification immédiate (→ Notes)",
-            onPress: handleTestImmediate,
             bg: "rgba(58, 146, 253, 0.2)",
             color: "#60A5FA",
+            onPress: () =>
+                runWithFeedback("Notif directe", async () => {
+                    const id = await sendLocalNotification({
+                        title: "Test Kolybri",
+                        body: "Notification locale fonctionnelle ! Appuyez pour ouvrir vos notes.",
+                        data: { url: "kolybri://grades", domain: "grades" },
+                    });
+                    return id ? "Envoyée (canal : Notifications Kolybri)" : "Échec";
+                }),
         },
         {
             label: "📸 Capturer Snapshot initial (Baseline)",
-            onPress: handleCaptureBaseline,
             bg: "rgba(148, 163, 184, 0.2)",
             color: "#CBD5E1",
+            onPress: () =>
+                runWithFeedback("Baseline", async () => {
+                    const res = await runNotificationSync({
+                        source: "baseline",
+                        ignoreEnabledFlag: true,
+                        baselineOnly: true,
+                    });
+                    return `Capturée (${res.baselineDomains.join(", ") || "aucun domaine"})`;
+                }),
         },
         {
             label: "📝 Simuler Nouvelle Note + Sync",
-            onPress: handleSimulateNewGrade,
             bg: "rgba(99, 102, 241, 0.2)",
             color: "#818CF8",
+            onPress: () =>
+                runDomainSimulation("Nouvelle note", "grades", injectGuestNewGrade),
         },
         {
             label: "✏️ Simuler Note Modifiée + Sync",
-            onPress: handleSimulateModifiedGrade,
             bg: "rgba(139, 92, 246, 0.2)",
             color: "#A78BFA",
+            onPress: () =>
+                runDomainSimulation(
+                    "Note modifiée",
+                    "grades",
+                    injectGuestModifiedGrade
+                ),
         },
         {
             label: "💬 Simuler Nouveau Message Non Lu + Sync",
-            onPress: handleSimulateNewMessage,
             bg: "rgba(14, 165, 233, 0.2)",
             color: "#38BDF8",
+            onPress: () =>
+                runDomainSimulation("Nouveau message", "messages", () =>
+                    injectGuestNewMessage(false)
+                ),
         },
         {
             label: "📚 Simuler Nouveau Devoir + Sync",
-            onPress: handleSimulateNewHomework,
             bg: "rgba(245, 158, 11, 0.2)",
             color: "#FBBF24",
+            onPress: () =>
+                runDomainSimulation(
+                    "Nouveau devoir",
+                    "homeworks",
+                    injectGuestNewHomework,
+                    "Activez le domaine Devoirs pour tester"
+                ),
         },
         {
             label: "📅 Simuler Cours Annulé + Sync",
-            onPress: handleSimulateCancelledCourse,
             bg: "rgba(239, 68, 68, 0.2)",
             color: "#F87171",
+            onPress: () =>
+                runDomainSimulation(
+                    "Cours annulé",
+                    "timetable",
+                    injectGuestCancelledCourse,
+                    "Aucun cours restant à annuler"
+                ),
         },
         {
             label: "🔐 Simuler Notification Session Expirée",
-            onPress: handleSimulateSessionExpired,
             bg: "rgba(249, 115, 22, 0.2)",
             color: "#FB923C",
+            onPress: () =>
+                runWithFeedback("Session expirée", async () => {
+                    setSessionExpiredNotified(false);
+                    const sent = await notifySessionExpiredOnce();
+                    return sent ? "Notif reconnexion envoyée" : "Déjà notifiée";
+                }),
         },
         {
             label: "🔄 Reset Snapshots & Simulations",
-            onPress: handleReset,
             bg: "rgba(16, 185, 129, 0.2)",
             color: "#34D399",
+            onPress: () => {
+                clearAllSnapshots();
+                resetGuestNotificationsSimulations();
+                setStatusMessage("Snapshots MMKV et simulations réinitialisés");
+            },
         },
     ];
 
