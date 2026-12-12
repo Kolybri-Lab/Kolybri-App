@@ -1,3 +1,4 @@
+import { useAuthStore } from "@/hooks/useAuthStore";
 import { queryClient } from "@/provider/QueryProvider";
 import { navigateFromUrl, navigationRef } from "@/router/rootNavigation";
 import * as Notifications from "expo-notifications";
@@ -118,12 +119,18 @@ export async function sendLocalNotification({
 }
 
 function tryNavigateToNotificationUrl(url: string, attempt = 0): void {
-    if (navigationRef.isReady() && navigateFromUrl(url)) {
+    const { isBooting, isAuthenticated } = useAuthStore.getState();
+    if (
+        !isBooting &&
+        isAuthenticated &&
+        navigationRef.isReady() &&
+        navigateFromUrl(url)
+    ) {
         pendingDeepLinkUrl = null;
         return;
     }
     pendingDeepLinkUrl = url;
-    if (attempt < 20) {
+    if (attempt < 40) {
         setTimeout(() => {
             if (pendingDeepLinkUrl) {
                 tryNavigateToNotificationUrl(pendingDeepLinkUrl, attempt + 1);
