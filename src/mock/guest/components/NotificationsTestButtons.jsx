@@ -5,6 +5,7 @@ import {
     requestNotificationPermissions,
     sendLocalNotification,
 } from "@/services/notifications/notificationService";
+import * as Notifications from "expo-notifications";
 import {
     clearAllSnapshots,
     getDomainSnapshot,
@@ -96,6 +97,32 @@ export default function NotificationsTestButtons() {
                         data: { url: "kolybri://grades", domain: "grades" },
                     });
                     return id ? "Envoyée (canal : Notifications Kolybri)" : "Échec";
+                }),
+        },
+        {
+            label: "⏳ Tester notif dans 5s (quittez l'app / verrouillez)",
+            bg: "rgba(58, 146, 253, 0.18)",
+            color: "#38BDF8",
+            onPress: () =>
+                runWithFeedback("Notif différée 5s", async () => {
+                    const id = await Notifications.scheduleNotificationAsync({
+                        content: {
+                            title: "Test Kolybri (arrière-plan)",
+                            body: "Vérifiez le vibreur, l'icône et le contour Samsung !",
+                            data: { url: "kolybri://grades", domain: "grades" },
+                            sound: true,
+                            color: "#3A92FD",
+                        },
+                        trigger: {
+                            type: Notifications.SchedulableTriggerInputTypes
+                                .TIME_INTERVAL,
+                            seconds: 5,
+                            channelId: "kolybri_default_v2",
+                        },
+                    });
+                    return id
+                        ? "Programmée dans 5s — quittez l'app maintenant"
+                        : "Échec";
                 }),
         },
         {

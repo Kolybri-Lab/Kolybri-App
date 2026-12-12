@@ -56,7 +56,7 @@ export default {
         [
             "expo-notifications",
             {
-                icon: "./assets/icons/monochromatic-icon.png",
+                icon: "./assets/icons/notification-icon.png",
                 color: "#3A92FD",
             },
         ],

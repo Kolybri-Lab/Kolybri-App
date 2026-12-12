@@ -5,8 +5,9 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { flushDirtyDomainsToQueryClient } from "./queryNotificationBridge";
 
-export const KOLYBRI_NOTIFICATION_CHANNEL_ID = "kolybri_default_channel";
+export const KOLYBRI_NOTIFICATION_CHANNEL_ID = "kolybri_default_v2";
 export const KOLYBRI_NOTIFICATION_CHANNEL_NAME = "Notifications Kolybri";
+const LEGACY_CHANNEL_ID = "kolybri_default_channel";
 
 export interface LocalNotificationPayload {
     title: string;
@@ -49,15 +50,22 @@ export function configureNotificationHandler(): void {
 export async function ensureNotificationChannel(): Promise<void> {
     if (Platform.OS !== "android") return;
     if (!channelPromise) {
-        channelPromise = Notifications.setNotificationChannelAsync(
-            KOLYBRI_NOTIFICATION_CHANNEL_ID,
-            {
-                name: KOLYBRI_NOTIFICATION_CHANNEL_NAME,
-                importance: Notifications.AndroidImportance.HIGH,
-                vibrationPattern: [0, 250, 250, 250],
-                lightColor: "#3A92FD",
-            }
-        )
+        channelPromise = Promise.all([
+            Notifications.deleteNotificationChannelAsync(LEGACY_CHANNEL_ID).catch(
+                () => undefined
+            ),
+            Notifications.setNotificationChannelAsync(
+                KOLYBRI_NOTIFICATION_CHANNEL_ID,
+                {
+                    name: KOLYBRI_NOTIFICATION_CHANNEL_NAME,
+                    importance: Notifications.AndroidImportance.HIGH,
+                    enableVibrate: true,
+                    vibrationPattern: [0, 250, 250, 250],
+                    enableLights: true,
+                    lightColor: "#3A92FD",
+                }
+            ),
+        ])
             .then(() => undefined)
             .catch((err) => {
                 channelPromise = null;
@@ -113,10 +121,17 @@ export async function sendLocalNotification({
             data: data ?? {},
             sound: true,
             ...(Platform.OS === "android"
-                ? { channelId: KOLYBRI_NOTIFICATION_CHANNEL_ID }
+                ? {
+                      color: "#3A92FD",
+                      priority: Notifications.AndroidNotificationPriority.HIGH,
+                      vibrationPattern: [0, 250, 250, 250],
+                  }
                 : {}),
         },
-        trigger: null,
+        trigger:
+            Platform.OS === "android"
+                ? { channelId: KOLYBRI_NOTIFICATION_CHANNEL_ID }
+                : null,
     });
 }
 
