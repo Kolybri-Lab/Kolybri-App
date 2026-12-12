@@ -17,14 +17,10 @@ interface ThemeState {
     themeMode: AppTheme;
     followSystem: boolean;
     systemTheme: AppTheme;
-    hapticsEnabled: boolean;
-    animationsEnabled: boolean;
 
     setThemeMode: (mode: AppTheme) => void;
     setFollowSystem: (follow: boolean) => void;
     setSystemTheme: (theme: AppTheme) => void;
-    setHapticsEnabled: (state: boolean) => void;
-    setAnimationsEnabled: (state: boolean) => void;
     getTheme: () => AppThemeConfig;
 }
 
@@ -33,7 +29,7 @@ export const useThemeStore = create<ThemeState>()(
         (set, get) => ({
             themeMode: "dark",
             followSystem: true,
-            systemTheme: Appearance.getColorScheme() || "dark",
+            systemTheme: Appearance.getColorScheme() === "light" ? "light" : "dark",
             setThemeMode: (themeMode) => set({ themeMode, followSystem: false }),
             setFollowSystem: (followSystem) => set({ followSystem }),
             setSystemTheme: (systemTheme) => set({ systemTheme }),
@@ -49,8 +45,6 @@ export const useThemeStore = create<ThemeState>()(
             partialize: (state) => ({
                 themeMode: state.themeMode,
                 followSystem: state.followSystem,
-                hapticsEnabled: state.hapticsEnabled,
-                animationsEnabled: state.animationsEnabled,
             }),
         }
     )

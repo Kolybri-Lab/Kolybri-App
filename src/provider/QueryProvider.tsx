@@ -27,6 +27,15 @@ function handleCacheError(error: any) {
         useNetworkStore.getState().setOfflineMode(true);
         return;
     }
+    if (error?.reason === "session_expired") {
+        if (__DEV__) {
+            console.warn(
+                `[Auth] Session expirée / token invalide (${error?.code ?? "unknown"}):`,
+                error?.message
+            );
+        }
+        return;
+    }
     useErrorStore.getState().pushError(error);
 }
 

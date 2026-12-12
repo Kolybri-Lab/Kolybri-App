@@ -17,6 +17,7 @@ import {
     useSubjectColorDependencies,
 } from "@/services/query/subjectColors";
 import { useAccountQueryContext } from "@/services/query/useAccountQuery";
+import { queryKeys } from "@/services/query/queryKeys";
 import { Homework, ResolvedHomeworks } from "../types";
 
 const updateHomeworkInCache = (
@@ -25,7 +26,9 @@ const updateHomeworkInCache = (
     id: number,
     updater: (hw: Homework) => Homework
 ) => {
-    const currentData = queryClient.getQueryData<ResolvedHomeworks>(["homeworks", userId]);
+    const currentData = queryClient.getQueryData<ResolvedHomeworks>(
+        queryKeys.homeworks(userId)
+    );
     if (!currentData) return;
 
     const updated = JSON.parse(JSON.stringify(currentData)) as ResolvedHomeworks;
@@ -38,7 +41,7 @@ const updateHomeworkInCache = (
             );
         }
     }
-    queryClient.setQueryData(["homeworks", userId], updated);
+    queryClient.setQueryData(queryKeys.homeworks(userId), updated);
 };
 
 export function useHomeworks(token?: string | null) {
@@ -60,7 +63,7 @@ export function useHomeworks(token?: string | null) {
     }, [customHomeworks, today, pruneExpiredHomeworks]);
 
     const query = useQuery<ResolvedHomeworks>({
-        queryKey: ["homeworks", userId],
+        queryKey: queryKeys.homeworks(userId),
         queryFn: () => homeworksResolver({ token: activeToken! }) as Promise<ResolvedHomeworks>,
         enabled: isEnabled,
     });
@@ -74,7 +77,7 @@ export function useHomeworks(token?: string | null) {
         mutationFn: ({ id, state }) =>
             toggleHomeworkInApi({ token: activeToken!, id, state }),
         onMutate: async ({ id }) => {
-            await queryClient.cancelQueries({ queryKey: ["homeworks", userId] });
+            await queryClient.cancelQueries({ queryKey: queryKeys.homeworks(userId) });
             const isOnline = onlineManager.isOnline();
 
             updateHomeworkInCache(queryClient, userId, id, (hw) => ({

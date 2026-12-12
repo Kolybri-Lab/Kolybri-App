@@ -12,6 +12,7 @@ import {
     initNetworkListeners,
     teardownNetworkListeners,
 } from "./services/networkListener";
+import { useNotificationLifecycle } from "./services/notifications/useNotificationLifecycle";
 import { UpdateNotifier } from "./updates/components/UpdateNotifer";
 
 SplashScreen.preventAutoHideAsync();
@@ -19,6 +20,8 @@ SplashScreen.preventAutoHideAsync();
 export default function App() {
     const [fontLoaded] = useFonts(fonts);
     const setSystemTheme = useThemeStore((s) => s.setSystemTheme);
+
+    useNotificationLifecycle();
 
     useEffect(() => {
         const sub = Appearance.addChangeListener(({ colorScheme }) => {

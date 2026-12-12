@@ -15,6 +15,7 @@ import FrenchFlagSvg from "assets/svg/flags/french-flag.svg";
 import DiscordSvg from "assets/svg/logos/discord.svg";
 import GithubSvg from "assets/svg/logos/github.svg";
 import KolybriSvg from "assets/svg/logos/kolybri.svg";
+import NotificationModalSvg from "assets/svg/kolybri/notification-modal.svg";
 
 import AccountSvg from "assets/svg/icons/account.svg";
 import AtSvg from "assets/svg/icons/at.svg";
@@ -139,6 +140,7 @@ export const FrenchFlag = createSvg(FrenchFlagSvg, { defaultSize: 30 });
 export const Discord = createSvg(DiscordSvg, { getColor: textPrimary });
 export const Github = createSvg(GithubSvg, { getColor: textPrimary });
 export const Kolybri = createSvg(KolybriSvg);
+export const NotificationMascot = createSvg(NotificationModalSvg, { defaultSize: 110 });
 
 // Navigation (keep <Filter>/<FeDropShadow> in ./navigation)
 export const GradesIcon = createSvg(GradesSvg, { getColor: tabActive });

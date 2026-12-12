@@ -20,8 +20,9 @@ export class ErrorBoundary extends Component<Props, State> {
     };
 
     public componentDidMount() {
-        if ((global as any).ErrorUtils) {
-            (global as any).ErrorUtils.setGlobalHandler((error: Error) => {
+        const errorUtils = (globalThis as any).ErrorUtils;
+        if (errorUtils) {
+            errorUtils.setGlobalHandler((error: Error) => {
                 console.error("Global JS Exception capturée par ErrorBoundary :", error);
                 this.setState({ hasError: true, error });
             });

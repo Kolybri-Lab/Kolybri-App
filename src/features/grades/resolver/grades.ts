@@ -1,5 +1,6 @@
 import { useSubjectStore } from "@/hooks/useSubjectStore";
 import fetchApi from "@/services/fetchApi";
+import { syncGradesBaselineFromForeground } from "@/services/notifications/queryNotificationBridge";
 import { FetchApiResponse } from "@/types";
 import { isInDateInterval } from "@/utils/date";
 import base64Handler from "@/utils/handleBase64";
@@ -26,9 +27,21 @@ const SKILL_LEVELS: Record<string, SkillLevel> = {
     "4": { label: "Dépassé",              color: "hsl(130, 50%, 60%)" },
 };
 
-export default async function gradesResolver(
-    token: string
-): Promise<ResolvedGrades | Record<string, never>> {
+export interface FetchGradesRawParams {
+    token: string;
+    userId?: string | number;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    silent?: boolean;
+}
+
+export async function fetchGradesRaw({
+    token,
+    userId,
+    signal,
+    timeoutMs,
+    silent,
+}: FetchGradesRawParams): Promise<ApiGradesResponse | null> {
     const gradesResponse = await fetchApi<FetchApiResponse<ApiGradesResponse>>(
         "https://api.ecoledirecte.com/v3/eleves/{USER_ID}/notes.awp?verbe=get&{API_VERSION}",
         {
@@ -37,12 +50,26 @@ export default async function gradesResolver(
             body: {
                 anneeScolaire: "",
             },
+            userId,
+            signal,
+            timeoutMs,
+            silent,
         }
     );
-    if (!gradesResponse || gradesResponse.isDataEmpty) {
+    if (!gradesResponse || gradesResponse.isDataEmpty || !gradesResponse.data) {
+        return null;
+    }
+    return gradesResponse.data;
+}
+
+export default async function gradesResolver(
+    token: string
+): Promise<ResolvedGrades | Record<string, never>> {
+    const grades = await fetchGradesRaw({ token });
+    if (!grades) {
         return {};
     }
-    const grades = gradesResponse.data;
+    syncGradesBaselineFromForeground(grades.notes);
     const activePeriod = extractActivePeriod(grades.periodes);
     const periodsObj = (grades.periodes || []).reduce<
         Record<string, FormattedPeriod>

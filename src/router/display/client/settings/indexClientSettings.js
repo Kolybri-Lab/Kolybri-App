@@ -9,6 +9,7 @@ import DataAndConfidentialityScreen from "@/screens/Client/Settings/DataAndConfi
 import DisplayScreen from "@/screens/Client/Settings/DisplaySetting";
 import FeedbackScreen from "@/screens/Client/Settings/FeedbackSetting";
 import InteractionsScreen from "@/screens/Client/Settings/InteractionsSetting";
+import NotificationsScreen from "@/screens/Client/Settings/NotificationsSetting";
 import ReleaseInfosScreen from "@/screens/Client/Settings/ReleaseNotesSetting";
 import SettingsScreen from "@/screens/Client/Settings/SettingsScreen";
 import { routesNames } from "../../../config/routesNames";
@@ -17,7 +18,7 @@ const {
     settings: {
         home,
         account_settings: { account, data_and_confidentiality },
-        app_settings: { appearance: theme, interactions, display },
+        app_settings: { appearance: theme, interactions, display, notifications },
         about_settings: {
             release_notes,
             about,
@@ -36,6 +37,7 @@ const settingsClientScreen = [
     createScreen(theme, AppearanceScreen),
     createScreen(interactions, InteractionsScreen),
     createScreen(display, DisplayScreen),
+    createScreen(notifications, NotificationsScreen),
     createScreen(release_notes, ReleaseInfosScreen),
     createScreen(feedback, FeedbackScreen),
     createScreen(about, AboutScreen),
