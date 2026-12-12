@@ -23,56 +23,77 @@ TaskManager.defineTask(BACKGROUND_NOTIFICATION_TASK, async () => {
     }
 });
 
-/**
- * Registers (or updates) the periodic Android WorkManager background task
- * with a strict minimum interval of 20 minutes.
- */
-export async function registerBackgroundNotificationTask(): Promise<boolean> {
+let registrationQueue: Promise<any> = Promise.resolve();
+
+function enqueueTaskOp<T>(op: () => Promise<T>): Promise<T> {
+    const next = registrationQueue.then(op, op);
+    registrationQueue = next.catch(() => undefined);
+    return next;
+}
+
+async function safeUnregisterTask(): Promise<void> {
     try {
-        const status = await BackgroundTask.getStatusAsync();
-        if (status !== BackgroundTask.BackgroundTaskStatus.Available) {
-            return false;
-        }
-
-        const { enabled, intervalMinutes } = useNotificationStore.getState();
-        if (!enabled) {
-            await unregisterBackgroundNotificationTask();
-            return false;
-        }
-
-        const minimumInterval = Math.max(MIN_INTERVAL_MINUTES, intervalMinutes);
-
         const isRegistered = await TaskManager.isTaskRegisteredAsync(
             BACKGROUND_NOTIFICATION_TASK
         );
         if (isRegistered) {
             await BackgroundTask.unregisterTaskAsync(BACKGROUND_NOTIFICATION_TASK);
         }
-
-        await BackgroundTask.registerTaskAsync(BACKGROUND_NOTIFICATION_TASK, {
-            minimumInterval,
-        });
-        return true;
-    } catch (error) {
-        console.warn("Failed to register background notification task:", error);
-        return false;
+    } catch (error: any) {
+        const msg = String(error?.message || error || "");
+        if (msg.includes("TaskNotFoundException") || msg.includes("not found")) {
+            return;
+        }
+        throw error;
     }
+}
+
+/**
+ * Registers (or updates) the periodic Android WorkManager background task
+ * with a strict minimum interval of 20 minutes.
+ */
+export function registerBackgroundNotificationTask(): Promise<boolean> {
+    return enqueueTaskOp(async () => {
+        try {
+            const status = await BackgroundTask.getStatusAsync();
+            if (status !== BackgroundTask.BackgroundTaskStatus.Available) {
+                return false;
+            }
+
+            const { enabled, intervalMinutes } = useNotificationStore.getState();
+            if (!enabled) {
+                await safeUnregisterTask();
+                return false;
+            }
+
+            const minimumInterval = Math.max(MIN_INTERVAL_MINUTES, intervalMinutes);
+
+            await safeUnregisterTask();
+            await BackgroundTask.registerTaskAsync(BACKGROUND_NOTIFICATION_TASK, {
+                minimumInterval,
+            });
+            return true;
+        } catch (error) {
+            console.warn("Failed to register background notification task:", error);
+            return false;
+        }
+    });
 }
 
 /**
  * Unregisters the background notification task if currently scheduled.
  */
-export async function unregisterBackgroundNotificationTask(): Promise<void> {
-    try {
-        const isRegistered = await TaskManager.isTaskRegisteredAsync(
-            BACKGROUND_NOTIFICATION_TASK
-        );
-        if (isRegistered) {
-            await BackgroundTask.unregisterTaskAsync(BACKGROUND_NOTIFICATION_TASK);
+export function unregisterBackgroundNotificationTask(): Promise<void> {
+    return enqueueTaskOp(async () => {
+        try {
+            await safeUnregisterTask();
+        } catch (error) {
+            console.warn(
+                "Failed to unregister background notification task:",
+                error
+            );
         }
-    } catch (error) {
-        console.warn("Failed to unregister background notification task:", error);
-    }
+    });
 }
 
 /**

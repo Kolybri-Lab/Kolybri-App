@@ -42,6 +42,7 @@ export const routesNames = {
             appearance: "theme_setting",
             interactions: "interactions_setting",
             display: "display_setting",
+            notifications: "notifications_setting",
         },
         about_settings: {
             release_notes: "releaes_notes_setting",
@@ -98,6 +99,8 @@ export const linking = {
                     [routesNames.settings.about_settings.release_notes]:
                         "settings/release-notes",
                     [routesNames.settings.app_settings.appearance]: "settings/theme",
+                    [routesNames.settings.app_settings.notifications]:
+                        "settings/notifications",
                     [routesNames.settings.about_settings.about]: "settings/about",
                     [routesNames.settings.about_settings.contributors]:
                         "settings/contributors",

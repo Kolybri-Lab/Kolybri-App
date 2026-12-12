@@ -26,7 +26,7 @@ export default function Section({
             disabled={disabled}
             style={({ pressed }) => ({
                 backgroundColor:
-                    backgroundColor ?? withAlpha(colors.text.primary, 0.1),
+                    backgroundColor ?? colors.surface.default,
                 height,
                 paddingHorizontal: 14,
                 flexDirection: "row",
