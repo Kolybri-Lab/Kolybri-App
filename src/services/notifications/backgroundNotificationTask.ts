@@ -1,9 +1,11 @@
 import {
     MIN_INTERVAL_MINUTES,
-    useNotificationStore,
-} from "@/hooks/useNotificationStore";
+    useSettingsStore,
+} from "@/hooks/useSettingsStore";
 import * as BackgroundTask from "expo-background-task";
+import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
+import { getNotificationPermissionStatus } from "./notificationService";
 import { runNotificationSync } from "./notificationSyncManager";
 
 export const BACKGROUND_NOTIFICATION_TASK =
@@ -29,6 +31,13 @@ function enqueueTaskOp<T>(op: () => Promise<T>): Promise<T> {
     const next = registrationQueue.then(op, op);
     registrationQueue = next.catch(() => undefined);
     return next;
+}
+
+/**
+ * Waits for any in-flight register/unregister operation to finish.
+ */
+export function waitForPendingTaskOps(): Promise<void> {
+    return registrationQueue.then(() => undefined);
 }
 
 async function safeUnregisterTask(): Promise<void> {
@@ -60,8 +69,13 @@ export function registerBackgroundNotificationTask(): Promise<boolean> {
                 return false;
             }
 
-            const { enabled, intervalMinutes } = useNotificationStore.getState();
-            if (!enabled) {
+            const { enabled, intervalMinutes } =
+                useSettingsStore.getState().notifications;
+            const permStatus = await getNotificationPermissionStatus();
+            if (
+                !enabled ||
+                permStatus !== Notifications.PermissionStatus.GRANTED
+            ) {
                 await safeUnregisterTask();
                 return false;
             }
@@ -102,7 +116,7 @@ export function unregisterBackgroundNotificationTask(): Promise<void> {
 export async function syncBackgroundTaskRegistration(
     isAuthenticated: boolean
 ): Promise<boolean> {
-    const { enabled } = useNotificationStore.getState();
+    const { enabled } = useSettingsStore.getState().notifications;
     if (!isAuthenticated || !enabled) {
         await unregisterBackgroundNotificationTask();
         return false;

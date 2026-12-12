@@ -2,14 +2,17 @@ import type { ApiGrade } from "@/features/grades/types";
 import type { ApiHomeworksOverviewResponse } from "@/features/homeworks/types";
 import type { ApiMessage } from "@/features/messaging/types";
 import type { ApiTimetableEntry } from "@/features/timetable/types";
-import type { NotificationDomain } from "@/hooks/useNotificationStore";
+import type { NotificationDomain } from "@/hooks/useSettingsStore";
 import { queryKeys } from "@/services/query/queryKeys";
 import type { QueryClient } from "@tanstack/react-query";
+import dayjs from "dayjs";
 import {
     buildGradesSnapshot,
     buildHomeworksSnapshot,
     buildMessagesSnapshot,
     buildTimetableSnapshot,
+} from "./notificationSnapshots";
+import {
     consumeDirtyDomains,
     getDomainSnapshot,
     setDomainSnapshot,
@@ -68,7 +71,14 @@ export function syncTimetableBaselineFromForeground(
     entries?: ApiTimetableEntry[]
 ): void {
     if (!Array.isArray(entries) || entries.length === 0) return;
+    const todayPrefix = dayjs().format("YYYY-MM-DD");
     const prev = getDomainSnapshot("timetable") ?? {};
+    const prunedPrev: Record<string, string> = {};
+    for (const [id, sig] of Object.entries(prev)) {
+        if (sig.slice(0, 10) >= todayPrefix) {
+            prunedPrev[id] = sig;
+        }
+    }
     const partial = buildTimetableSnapshot(entries);
-    setDomainSnapshot("timetable", { ...prev, ...partial });
+    setDomainSnapshot("timetable", { ...prunedPrev, ...partial });
 }

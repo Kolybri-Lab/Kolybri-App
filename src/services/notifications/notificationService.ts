@@ -21,6 +21,8 @@ export interface LocalNotificationPayload {
 let handlerConfigured = false;
 let channelPromise: Promise<void> | null = null;
 let pendingDeepLinkUrl: string | null = null;
+let pendingDeepLinkTimer: ReturnType<typeof setTimeout> | null = null;
+let lastHandledNotificationId: string | null = null;
 
 /**
  * Ensures notifications are also displayed when the app is in the foreground
@@ -118,7 +120,15 @@ export async function sendLocalNotification({
     });
 }
 
+function clearPendingNavigationTimer(): void {
+    if (pendingDeepLinkTimer !== null) {
+        clearTimeout(pendingDeepLinkTimer);
+        pendingDeepLinkTimer = null;
+    }
+}
+
 function tryNavigateToNotificationUrl(url: string, attempt = 0): void {
+    clearPendingNavigationTimer();
     const { isBooting, isAuthenticated } = useAuthStore.getState();
     if (
         !isBooting &&
@@ -131,11 +141,33 @@ function tryNavigateToNotificationUrl(url: string, attempt = 0): void {
     }
     pendingDeepLinkUrl = url;
     if (attempt < 40) {
-        setTimeout(() => {
+        pendingDeepLinkTimer = setTimeout(() => {
+            pendingDeepLinkTimer = null;
             if (pendingDeepLinkUrl) {
                 tryNavigateToNotificationUrl(pendingDeepLinkUrl, attempt + 1);
             }
         }, 250);
+    }
+}
+
+function handleNotificationResponse(
+    response: Notifications.NotificationResponse | null,
+    invalidateCache: boolean
+): void {
+    if (!response) return;
+    const notifId = response.notification?.request?.identifier;
+    if (notifId && notifId === lastHandledNotificationId) {
+        return;
+    }
+    if (notifId) {
+        lastHandledNotificationId = notifId;
+    }
+    if (invalidateCache) {
+        flushDirtyDomainsToQueryClient(queryClient);
+    }
+    const url = response.notification?.request?.content?.data?.url;
+    if (typeof url === "string" && url.length > 0) {
+        tryNavigateToNotificationUrl(url);
     }
 }
 
@@ -150,25 +182,15 @@ export function initNotificationListeners(): () => void {
     });
 
     Notifications.getLastNotificationResponseAsync()
-        .then((response) => {
-            const url = response?.notification?.request?.content?.data?.url;
-            if (typeof url === "string" && url.length > 0) {
-                tryNavigateToNotificationUrl(url);
-            }
-        })
+        .then((response) => handleNotificationResponse(response, false))
         .catch(() => undefined);
 
     const responseSub = Notifications.addNotificationResponseReceivedListener(
-        (response) => {
-            flushDirtyDomainsToQueryClient(queryClient);
-            const url = response?.notification?.request?.content?.data?.url;
-            if (typeof url === "string" && url.length > 0) {
-                tryNavigateToNotificationUrl(url);
-            }
-        }
+        (response) => handleNotificationResponse(response, true)
     );
 
     return () => {
         responseSub.remove();
+        clearPendingNavigationTimer();
     };
 }

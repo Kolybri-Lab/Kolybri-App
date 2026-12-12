@@ -1,14 +1,10 @@
 import type { ApiGrade } from "@/features/grades/types";
-import type {
-    ApiHomeworksOverviewResponse,
-    ApiHomeworkSummary,
-} from "@/features/homeworks/types";
-import type { ApiMessage } from "@/features/messaging/types";
+import type { ApiHomeworkSummary } from "@/features/homeworks/types";
 import type { ApiTimetableEntry } from "@/features/timetable/types";
 import {
-    useNotificationStore,
+    useSettingsStore,
     type NotificationDomain,
-} from "@/hooks/useNotificationStore";
+} from "@/hooks/useSettingsStore";
 import {
     forceRefreshTokenHeadless,
     restoreSessionHeadless,
@@ -20,18 +16,26 @@ import {
     fetchTimetableRaw,
 } from "@/services/query/rawFetchers";
 import dayjs from "dayjs";
-import { sendLocalNotification } from "./notificationService";
+import * as Notifications from "expo-notifications";
+import {
+    getNotificationPermissionStatus,
+    sendLocalNotification,
+    type LocalNotificationPayload,
+} from "./notificationService";
 import {
     buildGradesSnapshot,
     buildHomeworksSnapshot,
     buildMessagesSnapshot,
     buildTimetableSnapshot,
-    getDomainSnapshot,
     getGradeKey,
+} from "./notificationSnapshots";
+import {
+    getDomainSnapshot,
     isSessionExpiredNotified,
     markDomainDirty,
     setDomainSnapshot,
     setSessionExpiredNotified,
+    type NotificationSnapshotMap,
 } from "./notificationSnapshotStorage";
 
 const BACKGROUND_REQUEST_TIMEOUT_MS = 12000;
@@ -50,18 +54,294 @@ export interface NotificationSyncResult {
 
 export interface RunNotificationSyncOptions {
     source?: "background" | "manual" | "baseline";
-    /** Allows Guest Mode test buttons to run even if the Settings master switch is off */
     ignoreEnabledFlag?: boolean;
-    /** If true, only captures snapshots without emitting notifications */
     baselineOnly?: boolean;
 }
 
-// --- Auth expiration helper ---
+type DomainSyncOutcome = "notified" | "baseline" | "unchanged";
+
+interface DomainSyncContext {
+    token: string;
+    userId: string | number;
+    baselineOnly: boolean;
+}
+
+async function runDomainPipeline<K extends NotificationDomain, TRaw>(
+    domain: K,
+    ctx: DomainSyncContext,
+    spec: {
+        fetchRaw: (ctx: DomainSyncContext) => Promise<TRaw | null>;
+        buildSnapshot: (
+            raw: TRaw,
+            prev: NotificationSnapshotMap[K] | null
+        ) => NotificationSnapshotMap[K];
+        buildNotification: (
+            raw: TRaw,
+            prev: NotificationSnapshotMap[K],
+            next: NotificationSnapshotMap[K]
+        ) => LocalNotificationPayload | null;
+    }
+): Promise<DomainSyncOutcome> {
+    const raw = await spec.fetchRaw(ctx);
+    if (!raw) return "unchanged";
+
+    const prevSnapshot = getDomainSnapshot(domain);
+    const nextSnapshot = spec.buildSnapshot(raw, prevSnapshot);
+    setDomainSnapshot(domain, nextSnapshot);
+
+    if (!prevSnapshot || ctx.baselineOnly) {
+        return "baseline";
+    }
+
+    const notification = spec.buildNotification(raw, prevSnapshot, nextSnapshot);
+    if (!notification) {
+        return "unchanged";
+    }
+
+    markDomainDirty(domain);
+    await sendLocalNotification(notification);
+    return "notified";
+}
+
+const DOMAIN_SYNC_HANDLERS: Record<
+    NotificationDomain,
+    (ctx: DomainSyncContext) => Promise<DomainSyncOutcome>
+> = {
+    grades: (ctx) =>
+        runDomainPipeline("grades", ctx, {
+            fetchRaw: ({ token, userId }) =>
+                fetchGradesRaw({
+                    token,
+                    userId,
+                    timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
+                    silent: true,
+                }),
+            buildSnapshot: (raw) => buildGradesSnapshot(raw.notes || []),
+            buildNotification: (raw, prev, next) => {
+                const notes = raw.notes || [];
+                const added: ApiGrade[] = [];
+                const modified: ApiGrade[] = [];
+
+                for (const note of notes) {
+                    const key = getGradeKey(note);
+                    if (prev[key] === undefined) added.push(note);
+                    else if (prev[key] !== next[key]) modified.push(note);
+                }
+
+                if (added.length === 0 && modified.length === 0) return null;
+
+                const formatValue = (g: ApiGrade) =>
+                    g.valeur ? `${g.valeur}/${g.noteSur || "20"}` : "Non notée";
+
+                if (added.length + modified.length === 1) {
+                    const isNew = added.length === 1;
+                    const g = isNew ? added[0] : modified[0];
+                    return {
+                        title: `${isNew ? "Nouvelle note" : "Note modifiée"} en ${g.libelleMatiere || g.codeMatiere}`,
+                        body: `${g.devoir || "Évaluation"} : ${formatValue(g)}`,
+                        data: { url: "kolybri://grades", domain: "grades" },
+                    };
+                }
+
+                const allChanged = [...added, ...modified];
+                const subjects = [
+                    ...new Set(
+                        allChanged
+                            .map((g) => g.libelleMatiere || g.codeMatiere)
+                            .filter(Boolean)
+                    ),
+                ].slice(0, 3);
+
+                const title =
+                    added.length > 0 && modified.length === 0
+                        ? `${added.length} nouvelles notes`
+                        : added.length === 0
+                          ? `${modified.length} notes modifiées`
+                          : `${allChanged.length} notes mises à jour`;
+
+                return {
+                    title,
+                    body:
+                        subjects.length > 0
+                            ? `Matières : ${subjects.join(", ")}${allChanged.length > subjects.length ? "…" : ""}`
+                            : "Consultez vos notes sur Kolybri.",
+                    data: { url: "kolybri://grades", domain: "grades" },
+                };
+            },
+        }),
+
+    messages: (ctx) =>
+        runDomainPipeline("messages", ctx, {
+            fetchRaw: ({ token, userId }) =>
+                fetchMessagesRaw({
+                    token,
+                    userId,
+                    page: 0,
+                    itemsPerPage: 20,
+                    typeOfRecovery: "received",
+                    binderId: 0,
+                    timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
+                    silent: true,
+                }),
+            buildSnapshot: (raw, prev) =>
+                buildMessagesSnapshot(raw.messages?.received || [], prev ?? []),
+            buildNotification: (raw, prev) => {
+                const received = raw.messages?.received || [];
+                const knownSet = new Set(prev);
+                const newUnread = received.filter(
+                    (m) => !knownSet.has(m.id) && !m.read
+                );
+                if (newUnread.length === 0) return null;
+
+                const unreadInPage = received.filter((m) => !m.read).length;
+                const totalUnread = Math.max(
+                    raw.pagination?.messagesRecusNotReadCount ?? 0,
+                    unreadInPage,
+                    newUnread.length
+                );
+                const newCount = newUnread.length;
+
+                return {
+                    title: "Messagerie",
+                    body: `${totalUnread > 1 ? `${totalUnread} messages non lus` : "1 message non lu"} dont ${newCount > 1 ? `${newCount} nouveaux` : "1 nouveau"}`,
+                    data: { url: "kolybri://messaging", domain: "messages" },
+                };
+            },
+        }),
+
+    homeworks: (ctx) =>
+        runDomainPipeline("homeworks", ctx, {
+            fetchRaw: ({ token, userId }) =>
+                fetchHomeworksRaw({
+                    token,
+                    userId,
+                    timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
+                    silent: true,
+                }),
+            buildSnapshot: (raw) => buildHomeworksSnapshot(raw),
+            buildNotification: (raw, prev, next) => {
+                const added: Array<{ date: string; hw: ApiHomeworkSummary }> = [];
+                const modified: Array<{ date: string; hw: ApiHomeworkSummary }> = [];
+
+                for (const [date, list] of Object.entries(raw)) {
+                    if (!Array.isArray(list)) continue;
+                    for (const hw of list) {
+                        if (hw?.idDevoir == null) continue;
+                        const key = String(hw.idDevoir);
+                        if (prev[key] === undefined) added.push({ date, hw });
+                        else if (prev[key] !== next[key]) modified.push({ date, hw });
+                    }
+                }
+
+                if (added.length === 0 && modified.length === 0) return null;
+
+                if (added.length + modified.length === 1) {
+                    const isNew = added.length === 1;
+                    const { date, hw } = isNew ? added[0] : modified[0];
+                    const dateFr = dayjs(date).format("DD/MM");
+                    return {
+                        title: `${isNew ? "Nouveau devoir" : "Devoir modifié"} en ${hw.matiere || hw.codeMatiere}`,
+                        body: isNew
+                            ? `${hw.interrogation ? "Évaluation" : "Travail à faire"} pour le ${dateFr}`
+                            : `Mis à jour pour le ${dateFr}`,
+                        data: { url: "kolybri://homeworks", domain: "homeworks" },
+                    };
+                }
+
+                const total = added.length + modified.length;
+                return {
+                    title: "Cahier de texte",
+                    body:
+                        added.length > 0 && modified.length === 0
+                            ? `${added.length} nouveaux devoirs ajoutés au cahier de texte.`
+                            : added.length === 0
+                              ? `${modified.length} devoirs ont été modifiés.`
+                              : `${total} devoirs ajoutés ou modifiés dans le cahier de texte.`,
+                    data: { url: "kolybri://homeworks", domain: "homeworks" },
+                };
+            },
+        }),
+
+    timetable: (ctx) =>
+        runDomainPipeline("timetable", ctx, {
+            fetchRaw: ({ token, userId }) =>
+                fetchTimetableRaw({
+                    token,
+                    userId,
+                    dateDebut: dayjs().format("YYYY-MM-DD"),
+                    dateFin: dayjs().add(7, "day").format("YYYY-MM-DD"),
+                    avecTrous: false,
+                    timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
+                    silent: true,
+                }),
+            buildSnapshot: (raw) => buildTimetableSnapshot(raw),
+            buildNotification: (raw, prev, next) => {
+                const cancelled: ApiTimetableEntry[] = [];
+                const modified: ApiTimetableEntry[] = [];
+
+                for (const entry of raw) {
+                    if (!entry || entry.id <= 0 || entry.typeCours === "CONGE") {
+                        continue;
+                    }
+                    const key = String(entry.id);
+                    const prevSig = prev[key];
+                    if (prevSig === undefined || prevSig === next[key]) {
+                        continue;
+                    }
+                    const wasCancelled = prevSig.split("|")[2] === "true";
+                    if (!wasCancelled && entry.isAnnule) cancelled.push(entry);
+                    else modified.push(entry);
+                }
+
+                if (cancelled.length === 0 && modified.length === 0) return null;
+
+                const formatSlot = (d: string) => dayjs(d).format("DD/MM à HH:mm");
+
+                if (cancelled.length === 1 && modified.length === 0) {
+                    const c = cancelled[0];
+                    return {
+                        title: "Cours annulé",
+                        body: `Le cours de ${c.matiere || c.text} du ${formatSlot(c.start_date)} a été annulé.`,
+                        data: { url: "kolybri://timetable", domain: "timetable" },
+                    };
+                }
+
+                if (cancelled.length === 0 && modified.length === 1) {
+                    const c = modified[0];
+                    const room = c.salle?.trim() ? ` (salle ${c.salle.trim()})` : "";
+                    return {
+                        title: "Emploi du temps modifié",
+                        body: `${c.matiere || c.text} du ${formatSlot(c.start_date)}${room}`,
+                        data: { url: "kolybri://timetable", domain: "timetable" },
+                    };
+                }
+
+                const parts: string[] = [];
+                if (cancelled.length > 0) {
+                    parts.push(
+                        cancelled.length > 1
+                            ? `${cancelled.length} cours annulés`
+                            : "1 cours annulé"
+                    );
+                }
+                if (modified.length > 0) {
+                    parts.push(
+                        modified.length > 1
+                            ? `${modified.length} cours modifiés`
+                            : "1 cours modifié"
+                    );
+                }
+                return {
+                    title: "Emploi du temps mis à jour",
+                    body: `${parts.join(" et ")} dans les 7 prochains jours.`,
+                    data: { url: "kolybri://timetable", domain: "timetable" },
+                };
+            },
+        }),
+};
 
 export async function notifySessionExpiredOnce(): Promise<boolean> {
-    if (isSessionExpiredNotified()) {
-        return false;
-    }
+    if (isSessionExpiredNotified()) return false;
     const id = await sendLocalNotification({
         title: "Reconnexion requise",
         body: "Votre session a expiré. Ouvrez Kolybri pour continuer à recevoir vos notifications.",
@@ -74,352 +354,31 @@ export async function notifySessionExpiredOnce(): Promise<boolean> {
     return false;
 }
 
-function isTokenExpiredError(error: any): boolean {
-    return error?.code === 520 || error?.code === 525;
+const isTokenExpiredError = (error: any): boolean =>
+    error?.code === 520 || error?.code === 525;
+
+let inFlightSync: Promise<NotificationSyncResult> | null = null;
+
+export function runNotificationSync(
+    options: RunNotificationSyncOptions = {}
+): Promise<NotificationSyncResult> {
+    if (inFlightSync) {
+        return inFlightSync;
+    }
+    inFlightSync = executeNotificationSync(options).finally(() => {
+        inFlightSync = null;
+    });
+    return inFlightSync;
 }
 
-// --- Domain diffing & notification emitters ---
-
-async function syncGrades(
-    token: string,
-    userId: string | number,
-    baselineOnly: boolean
-): Promise<"notified" | "baseline" | "unchanged"> {
-    const raw = await fetchGradesRaw({
-        token,
-        userId,
-        timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
-        silent: true,
-    });
-    if (!raw) return "unchanged";
-
-    const notes = raw.notes || [];
-    const nextSnapshot = buildGradesSnapshot(notes);
-    const prevSnapshot = getDomainSnapshot("grades");
-
-    setDomainSnapshot("grades", nextSnapshot);
-
-    if (!prevSnapshot || baselineOnly) {
-        return "baseline";
-    }
-
-    const added: ApiGrade[] = [];
-    const modified: ApiGrade[] = [];
-
-    for (const note of notes) {
-        const key = getGradeKey(note);
-        const prevSig = prevSnapshot[key];
-        if (prevSig === undefined) {
-            added.push(note);
-        } else if (prevSig !== nextSnapshot[key]) {
-            modified.push(note);
-        }
-    }
-
-    if (added.length === 0 && modified.length === 0) {
-        return "unchanged";
-    }
-
-    markDomainDirty("grades");
-
-    const formatGradeValue = (g: ApiGrade) =>
-        g.valeur ? `${g.valeur}/${g.noteSur || "20"}` : "Non notée";
-
-    if (added.length === 1 && modified.length === 0) {
-        const g = added[0];
-        await sendLocalNotification({
-            title: `Nouvelle note en ${g.libelleMatiere || g.codeMatiere}`,
-            body: `${g.devoir || "Évaluation"} : ${formatGradeValue(g)}`,
-            data: { url: "kolybri://grades", domain: "grades" },
-        });
-    } else if (added.length === 0 && modified.length === 1) {
-        const g = modified[0];
-        await sendLocalNotification({
-            title: `Note modifiée en ${g.libelleMatiere || g.codeMatiere}`,
-            body: `${g.devoir || "Évaluation"} : ${formatGradeValue(g)}`,
-            data: { url: "kolybri://grades", domain: "grades" },
-        });
-    } else {
-        const allChanged = [...added, ...modified];
-        const subjects = [
-            ...new Set(
-                allChanged.map((g) => g.libelleMatiere || g.codeMatiere).filter(Boolean)
-            ),
-        ].slice(0, 3);
-        const title =
-            added.length > 0 && modified.length === 0
-                ? `${added.length} nouvelles notes`
-                : added.length === 0
-                  ? `${modified.length} notes modifiées`
-                  : `${allChanged.length} notes mises à jour`;
-        const body =
-            subjects.length > 0
-                ? `Matières : ${subjects.join(", ")}${allChanged.length > subjects.length ? "…" : ""}`
-                : "Consultez vos notes sur Kolybri.";
-
-        await sendLocalNotification({
-            title,
-            body,
-            data: { url: "kolybri://grades", domain: "grades" },
-        });
-    }
-
-    return "notified";
-}
-
-async function syncMessages(
-    token: string,
-    userId: string | number,
-    baselineOnly: boolean
-): Promise<"notified" | "baseline" | "unchanged"> {
-    const raw = await fetchMessagesRaw({
-        token,
-        userId,
-        page: 0,
-        itemsPerPage: 20,
-        typeOfRecovery: "received",
-        binderId: 0,
-        timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
-        silent: true,
-    });
-    if (!raw) return "unchanged";
-
-    const received = raw.messages?.received || [];
-    const prevIds = getDomainSnapshot("messages");
-    const nextIds = buildMessagesSnapshot(received, prevIds ?? []);
-
-    setDomainSnapshot("messages", nextIds);
-
-    if (!prevIds || baselineOnly) {
-        return "baseline";
-    }
-
-    const knownIdSet = new Set(prevIds);
-    const newUnreadMessages = received.filter(
-        (m) => !knownIdSet.has(m.id) && !m.read
-    );
-
-    if (newUnreadMessages.length === 0) {
-        return "unchanged";
-    }
-
-    markDomainDirty("messages");
-
-    const unreadInPage = received.filter((m) => !m.read).length;
-    const totalUnread = Math.max(
-        raw.pagination?.messagesRecusNotReadCount ?? 0,
-        unreadInPage,
-        newUnreadMessages.length
-    );
-    const newCount = newUnreadMessages.length;
-
-    const totalLabel =
-        totalUnread > 1
-            ? `${totalUnread} messages non lus`
-            : "1 message non lu";
-    const newLabel =
-        newCount > 1 ? `${newCount} nouveaux` : "1 nouveau";
-
-    await sendLocalNotification({
-        title: "Messagerie",
-        body: `${totalLabel} dont ${newLabel}`,
-        data: { url: "kolybri://messaging", domain: "messages" },
-    });
-
-    return "notified";
-}
-
-async function syncHomeworks(
-    token: string,
-    userId: string | number,
-    baselineOnly: boolean
-): Promise<"notified" | "baseline" | "unchanged"> {
-    const raw = await fetchHomeworksRaw({
-        token,
-        userId,
-        timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
-        silent: true,
-    });
-    if (!raw) return "unchanged";
-
-    const nextSnapshot = buildHomeworksSnapshot(raw);
-    const prevSnapshot = getDomainSnapshot("homeworks");
-
-    setDomainSnapshot("homeworks", nextSnapshot);
-
-    if (!prevSnapshot || baselineOnly) {
-        return "baseline";
-    }
-
-    const added: Array<{ date: string; hw: ApiHomeworkSummary }> = [];
-    const modified: Array<{ date: string; hw: ApiHomeworkSummary }> = [];
-
-    for (const [date, list] of Object.entries(raw)) {
-        if (!Array.isArray(list)) continue;
-        for (const hw of list) {
-            if (hw?.idDevoir == null) continue;
-            const key = String(hw.idDevoir);
-            const prevSig = prevSnapshot[key];
-            if (prevSig === undefined) {
-                added.push({ date, hw });
-            } else if (prevSig !== nextSnapshot[key]) {
-                modified.push({ date, hw });
-            }
-        }
-    }
-
-    if (added.length === 0 && modified.length === 0) {
-        return "unchanged";
-    }
-
-    markDomainDirty("homeworks");
-
-    const formatDateFr = (iso: string) => dayjs(iso).format("DD/MM");
-
-    if (added.length === 1 && modified.length === 0) {
-        const { date, hw } = added[0];
-        await sendLocalNotification({
-            title: `Nouveau devoir en ${hw.matiere || hw.codeMatiere}`,
-            body: `${hw.interrogation ? "Évaluation" : "Travail à faire"} pour le ${formatDateFr(date)}`,
-            data: { url: "kolybri://homeworks", domain: "homeworks" },
-        });
-    } else if (added.length === 0 && modified.length === 1) {
-        const { date, hw } = modified[0];
-        await sendLocalNotification({
-            title: `Devoir modifié en ${hw.matiere || hw.codeMatiere}`,
-            body: `Mis à jour pour le ${formatDateFr(date)}`,
-            data: { url: "kolybri://homeworks", domain: "homeworks" },
-        });
-    } else {
-        const total = added.length + modified.length;
-        const body =
-            added.length > 0 && modified.length === 0
-                ? `${added.length} nouveaux devoirs ajoutés au cahier de texte.`
-                : added.length === 0
-                  ? `${modified.length} devoirs ont été modifiés.`
-                  : `${total} devoirs ajoutés ou modifiés dans le cahier de texte.`;
-
-        await sendLocalNotification({
-            title: "Cahier de texte",
-            body,
-            data: { url: "kolybri://homeworks", domain: "homeworks" },
-        });
-    }
-
-    return "notified";
-}
-
-async function syncTimetable(
-    token: string,
-    userId: string | number,
-    baselineOnly: boolean
-): Promise<"notified" | "baseline" | "unchanged"> {
-    const dateDebut = dayjs().format("YYYY-MM-DD");
-    const dateFin = dayjs().add(7, "day").format("YYYY-MM-DD");
-
-    const rawEntries = await fetchTimetableRaw({
-        token,
-        userId,
-        dateDebut,
-        dateFin,
-        avecTrous: false,
-        timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
-        silent: true,
-    });
-    if (!rawEntries) return "unchanged";
-
-    const nextSnapshot = buildTimetableSnapshot(rawEntries);
-    const prevSnapshot = getDomainSnapshot("timetable");
-
-    setDomainSnapshot("timetable", nextSnapshot);
-
-    if (!prevSnapshot || baselineOnly) {
-        return "baseline";
-    }
-
-    const cancelled: ApiTimetableEntry[] = [];
-    const modified: ApiTimetableEntry[] = [];
-
-    for (const entry of rawEntries) {
-        if (!entry || entry.id <= 0 || entry.typeCours === "CONGE") continue;
-        const key = String(entry.id);
-        const prevSig = prevSnapshot[key];
-
-        // Only alert on state transitions of already-tracked courses
-        // (avoids false positives when a future day rolls into the 7-day window)
-        if (prevSig === undefined || prevSig === nextSnapshot[key]) {
-            continue;
-        }
-
-        const prevParts = prevSig.split("|");
-        const wasCancelled = prevParts[2] === "true";
-
-        if (!wasCancelled && entry.isAnnule) {
-            cancelled.push(entry);
-        } else {
-            modified.push(entry);
-        }
-    }
-
-    if (cancelled.length === 0 && modified.length === 0) {
-        return "unchanged";
-    }
-
-    markDomainDirty("timetable");
-
-    const formatSlot = (startDate: string) =>
-        dayjs(startDate).format("DD/MM à HH:mm");
-
-    if (cancelled.length === 1 && modified.length === 0) {
-        const c = cancelled[0];
-        await sendLocalNotification({
-            title: "Cours annulé",
-            body: `Le cours de ${c.matiere || c.text} du ${formatSlot(c.start_date)} a été annulé.`,
-            data: { url: "kolybri://timetable", domain: "timetable" },
-        });
-    } else if (cancelled.length === 0 && modified.length === 1) {
-        const c = modified[0];
-        const roomSuffix = c.salle?.trim() ? ` (salle ${c.salle.trim()})` : "";
-        await sendLocalNotification({
-            title: "Emploi du temps modifié",
-            body: `${c.matiere || c.text} du ${formatSlot(c.start_date)}${roomSuffix}`,
-            data: { url: "kolybri://timetable", domain: "timetable" },
-        });
-    } else {
-        const parts: string[] = [];
-        if (cancelled.length > 0) {
-            parts.push(
-                cancelled.length > 1
-                    ? `${cancelled.length} cours annulés`
-                    : "1 cours annulé"
-            );
-        }
-        if (modified.length > 0) {
-            parts.push(
-                modified.length > 1
-                    ? `${modified.length} cours modifiés`
-                    : "1 cours modifié"
-            );
-        }
-        await sendLocalNotification({
-            title: "Emploi du temps mis à jour",
-            body: parts.join(" et ") + " dans les 7 prochains jours.",
-            data: { url: "kolybri://timetable", domain: "timetable" },
-        });
-    }
-
-    return "notified";
-}
-
-// --- Main orchestrator ---
-
-export async function runNotificationSync(
+async function executeNotificationSync(
     options: RunNotificationSyncOptions = {}
 ): Promise<NotificationSyncResult> {
     const { ignoreEnabledFlag = false, baselineOnly = false } = options;
-    const store = useNotificationStore.getState();
+    const settingsState = useSettingsStore.getState();
+    const { enabled, domains } = settingsState.notifications;
 
-    if (!ignoreEnabledFlag && !store.enabled) {
+    if (!ignoreEnabledFlag && !enabled) {
         return {
             status: "skipped_disabled",
             notifiedDomains: [],
@@ -428,7 +387,32 @@ export async function runNotificationSync(
         };
     }
 
-    let session = await restoreSessionHeadless({
+    const activeDomains = (
+        ["grades", "messages", "homeworks", "timetable"] as NotificationDomain[]
+    ).filter((d) => domains[d]);
+
+    if (activeDomains.length === 0) {
+        return {
+            status: "completed",
+            notifiedDomains: [],
+            baselineDomains: [],
+            errors: {},
+        };
+    }
+
+    if (!baselineOnly) {
+        const permStatus = await getNotificationPermissionStatus();
+        if (permStatus !== Notifications.PermissionStatus.GRANTED) {
+            return {
+                status: "skipped_disabled",
+                notifiedDomains: [],
+                baselineDomains: [],
+                errors: {},
+            };
+        }
+    }
+
+    const session = await restoreSessionHeadless({
         timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
     });
 
@@ -442,9 +426,7 @@ export async function runNotificationSync(
     }
 
     if (session.status === "auth_required") {
-        if (!baselineOnly) {
-            await notifySessionExpiredOnce();
-        }
+        if (!baselineOnly) await notifySessionExpiredOnce();
         return {
             status: "auth_required",
             notifiedDomains: [],
@@ -464,40 +446,24 @@ export async function runNotificationSync(
 
     setSessionExpiredNotified(false);
 
-    const activeDomains: NotificationDomain[] = (
-        ["grades", "messages", "homeworks", "timetable"] as NotificationDomain[]
-    ).filter((domain) => store.domains[domain]);
-
-    const runDomain = async (
-        domain: NotificationDomain,
+    const runBatch = async (
+        targetDomains: NotificationDomain[],
         token: string,
         userId: string | number
     ) => {
-        switch (domain) {
-            case "grades":
-                return syncGrades(token, userId, baselineOnly);
-            case "messages":
-                return syncMessages(token, userId, baselineOnly);
-            case "homeworks":
-                return syncHomeworks(token, userId, baselineOnly);
-            case "timetable":
-                return syncTimetable(token, userId, baselineOnly);
-        }
-    };
-
-    const executeBatch = async (token: string, userId: string | number) => {
         const settled = await Promise.allSettled(
-            activeDomains.map((domain) => runDomain(domain, token, userId))
+            targetDomains.map((d) =>
+                DOMAIN_SYNC_HANDLERS[d]({ token, userId, baselineOnly })
+            )
         );
-        return activeDomains.map((domain, idx) => ({
+        return targetDomains.map((domain, idx) => ({
             domain,
             result: settled[idx],
         }));
     };
 
-    let outcomes = await executeBatch(session.token, session.userId);
+    let outcomes = await runBatch(activeDomains, session.token, session.userId);
 
-    // If any call failed because the cached token expired on ED's side (520/525), refresh once and retry failed domains
     const expiredDomains = outcomes
         .filter(
             (o) =>
@@ -512,9 +478,7 @@ export async function runNotificationSync(
         });
 
         if (refreshed.status === "auth_required") {
-            if (!baselineOnly) {
-                await notifySessionExpiredOnce();
-            }
+            if (!baselineOnly) await notifySessionExpiredOnce();
             return {
                 status: "auth_required",
                 notifiedDomains: [],
@@ -528,14 +492,12 @@ export async function runNotificationSync(
             refreshed.token &&
             refreshed.userId != null
         ) {
-            const retried = await Promise.allSettled(
-                expiredDomains.map((domain) =>
-                    runDomain(domain, refreshed.token!, refreshed.userId!)
-                )
+            const retried = await runBatch(
+                expiredDomains,
+                refreshed.token,
+                refreshed.userId
             );
-            const retriedMap = new Map(
-                expiredDomains.map((domain, idx) => [domain, retried[idx]])
-            );
+            const retriedMap = new Map(retried.map((r) => [r.domain, r.result]));
             outcomes = outcomes.map((o) =>
                 retriedMap.has(o.domain)
                     ? { domain: o.domain, result: retriedMap.get(o.domain)! }
@@ -557,7 +519,9 @@ export async function runNotificationSync(
         }
     }
 
-    store.setLastSyncAt(new Date().toISOString());
+    settingsState.updateNotifications({
+        lastSyncAt: new Date().toISOString(),
+    });
 
     return {
         status: "completed",
