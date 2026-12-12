@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  
+  <g id="bell-group" transform="translate(200 130) scale(0.72) translate(-200 -122)">
+    
+    <g id="ring-waves" stroke="#9BC8FD" stroke-width="14" stroke-linecap="round">
+      <path d="M 122 64 C 106 76 96 94 94 114" />
+      <path d="M 102 46 C 82 62 70 84 68 110" opacity="0.55" />
+      <path d="M 278 64 C 294 76 304 94 306 114" />
+      <path d="M 298 46 C 318 62 330 84 332 110" opacity="0.55" />
+    </g>
+
+    
+    <g id="bell">
+      <circle cx="200" cy="52" r="14" fill="#D97706" />
+      <circle cx="200" cy="192" r="18" fill="#D97706" />
+      <path d="M 200 56 C 160 56 142 84 142 126 C 142 150 132 166 122 176 C 116 182 121 190 132 190 L 268 190 C 279 190 284 182 278 176 C 268 166 258 150 258 126 C 258 84 240 56 200 56 Z" fill="#FBBF24" />
+      <path d="M 173 78 C 161 90 155 106 155 126" stroke="#FEF08A" stroke-width="11" stroke-linecap="round" />
+    </g>
+  </g>
+
+  
+  <g id="piouman" transform="translate(200 292) scale(0.86) translate(-200 -200)">
+    
+    <g id="piouman-wings" fill="#9BC8FD">
+      <path d="M 144 174 C 118 150 88 122 66 130 C 48 138 62 177 98 204 C 118 218 132 220 144 214 Z" />
+      <path d="M 256 174 C 282 150 312 122 334 130 C 352 138 338 177 302 204 C 282 218 268 220 256 214 Z" />
+    </g>
+
+    
+    <rect id="piouman-body" x="137" y="109" width="126" height="182" rx="54" fill="#3A92FD" />
+
+    
+    <g id="piouman-face">
+      <path d="M 183 166.5 L 189 159.5 L 195 166.5" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 205 166.5 L 211 159.5 L 217 166.5" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 194.5 175.5 L 205.5 175.5 L 200 183.5 Z" fill="#034392" stroke="#034392" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  </g>
+</svg>
