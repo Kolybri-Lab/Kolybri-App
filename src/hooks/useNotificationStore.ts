@@ -71,14 +71,14 @@ const mmkvStorage = createJSONStorage(() => ({
 const DEFAULT_DOMAINS: NotificationDomainsConfig = {
     grades: true,
     messages: true,
-    homeworks: true,
+    homeworks: false,
     timetable: true,
 };
 
 export const useNotificationStore = create<NotificationStoreState>()(
     persist(
         (set) => ({
-            enabled: false,
+            enabled: true,
             intervalMinutes: DEFAULT_INTERVAL_MINUTES,
             domains: { ...DEFAULT_DOMAINS },
             lastSyncAt: null,
@@ -98,7 +98,7 @@ export const useNotificationStore = create<NotificationStoreState>()(
             setHasHydrated: (hasHydrated) => set({ hasHydrated }),
             reset: () =>
                 set({
-                    enabled: false,
+                    enabled: true,
                     intervalMinutes: DEFAULT_INTERVAL_MINUTES,
                     domains: { ...DEFAULT_DOMAINS },
                     lastSyncAt: null,
