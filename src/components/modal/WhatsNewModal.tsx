@@ -4,138 +4,188 @@ import { AnnouncementItem, WhatsNewItem } from "@/hooks/useWhatsNew";
 import { isInternalUrl, openUrl } from "@/utils/url";
 import * as Application from "expo-application";
 import { Link } from "lucide-react-native";
+import { type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+    NotificationPromptPopup,
+    SharePopup,
+} from "./SystemAnnouncementPopup";
 
 type Props = {
     item: WhatsNewItem | null;
     dismiss: () => void;
+    topVisual?: ReactNode;
+    bottomVisual?: ReactNode;
 };
 
-export default function WhatsNewModal({ item, dismiss }: Props) {
+export default function WhatsNewModal({
+    item,
+    dismiss,
+    topVisual,
+    bottomVisual,
+}: Props) {
     const { colors } = useTheme();
     if (!item) return null;
 
+    const isNotificationPrompt = item.kind === "notification_prompt";
+    const isSystemPopup =
+        isNotificationPrompt || item.kind === "share";
+
     return (
-        <Modal visible transparent animationType="fade" onRequestClose={dismiss}>
+        <Modal
+            visible
+            transparent
+            animationType="fade"
+            onRequestClose={isNotificationPrompt ? () => {} : dismiss}
+        >
             <View
                 style={{
                     flex: 1,
                     justifyContent: "center",
-                    padding: 22,
+                    alignItems: isSystemPopup ? "center" : undefined,
+                    padding: isSystemPopup ? 24 : 22,
                     backgroundColor: colors.background.modal,
                 }}
             >
                 <Pressable
-                    onPress={dismiss}
+                    onPress={isNotificationPrompt ? undefined : dismiss}
                     style={StyleSheet.absoluteFill}
                 />
-                <View
-                    style={{
-                        backgroundColor: colors.surface.default,
-                        borderRadius: 28,
-                        padding: 20,
-                        maxHeight: "80%",
-                    }}
-                >
-                    <AnnouncementLayout announcement={item.announcement} />
-
+                {item.kind === "notification_prompt" ? (
+                    <NotificationPromptPopup dismiss={dismiss} />
+                ) : item.kind === "share" ? (
+                    <SharePopup embedded dismiss={dismiss} />
+                ) : (
                     <View
                         style={{
-                            marginTop: 16,
-                            flexDirection: "row",
-                            justifyContent: "space-between",
+                            width: "100%",
+                            maxHeight: "80%",
                             alignItems: "center",
-                            gap: 10,
                         }}
                     >
-                        {item.announcement.link ? (
-                            <Pressable
-                                accessibilityRole="link"
-                                onPress={() => {
-                                    const url = item.announcement.link?.url;
-                                    if (isInternalUrl(url)) {
-                                        dismiss();
-                                    }
-                                    openUrl(url);
+                        {topVisual}
+                        <View
+                            style={{
+                                backgroundColor: colors.surface.default,
+                                borderRadius: 28,
+                                padding: 20,
+                                flexShrink: 1,
+                                width: "100%",
+                                zIndex: 2,
+                            }}
+                        >
+                            <AnnouncementLayout
+                                announcement={item.announcement}
+                            />
+
+                            <View
+                                style={{
+                                    marginTop: 16,
+                                    flexDirection: "row",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                    gap: 10,
                                 }}
-                                hitSlop={6}
-                                style={({ pressed }) => ({
-                                    backgroundColor: colors.brand.primary,
-                                    paddingVertical: 5,
-                                    paddingHorizontal: 12,
-                                    borderRadius: 100,
-                                    opacity: pressed ? 0.8 : 1,
-                                    flexShrink: 1,
-                                })}
                             >
-                                <View
-                                    style={{
-                                        flexDirection: "row",
-                                        gap: 5,
-                                        alignItems: "center",
-                                        flexShrink: 1,
-                                    }}
+                                {item.announcement.link ? (
+                                    <Pressable
+                                        accessibilityRole="link"
+                                        onPress={() => {
+                                            const url =
+                                                item.announcement.link?.url;
+                                            if (isInternalUrl(url)) {
+                                                dismiss();
+                                            }
+                                            openUrl(url);
+                                        }}
+                                        hitSlop={6}
+                                        style={({ pressed }) => ({
+                                            backgroundColor:
+                                                colors.brand.primary,
+                                            paddingVertical: 5,
+                                            paddingHorizontal: 12,
+                                            borderRadius: 100,
+                                            opacity: pressed ? 0.8 : 1,
+                                            flexShrink: 1,
+                                        })}
+                                    >
+                                        <View
+                                            style={{
+                                                flexDirection: "row",
+                                                gap: 5,
+                                                alignItems: "center",
+                                                flexShrink: 1,
+                                            }}
+                                        >
+                                            <Text
+                                                preset="control.sm"
+                                                size={13}
+                                                color={colors.text.onBrand}
+                                                oneLine
+                                                style={{ flexShrink: 1 }}
+                                            >
+                                                {item.announcement.link.label}
+                                            </Text>
+                                            <View style={{ flexShrink: 0 }}>
+                                                <Link
+                                                    color={colors.text.onBrand}
+                                                    size={12}
+                                                />
+                                            </View>
+                                        </View>
+                                    </Pressable>
+                                ) : (
+                                    <Text
+                                        preset="meta.sm"
+                                        size={13}
+                                        color={colors.text.secondary}
+                                        oneLine
+                                        style={{ marginLeft: 6, flexShrink: 1 }}
+                                    >
+                                        v
+                                        {Application.nativeApplicationVersion ??
+                                            "0.0.0"}
+                                    </Text>
+                                )}
+
+                                <Pressable
+                                    onPress={dismiss}
+                                    accessibilityRole="button"
+                                    hitSlop={6}
+                                    style={({ pressed }) => ({
+                                        paddingVertical: 5,
+                                        paddingHorizontal: 12,
+                                        borderRadius: 100,
+                                        borderWidth: 1,
+                                        borderColor: colors.brand.primary,
+                                        opacity: pressed ? 0.7 : 1,
+                                        flexShrink: 0,
+                                    })}
                                 >
                                     <Text
                                         preset="control.sm"
                                         size={13}
-                                        color={colors.text.onBrand}
+                                        color={colors.brand.primary}
                                         oneLine
-                                        style={{ flexShrink: 1 }}
                                     >
-                                        {item.announcement.link.label}
+                                        Fermer
                                     </Text>
-                                    <View style={{ flexShrink: 0 }}>
-                                        <Link
-                                            color={colors.text.onBrand}
-                                            size={12}
-                                        />
-                                    </View>
-                                </View>
-                            </Pressable>
-                        ) : (
-                            <Text
-                                preset="meta.sm"
-                                size={13}
-                                color={colors.text.secondary}
-                                oneLine
-                                style={{ marginLeft: 6, flexShrink: 1 }}
-                            >
-                                v{Application.nativeApplicationVersion ?? "0.0.0"}
-                            </Text>
-                        )}
-
-                        <Pressable
-                            onPress={dismiss}
-                            accessibilityRole="button"
-                            hitSlop={6}
-                            style={({ pressed }) => ({
-                                paddingVertical: 5,
-                                paddingHorizontal: 12,
-                                borderRadius: 100,
-                                borderWidth: 1,
-                                borderColor: colors.brand.primary,
-                                opacity: pressed ? 0.7 : 1,
-                                flexShrink: 0,
-                            })}
-                        >
-                            <Text
-                                preset="control.sm"
-                                size={13}
-                                color={colors.brand.primary}
-                                oneLine
-                            >
-                                Fermer
-                            </Text>
-                        </Pressable>
+                                </Pressable>
+                            </View>
+                        </View>
+                        {bottomVisual}
                     </View>
-                </View>
+                )}
             </View>
         </Modal>
     );
 }
 
-function AnnouncementLayout({ announcement }: { announcement: AnnouncementItem }) {
+function AnnouncementLayout({
+    announcement,
+}: {
+    announcement: AnnouncementItem;
+}) {
     const { colors } = useTheme();
     return (
         <View style={{ flexShrink: 1 }}>
@@ -156,7 +206,10 @@ function AnnouncementLayout({ announcement }: { announcement: AnnouncementItem }
                     marginTop: 6,
                     maxHeight: 280,
                 }}
-                contentContainerStyle={{ paddingHorizontal: 6, paddingVertical: 4 }}
+                contentContainerStyle={{
+                    paddingHorizontal: 6,
+                    paddingVertical: 4,
+                }}
                 showsVerticalScrollIndicator={false}
             >
                 <Text
@@ -170,4 +223,3 @@ function AnnouncementLayout({ announcement }: { announcement: AnnouncementItem }
         </View>
     );
 }
-

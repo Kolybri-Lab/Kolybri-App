@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+    SharedValue,
     interpolate,
     interpolateColor,
     useAnimatedStyle,
@@ -15,7 +16,7 @@ import { scheduleOnRN } from "react-native-worklets";
 const OPTIONS = [
     { value: "day", label: "Jour" },
     { value: "week", label: "Semaine" },
-];
+] as const;
 
 const PADDING = 4;
 
@@ -32,12 +33,29 @@ const PRESS_SPRING = {
     mass: 0.6,
 };
 
-const clamp = (v, min, max) => {
+type TimetableViewMode = "day" | "week";
+
+interface ViewSelectorProps {
+    value: TimetableViewMode;
+    onChange: (next: TimetableViewMode) => void;
+}
+
+interface TabProps {
+    label: string;
+    index: number;
+    progress: SharedValue<number>;
+    activeColor: string;
+    inactiveColor: string;
+    selected: boolean;
+    onPress: () => void;
+}
+
+const clamp = (v: number, min: number, max: number) => {
     "worklet";
     return Math.min(max, Math.max(min, v));
 };
 
-export default function ViewSelector({ value, onChange }) {
+export default function ViewSelector({ value, onChange }: ViewSelectorProps) {
     const { colors } = useTheme();
 
     const initial = value === "day" ? 0 : 1;
@@ -84,7 +102,7 @@ export default function ViewSelector({ value, onChange }) {
         transform: [{ translateX: progress.value * tabWidth.value }],
     }));
 
-    const handleSelect = (next) => {
+    const handleSelect = (next: TimetableViewMode) => {
         if (next !== value) onChange(next);
     };
 
@@ -144,7 +162,7 @@ function Tab({
     inactiveColor,
     selected,
     onPress,
-}) {
+}: TabProps) {
     const pressed = useSharedValue(0);
 
     const containerStyle = useAnimatedStyle(() => {

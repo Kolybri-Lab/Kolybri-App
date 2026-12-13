@@ -1,9 +1,13 @@
+import { getNotificationPermissionStatus } from "@/services/notifications/notificationService";
 import { useQuery } from "@tanstack/react-query";
 import * as Application from "expo-application";
-import { useMemo } from "react";
+import * as Notifications from "expo-notifications";
+import { useEffect, useMemo, useState } from "react";
+import { AppState } from "react-native";
 import { createMMKV } from "react-native-mmkv";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { useSettingsStore } from "./useSettingsStore";
 
 // Zustand store declaration
 const storage = createMMKV({ id: "whats-new-store" });
@@ -43,10 +47,17 @@ export type GithubAnnouncementsResponse =
     | AnnouncementItem[]
     | { announcements: AnnouncementItem[] };
 
-export type WhatsNewItem = {
-    kind: "announcement";
-    announcement: AnnouncementItem;
-};
+export type WhatsNewItem =
+    | {
+          kind: "announcement";
+          announcement: AnnouncementItem;
+      }
+    | {
+          kind: "notification_prompt";
+      }
+    | {
+          kind: "share";
+      };
 
 export const useWhatsNewStore = create<WhatsNewStoreState>()(
     persist(
@@ -151,48 +162,113 @@ export function useWhatsNew() {
 
     const testItem = useWhatsNewStore((s) => s.testItem);
     const setTestItem = useWhatsNewStore((s) => s.setTestItem);
+    const hasPromptedNotifications = useSettingsStore(
+        (s) => s.notifications.hasPromptedNotifications
+    );
+    const notifHydrated = useSettingsStore((s) => s.hasHydrated);
+    const updateNotifications = useSettingsStore((s) => s.updateNotifications);
 
-    const settled = hasHydrated && !isPending;
+    const [osPermissionChecked, setOsPermissionChecked] = useState(false);
+    const [osPermissionGranted, setOsPermissionGranted] = useState(false);
+
+    useEffect(() => {
+        let mounted = true;
+        const checkPermission = () => {
+            getNotificationPermissionStatus()
+                .then((status) => {
+                    if (!mounted) return;
+                    const granted =
+                        status === Notifications.PermissionStatus.GRANTED;
+                    setOsPermissionGranted(granted);
+                    setOsPermissionChecked(true);
+                    if (
+                        granted &&
+                        !useSettingsStore.getState().notifications
+                            .hasPromptedNotifications
+                    ) {
+                        updateNotifications({ hasPromptedNotifications: true });
+                    }
+                })
+                .catch(() => {
+                    if (mounted) setOsPermissionChecked(true);
+                });
+        };
+
+        checkPermission();
+        const sub = AppState.addEventListener("change", (next) => {
+            if (next === "active") checkPermission();
+        });
+        return () => {
+            mounted = false;
+            sub.remove();
+        };
+    }, [updateNotifications]);
+
+    const settled = hasHydrated && notifHydrated && osPermissionChecked && !isPending;
 
     const item = useMemo<WhatsNewItem | null>(() => {
         if (testItem) return testItem;
-        if (!hasHydrated || !data || !Array.isArray(data)) return null;
+        if (!hasHydrated) return null;
 
-        const eligibleAnnouncements = data
-            .map((item, originalIndex) => ({ item, originalIndex }))
-            .filter(({ item: a }) => {
-                if (!a || !a.id) return false;
-                if (a.disabled) return false;
-                if (seenAnnouncementIds.includes(a.id)) return false;
-                if (isAnnouncementExpired(a.maxDate)) return false;
-                if (
-                    a.minVersion &&
-                    compareVersions(currentVersion, a.minVersion) < 0
-                ) {
-                    return false;
-                }
-                return true;
-            })
-            .sort((a, b) => {
-                const priorityA =
-                    typeof a.item.priority === "number" ? a.item.priority : 3;
-                const priorityB =
-                    typeof b.item.priority === "number" ? b.item.priority : 3;
+        const eligibleAnnouncements =
+            data && Array.isArray(data)
+                ? data
+                      .map((item, originalIndex) => ({ item, originalIndex }))
+                      .filter(({ item: a }) => {
+                          if (!a || !a.id) return false;
+                          if (a.disabled) return false;
+                          if (seenAnnouncementIds.includes(a.id)) return false;
+                          if (isAnnouncementExpired(a.maxDate)) return false;
+                          if (
+                              a.minVersion &&
+                              compareVersions(currentVersion, a.minVersion) < 0
+                          ) {
+                              return false;
+                          }
+                          return true;
+                      })
+                      .sort((a, b) => {
+                          const priorityA =
+                              typeof a.item.priority === "number"
+                                  ? a.item.priority
+                                  : 3;
+                          const priorityB =
+                              typeof b.item.priority === "number"
+                                  ? b.item.priority
+                                  : 3;
 
-                // Lower number = higher priority; newest JSON entry wins ties
-                if (priorityA !== priorityB) {
-                    return priorityA - priorityB;
-                }
-                return b.originalIndex - a.originalIndex;
-            })
-            .map(({ item: a }) => a);
+                          // Lower number = higher priority; newest JSON entry wins ties
+                          if (priorityA !== priorityB) {
+                              return priorityA - priorityB;
+                          }
+                          return b.originalIndex - a.originalIndex;
+                      })
+                      .map(({ item: a }) => a)
+                : [];
 
         const announcement = eligibleAnnouncements[0] ?? null;
 
         if (announcement) return { kind: "announcement", announcement };
 
+        if (
+            settled &&
+            !hasPromptedNotifications &&
+            !osPermissionGranted
+        ) {
+            return { kind: "notification_prompt" };
+        }
+
         return null;
-    }, [testItem, data, hasHydrated, seenAnnouncementIds, currentVersion]);
+    }, [
+        testItem,
+        data,
+        hasHydrated,
+        seenAnnouncementIds,
+        currentVersion,
+        settled,
+        hasPromptedNotifications,
+        osPermissionGranted,
+    ]);
 
     const dismiss = () => {
         if (testItem) {
@@ -200,6 +276,16 @@ export function useWhatsNew() {
             return;
         }
         if (!item) return;
+        if (item.kind === "notification_prompt") {
+            updateNotifications({
+                enabled: false,
+                hasPromptedNotifications: true,
+            });
+            return;
+        }
+        if (item.kind === "share") {
+            return;
+        }
         markAnnouncementSeen(item.announcement.id);
     };
     return { item, dismiss, settled, currentVersion };

@@ -19,7 +19,7 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
 import { useNavigation } from "@react-navigation/native";
-import { Blocks, SlidersHorizontal } from "lucide-react-native";
+import { Bell, Blocks, SlidersHorizontal } from "lucide-react-native";
 import { useCallback } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -45,7 +45,7 @@ function SettingsSection({ options }) {
                             label: opt.label,
                         })
                     }
-                    backgroundColor={withAlpha(colors.text.primary, 0.1)}
+                    //backgroundColor={withAlpha(colors.text.primary, 0.1)}
                     index={index}
                     totalLength={options.length}
                     radiusExt={RADIUS_EXT}
@@ -108,6 +108,17 @@ export default function SettingsScreen({}) {
                 />
             ),
             route: routesNames.settings.app_settings.display,
+        },
+        {
+            label: "Notifications",
+            icon: (
+                <Bell
+                    size={ICON_SIZE}
+                    opacity={0.8}
+                    color={colors.text.primary}
+                />
+            ),
+            route: routesNames.settings.app_settings.notifications,
         },
     ];
     const aboutOptions = [

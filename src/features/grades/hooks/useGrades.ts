@@ -6,6 +6,7 @@ import {
     useSubjectColorDependencies,
 } from "@/services/query/subjectColors";
 import { useAccountQueryContext } from "@/services/query/useAccountQuery";
+import { queryKeys } from "@/services/query/queryKeys";
 import {
     FormattedDiscipline,
     FormattedDisciplineGroup,
@@ -37,7 +38,7 @@ export function useGrades(token?: string | null) {
     const { isDark, officialVersion } = useSubjectColorDependencies();
 
     const query = useQuery<ResolvedGrades>({
-        queryKey: ["grades", userId],
+        queryKey: queryKeys.grades(userId),
         queryFn: () => gradesResolver(activeToken!) as Promise<ResolvedGrades>,
         enabled: isEnabled,
     });

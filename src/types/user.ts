@@ -27,7 +27,7 @@ export interface UserProfile {
     };
 }
 
-export type AppTheme = "light" | "dark";
+import type { AppTheme } from "./theme";
 
 export interface UserPreferences {
     dataPreferences: {

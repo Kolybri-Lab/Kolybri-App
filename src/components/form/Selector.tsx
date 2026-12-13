@@ -249,64 +249,74 @@ function Selector({
                         style={{
                             backgroundColor: colors.surface.default,
                             borderRadius: 16,
-                            overflow: "hidden",
-                            boxShadow: [
-                                {
-                                    offsetX: 0,
-                                    offsetY: 0,
-                                    blurRadius: 14,
-                                    spreadDistance: 3,
-                                    // Intentional neutral black drop-shadow
-                                    color: `hsla(0, 0%, 0%, ${isDark ? 0.3 : 0.14})`,
-                                },
-                            ],
+                            borderWidth: 1,
+                            borderColor: colors.border.subtle,
+                            boxShadow: isDeployed
+                                ? [
+                                      {
+                                          offsetX: 0,
+                                          offsetY: 4,
+                                          blurRadius: 14,
+                                          spreadDistance: 0,
+                                          // Intentional neutral black drop-shadow
+                                          color: `hsla(0, 0%, 0%, ${isDark ? 0.35 : 0.16})`,
+                                      },
+                                  ]
+                                : undefined,
                         }}
                     >
-                        {options.map((option, index) => {
-                            const optId = getItemId(option) ?? index;
-                            const optName = getItemName(option);
-                            const isSelected = getItemId(activeValue) === optId;
+                        <View
+                            style={{
+                                borderRadius: 16,
+                                overflow: "hidden",
+                            }}
+                        >
+                            {options.map((option, index) => {
+                                const optId = getItemId(option) ?? index;
+                                const optName = getItemName(option);
+                                const isSelected = getItemId(activeValue) === optId;
 
-                            return (
-                                <Pressable
-                                    key={`opt-${optId}-${index}`}
-                                    onPress={() => handleSelectOption(option)}
-                                    style={({ pressed }) => ({
-                                        paddingHorizontal: 16,
-                                        paddingVertical: 10,
-                                        backgroundColor: isSelected
-                                            ? colors.surface.raised
-                                            : pressed
-                                              ? colors.surface.muted
-                                              : "transparent",
-                                        flexDirection: "row",
-                                        alignItems: "center",
-                                        justifyContent: "space-between",
-                                    })}
-                                >
-                                    <Text
-                                        preset="control.md"
-                                        weight={isSelected ? "semibold" : "medium"}
-                                        color={
-                                            isSelected
-                                                ? colors.brand.primary
-                                                : colors.text.primary
-                                        }
+                                return (
+                                    <Pressable
+                                        key={`opt-${optId}-${index}`}
+                                        onPress={() => handleSelectOption(option)}
+                                        style={({ pressed }) => ({
+                                            paddingHorizontal: 16,
+                                            paddingVertical: 10,
+                                            backgroundColor: isSelected
+                                                ? colors.surface.raised
+                                                : pressed
+                                                  ? colors.surface.muted
+                                                  : "transparent",
+                                            flexDirection: "row",
+                                            alignItems: "center",
+                                            justifyContent: "space-between",
+                                        })}
                                     >
-                                        {optName}
-                                    </Text>
-                                    <View
-                                        style={{
-                                            width: 6,
-                                            aspectRatio: 1,
-                                            backgroundColor: colors.brand.primary,
-                                            opacity: isSelected ? 0.7 : 0,
-                                            borderRadius: 50,
-                                        }}
-                                    />
-                                </Pressable>
-                            );
-                        })}
+                                        <Text
+                                            preset="control.md"
+                                            weight={isSelected ? "semibold" : "medium"}
+                                            color={
+                                                isSelected
+                                                    ? colors.brand.primary
+                                                    : colors.text.primary
+                                            }
+                                        >
+                                            {optName}
+                                        </Text>
+                                        <View
+                                            style={{
+                                                width: 6,
+                                                aspectRatio: 1,
+                                                backgroundColor: colors.brand.primary,
+                                                opacity: isSelected ? 0.7 : 0,
+                                                borderRadius: 50,
+                                            }}
+                                        />
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
                     </View>
                 </Animated.View>
             )}

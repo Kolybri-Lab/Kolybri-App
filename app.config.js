@@ -1,4 +1,17 @@
+const { execSync } = require("child_process");
 const packageJson = require("./package.json");
+
+const getCommitHash = () => {
+    const envHash = process.env.EAS_BUILD_GIT_COMMIT_HASH;
+    if (envHash) return envHash.slice(0, 7);
+    try {
+        return execSync("git rev-parse --short HEAD", {
+            encoding: "utf8",
+        }).trim();
+    } catch {
+        return "unknown";
+    }
+};
 
 const APP_ENV = process.env.APP_ENV || process.env.EAS_BUILD_PROFILE || "production";
 
@@ -42,6 +55,7 @@ export default {
     name: getAppName(),
     slug: "kolybri",
     extra: {
+        commitHash: getCommitHash(),
         eas: {
             projectId: "597e7932-e1c1-4c19-a8b9-5b77ea8659f2",
         },
@@ -53,6 +67,14 @@ export default {
         "expo-font",
         "expo-splash-screen",
         "@react-native-community/datetimepicker",
+        [
+            "expo-notifications",
+            {
+                icon: "./assets/icons/notification-icon.png",
+                color: "#3A92FD",
+            },
+        ],
+        "expo-background-task",
         [
             "expo-build-properties",
             {

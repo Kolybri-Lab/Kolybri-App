@@ -16,9 +16,15 @@ export default function PlusScreen({ route }) {
     const { major, minor, patch } = Platform.constants.reactNativeVersion;
     const rnVersion = `${major}.${minor}.${patch}`; // ex: "0.74.5"
 
+    const commitHash =
+        Constants?.expoConfig?.extra?.commitHash ??
+        Constants?.manifest2?.extra?.expoClient?.extra?.commitHash ??
+        "Inconnu";
+
     const infos = {
         "Nom de l'application": Application.applicationName,
         Version: Application.nativeApplicationVersion,
+        "Commit": commitHash,
         "Numéro de build": Application.nativeBuildVersion,
     };
 

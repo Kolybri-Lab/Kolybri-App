@@ -13,10 +13,14 @@ const storage = createMMKV();
 const { localSecretKeyStoreName } = CONFIG;
 
 const authService = {
-    generateGTK: async () => {
+    generateGTK: async (options = {}) => {
         const rawGtkResponse = await fetchApi(
             "https://api.ecoledirecte.com/v3/login.awp?gtk=1&{API_VERSION}",
-            { method: "GET" }
+            {
+                method: "GET",
+                timeoutMs: options?.timeoutMs,
+                silent: options?.silent,
+            }
         );
         return getCookieFromResponse(rawGtkResponse);
     },
@@ -25,6 +29,8 @@ const authService = {
         password = "",
         authConnectionDatas = null,
         headers,
+        timeoutMs = undefined,
+        silent = false,
     }) => {
         return await fetchApi(
             "https://api.ecoledirecte.com/v3/login.awp?{API_VERSION}",
@@ -43,6 +49,8 @@ const authService = {
                           },
                 method: "POST",
                 headers: headers,
+                timeoutMs,
+                silent,
             }
         );
     },

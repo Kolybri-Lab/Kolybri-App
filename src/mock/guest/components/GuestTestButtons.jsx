@@ -9,6 +9,7 @@ import AnnouncementsTestButtons from "./AnnouncementsTestButtons";
 import ErrorsTestButtons from "./ErrorsTestButtons";
 import GradesTestButtons from "./GradesTestButtons";
 import HomeworksTestButtons from "./HomeworksTestButtons";
+import NotificationsTestButtons from "./NotificationsTestButtons";
 import TimetableTestButtons from "./TimetableTestButtons";
 
 export default function GuestTestButtons() {
@@ -36,6 +37,7 @@ export default function GuestTestButtons() {
                 🧪 Panneau de Test Développeur
             </Text>
 
+            <NotificationsTestButtons />
             <TimetableTestButtons />
             <GradesTestButtons />
             <HomeworksTestButtons />
