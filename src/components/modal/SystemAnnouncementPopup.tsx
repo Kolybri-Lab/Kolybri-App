@@ -3,7 +3,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useWhatsNewStore } from "@/hooks/useWhatsNew";
 import { requestNotificationPermissions } from "@/services/notifications/notificationService";
 import { runNotificationSync } from "@/services/notifications/notificationSyncManager";
-import appConfig from "app.config";
+import Constants from "expo-constants";
 import { useState, type ReactNode } from "react";
 import { Pressable, Share, View } from "react-native";
 import { Text } from "../core";
@@ -179,7 +179,9 @@ export function SharePopup({
 
     const handleShare = async () => {
         try {
-            const url = appConfig.android.playStoreUrl;
+            const url =
+                Constants.expoConfig?.android?.playStoreUrl ??
+                "https://play.google.com/store/apps/details?id=org.kolybri.app";
 
             await Share.share({
                 message: `J'utilise cette app pour suivre mes cours, notes et devoirs. Tu peux la télécharger ici : ${url}`,
