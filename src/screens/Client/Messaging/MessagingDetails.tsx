@@ -1,4 +1,5 @@
 import { GoBackHeader, ScreenStack, Text } from "@/components";
+import { CopyButton } from "@/components/core";
 import { File as FileIcon } from "@/components/svg";
 import { useMessageContent } from "@/features/messaging/hooks/useMessaging";
 import type { FormattedMessage, MessageAttachment } from "@/features/messaging/types";
@@ -8,6 +9,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
 import { FONT_FAMILIES } from "@/themes/tokens";
+import { htmlToPlainText } from "@/utils/clipboard";
 import { formatDate } from "@/utils/date";
 import { memo, type ComponentType, useCallback, useMemo, useState } from "react";
 import {
@@ -301,7 +303,12 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
                                 </Text>
                             </View>
                         </View>
-                        <Text>{read ? "Lu" : "Non lu"}</Text>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                            <Text>{read ? "Lu" : "Non lu"}</Text>
+                            <CopyButton
+                                getText={() => htmlToPlainText(messageContent?.content)}
+                            />
+                        </View>
                     </View>
 
                     <View

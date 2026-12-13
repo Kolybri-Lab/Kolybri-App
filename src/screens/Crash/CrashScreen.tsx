@@ -7,6 +7,7 @@ import {
     DevSettings,
     ScrollView,
 } from "react-native";
+import { CopyButton } from "@/components/core";
 import { TriangleAlert, RotateCcw } from "lucide-react-native";
 
 export function CrashScreen({
@@ -33,12 +34,23 @@ export function CrashScreen({
                     L'application a rencontré un problème inattendu.
                 </Text>
                 {error?.message && (
-                    <ScrollView
-                        style={styles.errorMessageContainer}
-                        contentContainerStyle={{ padding: 12 }}
-                    >
-                        <Text style={styles.errorMessage}>{error.message}</Text>
-                    </ScrollView>
+                    <>
+                        <ScrollView
+                            style={styles.errorMessageContainer}
+                            contentContainerStyle={{ padding: 12 }}
+                        >
+                            <Text style={styles.errorMessage}>{error.message}</Text>
+                        </ScrollView>
+                        <CopyButton
+                            text={error.message}
+                            size={16}
+                            color="#FFFFFF"
+                            successColor="#10B981"
+                            label="Copier l'erreur"
+                            copiedLabel="Erreur copiée"
+                            style={{ marginTop: 10 }}
+                        />
+                    </>
                 )}
                 <TouchableOpacity
                     onPress={handleRestart}
