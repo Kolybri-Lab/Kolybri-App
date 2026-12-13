@@ -1,0 +1,34 @@
+name: Auto-sync main into develop
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  back-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: develop
+          token: ${{ secrets.SYNC_DEVELOP_TOKEN }}
+
+      - name: Merge main into develop
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin main
+          COMMIT_TITLE=$(git log -1 --pretty=%s origin/main)
+
+          if [[ "$COMMIT_TITLE" =~ ^Release[[:space:]]+(v[0-9]+\.[0-9]+\.[0-9]+)([[:space:]]+\(#[0-9]+\))?$ ]]; then
+            MERGE_MSG="main : ${BASH_REMATCH[1]}"
+          else
+            MERGE_MSG="main : $COMMIT_TITLE"
+          fi
+
+          git merge origin/main --no-ff -m "$MERGE_MSG"
+          git push origin develop
