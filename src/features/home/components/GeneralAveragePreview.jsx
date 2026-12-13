@@ -14,14 +14,20 @@ export default function GeneralAveragePreview({ gradesData }) {
     const navigation = useNavigation();
     const currentTime = useCurrentTime();
     const haptic = useHaptic("light");
-    const generalAverage = useMemo(() => {
-        if (!gradesData?.activePeriod) return null;
-        return new Period(
-            gradesData[gradesData.activePeriod.periodCode]
-        ).makeGeneralAverage();
-    }, [gradesData]);
+    const activePeriodData = gradesData?.activePeriod?.periodCode
+        ? gradesData[gradesData.activePeriod.periodCode]
+        : null;
 
-    if (!gradesData?.activePeriod) {
+    const generalAverage = useMemo(() => {
+        if (!activePeriodData) return null;
+        try {
+            return new Period(activePeriodData).makeGeneralAverage();
+        } catch {
+            return null;
+        }
+    }, [activePeriodData]);
+
+    if (!gradesData?.activePeriod || !activePeriodData) {
         return null;
     }
     return (
@@ -35,7 +41,7 @@ export default function GeneralAveragePreview({ gradesData }) {
             style={{
                 width: "100%",
                 backgroundColor: colors.surface.default,
-                ...(gradesData?.lastGrades.length >= 1
+                ...((gradesData?.lastGrades?.length ?? 0) >= 1
                     ? {
                           borderTopLeftRadius: 16,
                           borderTopRightRadius: 16,

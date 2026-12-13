@@ -8,7 +8,14 @@ import { useUserStore } from "@/hooks/useUserStore";
 import dayjs from "dayjs";
 import { Calendar1, CalendarRange, Undo2 } from "lucide-react-native";
 import { memo, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import {
+    ActivityIndicator,
+    Pressable,
+    RefreshControl,
+    ScrollView,
+    TouchableOpacity,
+    View,
+} from "react-native";
 import Animated, {
     Easing,
     interpolate,
@@ -26,6 +33,7 @@ export default function TimetableContent() {
     const [selectedDate, setSelectedDate] = useState(dayjs().format("YYYY-MM-DD"));
     const {
         data: weeks,
+        state: timetableState,
         isLoading,
         isRefetching,
         refetch,
@@ -63,6 +71,100 @@ export default function TimetableContent() {
     const goToToday = useCallback(() => {
         setSelectedDate(isoDate || dayjs().format("YYYY-MM-DD"));
     }, [isoDate]);
+
+    // Fullscreen loading placeholder (TODO: remplacer par animation dédiée)
+    if (!isWeekUnavailableOffline && timetableState.status === "loading") {
+        return (
+            <SafeAreaView
+                edges={["top"]}
+                style={{
+                    flex: 1,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 12,
+                }}
+            >
+                <ActivityIndicator size="large" color={colors.brand.primary} />
+                <Text preset="body.md" color={colors.text.secondary}>
+                    Chargement de l'emploi du temps...
+                </Text>
+            </SafeAreaView>
+        );
+    }
+
+    // Fullscreen error placeholder (TODO: remplacer par animation dédiée)
+    if (!isWeekUnavailableOffline && timetableState.status === "error") {
+        return (
+            <SafeAreaView
+                edges={["top"]}
+                style={{
+                    flex: 1,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    paddingHorizontal: 24,
+                    gap: 14,
+                }}
+            >
+                <Text preset="heading.section" weight="bold" align="center">
+                    Impossible de charger l'emploi du temps
+                </Text>
+                <Text preset="body.md" align="center" color={colors.text.secondary}>
+                    {timetableState.errorKind === "corrupted"
+                        ? "Les données reçues semblent corrompues."
+                        : timetableState.error?.message ||
+                          "Une erreur est survenue lors du chargement de l'emploi du temps."}
+                </Text>
+                <TouchableOpacity
+                    onPress={() => refetch()}
+                    style={{
+                        backgroundColor: colors.brand.primary,
+                        paddingHorizontal: 20,
+                        paddingVertical: 10,
+                        borderRadius: 12,
+                    }}
+                >
+                    <Text preset="control.sm" color={colors.text.onBrand}>
+                        Réessayer
+                    </Text>
+                </TouchableOpacity>
+            </SafeAreaView>
+        );
+    }
+
+    // Fullscreen empty placeholder si 0 cours sur les 3 semaines préchargées (TODO: animation)
+    if (!isWeekUnavailableOffline && timetableState.status === "empty") {
+        return (
+            <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+                <ScrollView
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={isRefetching}
+                            onRefresh={refetch}
+                        />
+                    }
+                    contentContainerStyle={{
+                        flexGrow: 1,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingHorizontal: 24,
+                        gap: 12,
+                    }}
+                >
+                    <Text preset="heading.section" weight="bold" align="center">
+                        Aucun cours prévu
+                    </Text>
+                    <Text
+                        preset="body.md"
+                        align="center"
+                        color={colors.text.secondary}
+                    >
+                        Aucun cours n'a été détecté sur les semaines préchargées.
+                    </Text>
+                </ScrollView>
+            </SafeAreaView>
+        );
+    }
 
     return (
         <SafeAreaView edges={["top"]} style={{ flex: 1, marginHorizontal: 22 }}>

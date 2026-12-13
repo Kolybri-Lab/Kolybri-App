@@ -6,6 +6,7 @@ import HomeworksPreview from "@/features/home/components/HomeworksPreview";
 import LastGrades from "@/features/home/components/LastGrades";
 import getGreetingMessage from "@/features/home/utils/getGreetingMessage";
 import { useHomeworks } from "@/features/homeworks";
+import { useTimetable } from "@/features/timetable";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { GuestTestButtons } from "@/mock/guest/components";
@@ -15,11 +16,13 @@ import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ComponentType, useCallback, useState } from "react";
 import {
+    ActivityIndicator,
     Image,
     type ImageSourcePropType,
     Pressable,
     RefreshControl,
     ScrollView,
+    TouchableOpacity,
     View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -39,10 +42,24 @@ export default function HomeScreen() {
     const [greetingMessage] = useState<string>(getGreetingMessage);
 
     const name = profile?.name ?? "";
-    const { data: gradesData } = useGrades(token);
-    const { data: homeworksData } = useHomeworks(token);
+    const { data: gradesData, state: gradesState } = useGrades(token);
+    const { data: homeworksData, state: homeworksState } = useHomeworks(token);
+    const { state: timetableState } = useTimetable(token);
     const queryClient = useQueryClient();
     const [isRefreshing, setIsRefreshing] = useState(false);
+
+    const statuses = [
+        timetableState.status,
+        gradesState.status,
+        homeworksState.status,
+    ];
+    const homeStatus = statuses.includes("ready")
+        ? "ready"
+        : statuses.includes("loading")
+          ? "loading"
+          : statuses.every((s) => s === "empty")
+            ? "empty"
+            : "error";
 
     const handleRefresh = useCallback(async () => {
         setIsRefreshing(true);
@@ -157,18 +174,116 @@ export default function HomeScreen() {
                             </View>
                         </View>
                     </SafeAreaView>
-                    <View style={{ gap: 26, marginTop: 10 }}>
-                        <ActiveCourseCardView />
-                        <View style={{ gap: 3 }}>
-                            <GeneralAveragePreviewView gradesData={gradesData} />
-                            {(gradesData?.lastGrades?.length ?? 0) >= 1 && (
-                                <LastGradesView
-                                    lastGradesObject={gradesData?.lastGrades}
+                    {homeStatus === "loading" ? (
+                        // Demi-screen loading placeholder (TODO: remplacer par animation dédiée)
+                        <View
+                            style={{
+                                paddingVertical: 64,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 12,
+                            }}
+                        >
+                            <ActivityIndicator
+                                size="large"
+                                color={colors.brand.primary}
+                            />
+                            <Text preset="body.md" color={colors.text.secondary}>
+                                Chargement de tes données...
+                            </Text>
+                        </View>
+                    ) : homeStatus === "error" ? (
+                        // Demi-screen error placeholder (TODO: remplacer par animation dédiée)
+                        <View
+                            style={{
+                                paddingVertical: 64,
+                                paddingHorizontal: 16,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 14,
+                            }}
+                        >
+                            <Text
+                                preset="heading.section"
+                                weight="bold"
+                                align="center"
+                            >
+                                Impossible de charger tes données
+                            </Text>
+                            <Text
+                                preset="body.md"
+                                align="center"
+                                color={colors.text.secondary}
+                            >
+                                Vérifie ta connexion ou réessaie dans un instant.
+                            </Text>
+                            <TouchableOpacity
+                                onPress={handleRefresh}
+                                style={{
+                                    backgroundColor: colors.brand.primary,
+                                    paddingHorizontal: 20,
+                                    paddingVertical: 10,
+                                    borderRadius: 12,
+                                }}
+                            >
+                                <Text
+                                    preset="control.sm"
+                                    color={colors.text.onBrand}
+                                >
+                                    Réessayer
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    ) : homeStatus === "empty" ? (
+                        // Demi-screen empty placeholder (TODO: remplacer par animation dédiée)
+                        <View
+                            style={{
+                                paddingVertical: 64,
+                                paddingHorizontal: 16,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 10,
+                            }}
+                        >
+                            <Text
+                                preset="heading.section"
+                                weight="bold"
+                                align="center"
+                            >
+                                Rien à afficher pour le moment
+                            </Text>
+                            <Text
+                                preset="body.md"
+                                align="center"
+                                color={colors.text.secondary}
+                            >
+                                Aucun cours, aucune note ni aucun devoir disponible.
+                            </Text>
+                        </View>
+                    ) : (
+                        <View style={{ gap: 26, marginTop: 10 }}>
+                            {timetableState.status === "ready" && (
+                                <ActiveCourseCardView />
+                            )}
+                            {gradesState.status === "ready" && (
+                                <View style={{ gap: 3 }}>
+                                    <GeneralAveragePreviewView
+                                        gradesData={gradesData}
+                                    />
+                                    {(gradesData?.lastGrades?.length ?? 0) >= 1 && (
+                                        <LastGradesView
+                                            lastGradesObject={gradesData?.lastGrades}
+                                        />
+                                    )}
+                                </View>
+                            )}
+                            {homeworksState.status === "ready" && (
+                                <HomeworksPreview
+                                    homeworksDatas={homeworksData}
                                 />
                             )}
                         </View>
-                        <HomeworksPreview homeworksDatas={homeworksData} />
-                    </View>
+                    )}
                     {token === "guest_token" && <GuestTestButtonsView />}
                     <View style={{ height: 25 }} />
                 </ScrollView>

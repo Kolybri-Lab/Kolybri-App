@@ -13,7 +13,7 @@ export default function LastGrades({ lastGradesObject }) {
     const navigation = useNavigation();
     const haptic = useHaptic("light");
 
-    const count = lastGradesObject?.length || 0;
+    const count = Array.isArray(lastGradesObject) ? lastGradesObject.length : 0;
     if (count === 0) {
         return null;
     }

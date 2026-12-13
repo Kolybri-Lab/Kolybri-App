@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+    ActivityIndicator,
     Pressable,
     RefreshControl,
     ScrollView,
@@ -39,12 +40,27 @@ export default function HomeworksContent() {
     const token = useUserStore((state) => state.token);
     const {
         data: homeworksData,
-        isLoading,
+        state: homeworksState,
+        hasCustomHomeworks,
+        customOnlyData,
         isRefetching,
         refetch,
         toggleHomework,
     } = useHomeworks(token);
     const { dispatch } = useHomework();
+
+    const [showCustomOnError, setShowCustomOnError] = useState(false);
+
+    useEffect(() => {
+        if (homeworksState.status !== "error") {
+            setShowCustomOnError(false);
+        }
+    }, [homeworksState.status]);
+
+    const effectiveHomeworksData =
+        homeworksState.status === "error" && showCustomOnError
+            ? customOnlyData
+            : homeworksData;
 
     const [activeDate, setActiveDate] = useState<string>("");
     const [modalOpen, setModalOpen] = useState(false);
@@ -74,7 +90,7 @@ export default function HomeworksContent() {
         setDocumentModal,
     });
 
-    const homeworksDates = homeworksData?.formatedDates;
+    const homeworksDates = effectiveHomeworksData?.formatedDates;
 
     useEffect(() => {
         if (!homeworksDates || Object.keys(homeworksDates).length === 0) return;
@@ -85,17 +101,12 @@ export default function HomeworksContent() {
     }, [homeworksDates, activeDate]);
 
     const displayTasks = useMemo<Homework[]>(() => {
-        if (!activeDate || !homeworksData) return [];
-        const tasks = homeworksData[activeDate];
+        if (!activeDate || !effectiveHomeworksData) return [];
+        const tasks = effectiveHomeworksData[activeDate];
         return Array.isArray(tasks) ? tasks : [];
-    }, [activeDate, homeworksData]);
+    }, [activeDate, effectiveHomeworksData]);
 
-    const hasDates = Boolean(
-        homeworksDates && Object.keys(homeworksDates).length > 0
-    );
-    const isEmpty =
-        !isLoading &&
-        (!hasDates || (Boolean(activeDate) && displayTasks.length === 0));
+    const isEmpty = homeworksState.status === "empty";
 
     useEffect(() => {
         if (isEmpty) {
@@ -144,7 +155,85 @@ export default function HomeworksContent() {
                 documents={documentModal.documents}
             />
             <ScreenStackView>
-                {isEmpty ? (
+                {homeworksState.status === "loading" ? (
+                    // Fullscreen loading placeholder (TODO: remplacer par animation dédiée)
+                    <View
+                        style={{
+                            flex: 1,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 12,
+                        }}
+                    >
+                        <ActivityIndicator
+                            size="large"
+                            color={colors.brand.primary}
+                        />
+                        <Text preset="body.md" color={colors.text.secondary}>
+                            Chargement des devoirs...
+                        </Text>
+                    </View>
+                ) : homeworksState.status === "error" && !showCustomOnError ? (
+                    // Fullscreen error placeholder (TODO: remplacer par animation dédiée)
+                    <View
+                        style={{
+                            flex: 1,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            paddingHorizontal: 24,
+                            gap: 14,
+                        }}
+                    >
+                        <Text
+                            preset="heading.section"
+                            weight="bold"
+                            align="center"
+                        >
+                            Impossible de charger les devoirs
+                        </Text>
+                        <Text
+                            preset="body.md"
+                            align="center"
+                            color={colors.text.secondary}
+                        >
+                            {homeworksState.errorKind === "corrupted"
+                                ? "Les données reçues semblent corrompues."
+                                : homeworksState.error?.message ||
+                                  "Une erreur est survenue lors du chargement des devoirs."}
+                        </Text>
+                        <TouchableOpacity
+                            onPress={() => refetch()}
+                            style={{
+                                backgroundColor: colors.brand.primary,
+                                paddingHorizontal: 20,
+                                paddingVertical: 10,
+                                borderRadius: 12,
+                            }}
+                        >
+                            <Text preset="control.sm" color={colors.text.onBrand}>
+                                Réessayer
+                            </Text>
+                        </TouchableOpacity>
+                        {hasCustomHomeworks && (
+                            <TouchableOpacity
+                                onPress={() => setShowCustomOnError(true)}
+                                style={{
+                                    backgroundColor: colors.surface.default,
+                                    paddingHorizontal: 18,
+                                    paddingVertical: 10,
+                                    borderRadius: 12,
+                                }}
+                            >
+                                <Text
+                                    preset="control.sm"
+                                    color={colors.brand.primary}
+                                >
+                                    Afficher mes devoirs personnalisés
+                                </Text>
+                            </TouchableOpacity>
+                        )}
+                    </View>
+                ) : isEmpty ? (
                     <ScrollView
                         showsVerticalScrollIndicator={false}
                         refreshControl={
@@ -224,6 +313,40 @@ export default function HomeworksContent() {
                             paddingBottom: 40,
                         }}
                     >
+                        {homeworksState.status === "error" && showCustomOnError && (
+                            <View
+                                style={{
+                                    marginHorizontal: 24,
+                                    marginTop: insets.top + 12,
+                                    padding: 12,
+                                    borderRadius: 14,
+                                    backgroundColor: colors.surface.default,
+                                    borderWidth: 1,
+                                    borderColor: colors.state.warning,
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    justifyContent: "space-between",
+                                    gap: 10,
+                                }}
+                            >
+                                <Text
+                                    preset="body.sm"
+                                    color={colors.state.warning}
+                                    style={{ flex: 1 }}
+                                >
+                                    Données École Directe indisponibles. Affichage de
+                                    tes devoirs personnalisés uniquement.
+                                </Text>
+                                <TouchableOpacity onPress={() => refetch()}>
+                                    <Text
+                                        preset="control.sm"
+                                        color={colors.brand.primary}
+                                    >
+                                        Réessayer
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+                        )}
                         <HomeworkProgressView
                             completedCount={completedTasks.length}
                             totalCount={displayTasks.length}
@@ -235,7 +358,7 @@ export default function HomeworksContent() {
                             homeworksDates={homeworksDates}
                             activeDate={activeDate}
                             setActiveDate={setActiveDate}
-                            mergedHomeworks={homeworksData}
+                            mergedHomeworks={effectiveHomeworksData}
                         />
 
                         <View
