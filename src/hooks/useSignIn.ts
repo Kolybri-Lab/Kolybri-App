@@ -75,6 +75,10 @@ export const useSignIn = () => {
                             setError("Aucun compte valide trouvé");
                             break;
                         }
+                        if (accountData.typeCompte !== "E") {
+                            setError("Seuls les comptes élèves sont autorisés");
+                            break;
+                        }
                         if (keepConnected) {
                             await authService.saveCredentials(
                                 token,
