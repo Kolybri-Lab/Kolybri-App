@@ -1,16 +1,15 @@
 // stores/userStore.ts
-import { createMMKV } from "react-native-mmkv";
+import {
+    createMMKVStorage,
+    isPlainObject,
+    type StorageStatus,
+} from "@/utils/mmkvStorage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import type { UserPreferences, UserProfile } from "../types";
 
-const storage = createMMKV({ id: "user-store" });
-
-const mmkvStorage = createJSONStorage(() => ({
-    getItem: (key) => storage.getString(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
-    removeItem: (key) => storage.remove(key),
-}));
+const { storage: mmkvStorage, consumeCorruptedFlag } =
+    createMMKVStorage("user-store");
 
 type DataPreferenceKey = keyof UserPreferences["dataPreferences"];
 
@@ -27,6 +26,7 @@ interface UserStoreState {
     preferences: UserPreferences;
     token: string | null;
     hasHydrated: boolean;
+    storageStatus: StorageStatus;
     sharePrompt: SharePromptState;
 
     setProfile: (profile: UserProfile | null) => void;
@@ -69,6 +69,7 @@ export const useUserStore = create<UserStoreState>()(
             preferences: DEFAULT_PREFERENCES,
             token: null,
             hasHydrated: false,
+            storageStatus: "ok",
             sharePrompt: DEFAULT_SHARE_PROMPT,
 
             setProfile: (profile) => set({ profile }),
@@ -124,12 +125,72 @@ export const useUserStore = create<UserStoreState>()(
         }),
         {
             name: "user-store",
+            version: 1,
             storage: mmkvStorage,
+            migrate: (persistedState) => persistedState as UserStoreState,
             partialize: (state) => ({
                 profile: state.profile,
                 preferences: state.preferences,
                 sharePrompt: state.sharePrompt,
             }),
+            merge: (persistedState: unknown, currentState) => {
+                const rawJsonCorrupted = consumeCorruptedFlag();
+                if (!isPlainObject(persistedState)) {
+                    return {
+                        ...currentState,
+                        storageStatus:
+                            rawJsonCorrupted || persistedState != null
+                                ? "corrupted"
+                                : "ok",
+                    };
+                }
+
+                let status: StorageStatus = "ok";
+
+                const rawProfile = persistedState.profile;
+                let profile: UserProfile | null = null;
+                if (rawProfile === null || rawProfile === undefined) {
+                    profile = null;
+                } else if (
+                    isPlainObject(rawProfile) &&
+                    (typeof rawProfile.id === "number" ||
+                        typeof rawProfile.id === "string")
+                ) {
+                    profile = rawProfile as unknown as UserProfile;
+                } else {
+                    status = "recovered";
+                }
+
+                const rawPrefs = isPlainObject(persistedState.preferences)
+                    ? persistedState.preferences
+                    : null;
+                const rawDataPrefs =
+                    rawPrefs && isPlainObject(rawPrefs.dataPreferences)
+                        ? rawPrefs.dataPreferences
+                        : {};
+                const preferences: UserPreferences = {
+                    dataPreferences: {
+                        ...DEFAULT_PREFERENCES.dataPreferences,
+                        ...rawDataPrefs,
+                    },
+                };
+
+                const rawShare = isPlainObject(persistedState.sharePrompt)
+                    ? persistedState.sharePrompt
+                    : {};
+                const sharePrompt: SharePromptState = {
+                    ...DEFAULT_SHARE_PROMPT,
+                    ...rawShare,
+                };
+
+                return {
+                    ...currentState,
+                    profile,
+                    preferences,
+                    sharePrompt,
+                    storageStatus: status,
+                };
+            },
             onRehydrateStorage: () => (state) => {
                 state?.setHasHydrated(true);
             },

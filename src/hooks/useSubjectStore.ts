@@ -1,17 +1,28 @@
 import { generateSubjectColor } from "@/themes/color";
-import { createMMKV } from "react-native-mmkv";
+import {
+    createMMKVStorage,
+    isPlainObject,
+    type StorageStatus,
+} from "@/utils/mmkvStorage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import type { OfficialSubject, SubjectColor } from "../types";
 import { useThemeStore } from "./useThemeStore";
 
-const storage = createMMKV({ id: "subject-store" });
+const { storage: mmkvStorage, consumeCorruptedFlag } =
+    createMMKVStorage("subject-store");
 
-const mmkvStorage = createJSONStorage(() => ({
-    getItem: (key) => storage.getString(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
-    removeItem: (key) => storage.remove(key),
-}));
+function isValidOfficialSubject(value: unknown): value is OfficialSubject {
+    if (!isPlainObject(value)) return false;
+    return (
+        typeof value.code === "string" &&
+        typeof value.name === "string" &&
+        typeof value.index === "number" &&
+        isPlainObject(value.color) &&
+        typeof value.color.light === "string" &&
+        typeof value.color.dark === "string"
+    );
+}
 
 const GOLDEN = 137.508;
 
@@ -28,6 +39,7 @@ interface SubjectStoreState {
     subjects: Record<string, OfficialSubject>;
     nextIndex: number;
     officialVersion: number;
+    storageStatus: StorageStatus;
     // Warning: Updates store state, do not call inside render methods!
     registerSubject: (input: RegisterSubjectInput) => string;
     getSubject: (code?: string) => OfficialSubject | undefined;
@@ -44,6 +56,7 @@ export const useSubjectStore = create<SubjectStoreState>()(
             subjects: {},
             nextIndex: 0,
             officialVersion: 0,
+            storageStatus: "ok",
 
             registerSubject: ({ code, name, teachers }): string => {
                 const key = code?.trim();
@@ -155,10 +168,53 @@ export const useSubjectStore = create<SubjectStoreState>()(
             name: "subject-store",
             version: 1,
             storage: mmkvStorage,
+            migrate: (persistedState) => persistedState as SubjectStoreState,
             partialize: (state) => ({
                 subjects: state.subjects,
                 nextIndex: state.nextIndex,
             }),
+            merge: (persistedState: unknown, currentState) => {
+                const rawJsonCorrupted = consumeCorruptedFlag();
+                if (!isPlainObject(persistedState)) {
+                    return {
+                        ...currentState,
+                        storageStatus:
+                            rawJsonCorrupted || persistedState != null
+                                ? "corrupted"
+                                : "ok",
+                    };
+                }
+
+                let status: StorageStatus = "ok";
+                const subjects: Record<string, OfficialSubject> = {};
+
+                if (isPlainObject(persistedState.subjects)) {
+                    for (const [key, value] of Object.entries(
+                        persistedState.subjects
+                    )) {
+                        if (isValidOfficialSubject(value)) {
+                            subjects[key] = value;
+                        } else {
+                            status = "recovered";
+                        }
+                    }
+                } else if (persistedState.subjects !== undefined) {
+                    status = "recovered";
+                }
+
+                const nextIndex =
+                    typeof persistedState.nextIndex === "number" &&
+                    persistedState.nextIndex >= 0
+                        ? persistedState.nextIndex
+                        : Object.keys(subjects).length;
+
+                return {
+                    ...currentState,
+                    subjects,
+                    nextIndex,
+                    storageStatus: status,
+                };
+            },
         }
     )
 );
