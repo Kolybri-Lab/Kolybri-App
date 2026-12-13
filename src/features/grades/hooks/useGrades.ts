@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import gradesResolver from "@/features/grades/resolver/grades";
 import {
     resolveStoreColorForTheme,
@@ -8,11 +8,16 @@ import {
 import { useAccountQueryContext } from "@/services/query/useAccountQuery";
 import { queryKeys } from "@/services/query/queryKeys";
 import {
+    type FeatureState,
+    resolveFeatureState,
+} from "@/services/query/featureState";
+import {
     FormattedDiscipline,
     FormattedDisciplineGroup,
     FormattedPeriod,
     ResolvedGrades,
 } from "../types";
+import { isGradesEmpty, isValidResolvedGrades } from "../validators";
 
 const remapGroup = (
     group: FormattedDiscipline | FormattedDisciplineGroup,
@@ -33,7 +38,8 @@ const remapGroup = (
 };
 
 export function useGrades(token?: string | null) {
-    const { userId, token: activeToken, isEnabled, isRestoring } =
+    const queryClient = useQueryClient();
+    const { userId, token: activeToken, isEnabled, isRestoring, isBooting } =
         useAccountQueryContext(token);
     const { isDark, officialVersion } = useSubjectColorDependencies();
 
@@ -43,8 +49,10 @@ export function useGrades(token?: string | null) {
         enabled: isEnabled,
     });
 
-    const data = useMemo(() => {
-        if (!query.data) return {} as ResolvedGrades;
+    const remappedData = useMemo<ResolvedGrades | undefined>(() => {
+        if (!query.data || !isValidResolvedGrades(query.data)) {
+            return query.data;
+        }
         const next: Record<string, unknown> = {};
 
         for (const [key, value] of Object.entries(query.data)) {
@@ -70,9 +78,47 @@ export function useGrades(token?: string | null) {
         return next as ResolvedGrades;
     }, [query.data, isDark, officialVersion]);
 
+    const state = useMemo<FeatureState<ResolvedGrades>>(
+        () =>
+            resolveFeatureState<ResolvedGrades>({
+                feature: "grades",
+                data: remappedData,
+                isLoading: query.isLoading,
+                isPending: query.isPending,
+                isFetching: query.isFetching,
+                isRefetching: query.isRefetching,
+                isPaused: query.fetchStatus === "paused",
+                isError: query.isError,
+                error: query.error,
+                isRestoring,
+                isBooting,
+                validate: isValidResolvedGrades,
+                isEmpty: isGradesEmpty,
+            }),
+        [
+            remappedData,
+            query.isLoading,
+            query.isPending,
+            query.isFetching,
+            query.isRefetching,
+            query.fetchStatus,
+            query.isError,
+            query.error,
+            isRestoring,
+            isBooting,
+        ]
+    );
+
+    useEffect(() => {
+        if (state.errorKind === "corrupted" && query.data !== undefined) {
+            queryClient.removeQueries({ queryKey: queryKeys.grades(userId) });
+        }
+    }, [state.errorKind, query.data, queryClient, userId]);
+
     return {
         ...query,
-        isLoading: query.isLoading || (isRestoring && query.data === undefined),
-        data,
+        isLoading: state.status === "loading",
+        data: state.data ?? ({} as ResolvedGrades),
+        state,
     };
 }

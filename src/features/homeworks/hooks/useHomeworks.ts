@@ -18,7 +18,15 @@ import {
 } from "@/services/query/subjectColors";
 import { useAccountQueryContext } from "@/services/query/useAccountQuery";
 import { queryKeys } from "@/services/query/queryKeys";
+import {
+    type FeatureState,
+    resolveFeatureState,
+} from "@/services/query/featureState";
 import { Homework, ResolvedHomeworks } from "../types";
+import {
+    isHomeworksEmpty,
+    isValidResolvedHomeworks,
+} from "../validators";
 
 const updateHomeworkInCache = (
     queryClient: ReturnType<typeof useQueryClient>,
@@ -46,7 +54,7 @@ const updateHomeworkInCache = (
 
 export function useHomeworks(token?: string | null) {
     const queryClient = useQueryClient();
-    const { userId, token: activeToken, isEnabled, isRestoring } =
+    const { userId, token: activeToken, isEnabled, isRestoring, isBooting } =
         useAccountQueryContext(token);
     const { isDark, officialVersion } = useSubjectColorDependencies();
     const customHomeworks = useCustomDataStore((state) => state.customHomeworks);
@@ -108,12 +116,9 @@ export function useHomeworks(token?: string | null) {
         },
     });
 
-    const data = useMemo(() => {
-        const base = query.data ?? ({} as ResolvedHomeworks);
-        const merged = injectHomeworksIntoModel(base, customHomeworks, today);
-
+    const colorizeHomeworks = (source: ResolvedHomeworks): ResolvedHomeworks => {
         const next: Record<string, unknown> = {};
-        for (const [key, value] of Object.entries(merged)) {
+        for (const [key, value] of Object.entries(source)) {
             if (key !== "formatedDates" && Array.isArray(value)) {
                 next[key] = value.map((hw) =>
                     hw.discipline
@@ -130,14 +135,90 @@ export function useHomeworks(token?: string | null) {
                 next[key] = value;
             }
         }
-
         return next as ResolvedHomeworks;
-    }, [query.data, customHomeworks, today, isDark, officialVersion]);
+    };
+
+    const serverState = useMemo<FeatureState<ResolvedHomeworks>>(
+        () =>
+            resolveFeatureState<ResolvedHomeworks>({
+                feature: "homeworks",
+                data: query.data,
+                isLoading: query.isLoading,
+                isPending: query.isPending,
+                isFetching: query.isFetching,
+                isRefetching: query.isRefetching,
+                isPaused: query.fetchStatus === "paused",
+                isError: query.isError,
+                error: query.error,
+                isRestoring,
+                isBooting,
+                validate: isValidResolvedHomeworks,
+                isEmpty: isHomeworksEmpty,
+            }),
+        [
+            query.data,
+            query.isLoading,
+            query.isPending,
+            query.isFetching,
+            query.isRefetching,
+            query.fetchStatus,
+            query.isError,
+            query.error,
+            isRestoring,
+            isBooting,
+        ]
+    );
+
+    useEffect(() => {
+        if (serverState.errorKind === "corrupted" && query.data !== undefined) {
+            queryClient.removeQueries({ queryKey: queryKeys.homeworks(userId) });
+        }
+    }, [serverState.errorKind, query.data, queryClient, userId]);
+
+    const customOnlyData = useMemo(() => {
+        const merged = injectHomeworksIntoModel(
+            {} as ResolvedHomeworks,
+            customHomeworks,
+            today
+        );
+        return colorizeHomeworks(merged);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [customHomeworks, today, isDark, officialVersion]);
+
+    const hasCustomHomeworks = customHomeworks.length > 0;
+
+    const mergedData = useMemo(() => {
+        if (!serverState.data) {
+            return {} as ResolvedHomeworks;
+        }
+        const merged = injectHomeworksIntoModel(
+            serverState.data,
+            customHomeworks,
+            today
+        );
+        return colorizeHomeworks(merged);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [serverState.data, customHomeworks, today, isDark, officialVersion]);
+
+    const state = useMemo<FeatureState<ResolvedHomeworks>>(() => {
+        if (serverState.status === "loading" || serverState.status === "error") {
+            return serverState;
+        }
+        const isEmpty = isHomeworksEmpty(mergedData);
+        return {
+            ...serverState,
+            status: isEmpty ? "empty" : "ready",
+            data: mergedData,
+        };
+    }, [serverState, mergedData]);
 
     return {
         ...query,
-        isLoading: query.isLoading || (isRestoring && query.data === undefined),
-        data,
+        isLoading: state.status === "loading",
+        data: state.data ?? ({} as ResolvedHomeworks),
+        state,
+        hasCustomHomeworks,
+        customOnlyData,
         toggleHomework: mutation.mutate,
     };
 }

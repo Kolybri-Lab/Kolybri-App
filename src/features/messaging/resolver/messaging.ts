@@ -1,7 +1,9 @@
+import { CorruptedDataError } from "@/services/errorNormalizer";
 import fetchApi from "@/services/fetchApi";
 import { syncMessagesBaselineFromForeground } from "@/services/notifications/queryNotificationBridge";
 import { FetchApiResponse } from "@/types";
 import base64Handler from "@/utils/handleBase64";
+import { validateApiMessaging } from "../validators";
 import {
     ApiMessage,
     ApiMessageSender,
@@ -69,9 +71,12 @@ export async function fetchMessagesRaw({
             silent,
         }
     );
-    if (!messagingResponse || messagingResponse.isDataEmpty || !messagingResponse.data) {
-        return null;
+    if (!messagingResponse || messagingResponse.data === undefined) {
+        throw new CorruptedDataError("messaging_missing_data", {
+            feature: "messaging",
+        });
     }
+    validateApiMessaging(messagingResponse.data);
     return messagingResponse.data;
 }
 
@@ -246,7 +251,16 @@ export async function messageContentResolver({
                 },
             }
         );
-        if (!response || !response.data || response.isDataEmpty) return null;
+        if (
+            !response ||
+            !response.data ||
+            typeof response.data !== "object" ||
+            response.data.id === undefined
+        ) {
+            throw new CorruptedDataError("message_content_missing_or_invalid", {
+                feature: "messageContent",
+            });
+        }
 
         const msg = response.data;
         return {

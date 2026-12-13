@@ -1,10 +1,12 @@
 import { useSubjectStore } from "@/hooks/useSubjectStore";
+import { CorruptedDataError } from "@/services/errorNormalizer";
 import fetchApi from "@/services/fetchApi";
 import { syncGradesBaselineFromForeground } from "@/services/notifications/queryNotificationBridge";
 import { FetchApiResponse } from "@/types";
 import { isInDateInterval } from "@/utils/date";
 import base64Handler from "@/utils/handleBase64";
 import Discipline from "../models/Discipline";
+import { validateApiGrades } from "../validators";
 import {
     ApiDiscipline,
     ApiGrade,
@@ -56,9 +58,12 @@ export async function fetchGradesRaw({
             silent,
         }
     );
-    if (!gradesResponse || gradesResponse.isDataEmpty || !gradesResponse.data) {
-        return null;
+    if (!gradesResponse || gradesResponse.data === undefined) {
+        throw new CorruptedDataError("grades_missing_data", {
+            feature: "grades",
+        });
     }
+    validateApiGrades(gradesResponse.data);
     return gradesResponse.data;
 }
 

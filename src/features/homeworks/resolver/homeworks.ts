@@ -1,9 +1,14 @@
 import { useSubjectStore } from "@/hooks/useSubjectStore";
 import { createHomework } from "../utils/homeworks";
 import { extractDates } from "../utils/dates";
+import { CorruptedDataError } from "@/services/errorNormalizer";
 import fetchApi from "@/services/fetchApi";
 import { syncHomeworksBaselineFromForeground } from "@/services/notifications/queryNotificationBridge";
 import { FetchApiResponse } from "@/types";
+import {
+    validateApiHomeworksDetails,
+    validateApiHomeworksOverview,
+} from "../validators";
 import {
     ResolvedHomeworks,
     ApiHomework,
@@ -39,9 +44,16 @@ export async function fetchHomeworksRaw({
             silent,
         }
     );
-    if (!homeworksResponse || homeworksResponse.isDataEmpty || !homeworksResponse.data) {
-        return null;
+    if (!homeworksResponse || homeworksResponse.data === undefined) {
+        throw new CorruptedDataError("homeworks_missing_data", {
+            feature: "homeworks",
+        });
     }
+    // École Directe renvoie parfois [] quand il n'y a aucun devoir
+    if (Array.isArray(homeworksResponse.data) && homeworksResponse.data.length === 0) {
+        return {};
+    }
+    validateApiHomeworksOverview(homeworksResponse.data);
     return homeworksResponse.data;
 }
 
@@ -85,11 +97,14 @@ export async function homeworksDetails({
         { headers: { "X-Token": token }, method: "POST" }
     );
 
-    if (!homeworksDetailsResponse || homeworksDetailsResponse.isDataEmpty) {
-        return { date, disciplines: [] };
+    if (!homeworksDetailsResponse || homeworksDetailsResponse.data === undefined) {
+        throw new CorruptedDataError("homeworks_details_missing_data", {
+            feature: "homeworks",
+        });
     }
 
     const homeworks = homeworksDetailsResponse.data;
+    validateApiHomeworksDetails(homeworks);
 
     return {
         date: homeworks.date,

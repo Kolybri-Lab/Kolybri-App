@@ -1,4 +1,5 @@
 import { sortTimetable } from "@/features/timetable/utils/sort";
+import { CorruptedDataError } from "@/services/errorNormalizer";
 import fetchApi from "@/services/fetchApi";
 import { syncTimetableBaselineFromForeground } from "@/services/notifications/queryNotificationBridge";
 import { FetchApiResponse } from "@/types";
@@ -6,6 +7,7 @@ import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 import { ApiTimetableEntry, TimetableResolverParams, Week } from "../types";
 import { fillHolidays } from "../utils/holidays";
+import { validateApiTimetable } from "../validators";
 
 dayjs.extend(isoWeek);
 
@@ -47,7 +49,13 @@ export async function fetchTimetableRaw({
         }
     );
 
-    if (timetableResponse?.isDataEmpty || !timetableResponse?.data) {
+    if (!timetableResponse || timetableResponse.data === undefined) {
+        throw new CorruptedDataError("timetable_missing_data", {
+            feature: "timetable",
+        });
+    }
+    validateApiTimetable(timetableResponse.data);
+    if (timetableResponse.data.length === 0) {
         return null;
     }
     return timetableResponse.data;
