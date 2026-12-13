@@ -20,6 +20,14 @@ export interface AuthAppError {
     message: string;
 }
 
+export interface CorruptedDataAppError {
+    type: "corrupted";
+    feature?: string;
+    reason: string;
+    message: string;
+    originalError?: unknown;
+}
+
 export interface UnknownAppError {
     type: "unknown";
     message: string;
@@ -28,7 +36,11 @@ export interface UnknownAppError {
 }
 
 export type AppError =
-    NetworkAppError | ApiBusinessAppError | AuthAppError | UnknownAppError;
+    | NetworkAppError
+    | ApiBusinessAppError
+    | AuthAppError
+    | CorruptedDataAppError
+    | UnknownAppError;
 
 export interface EnrichedAppError {
     id: string;

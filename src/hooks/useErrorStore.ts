@@ -3,15 +3,13 @@ import { AppError, EnrichedAppError } from "@/types/errors";
 
 interface ErrorStoreState {
     errors: EnrichedAppError[];
-    hasStaleData: boolean;
     pushError: (
         error: AppError,
-        options?: { durationMs?: number | null; hasStaleData?: boolean }
+        options?: { durationMs?: number | null }
     ) => string | null;
     dismissError: (id: string) => void;
     clearAuthErrors: () => void;
     clearNetworkErrors: () => void;
-    setHasStaleData: (hasStaleData: boolean) => void;
     clearAll: () => void;
 }
 
@@ -19,7 +17,6 @@ const DEDUPLICATION_WINDOW_MS = 10000;
 
 export const useErrorStore = create<ErrorStoreState>((set, get) => ({
     errors: [],
-    hasStaleData: false,
 
     pushError: (error, options) => {
         const now = Date.now();
@@ -38,7 +35,6 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
                 errors: state.errors.map((e) =>
                     e.id === existingDuplicate.id ? { ...e, timestamp: now } : e
                 ),
-                hasStaleData: options?.hasStaleData ?? true,
             }));
             return existingDuplicate.id;
         }
@@ -62,7 +58,6 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
 
         set((state) => ({
             errors: [...state.errors, enrichedError],
-            hasStaleData: options?.hasStaleData ?? true,
         }));
 
         return id;
@@ -83,22 +78,17 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
     clearNetworkErrors: () => {
         set((state) => {
             const hasNetworkErrors = state.errors.some((e) => e.error.type === "network");
-            if (!hasNetworkErrors && !state.hasStaleData) {
+            if (!hasNetworkErrors) {
                 return state;
             }
             return {
                 errors: state.errors.filter((e) => e.error.type !== "network"),
-                hasStaleData: false,
             };
         });
     },
 
-    setHasStaleData: (hasStaleData) => {
-        set({ hasStaleData });
-    },
-
     clearAll: () => {
-        set({ errors: [], hasStaleData: false });
+        set({ errors: [] });
     },
 }));
 

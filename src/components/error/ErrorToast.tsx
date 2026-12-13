@@ -43,7 +43,10 @@ export function ErrorToast({ onPressDismiss }: ErrorToastProps) {
 
     const toastErrors = useMemo(() => {
         return errors.filter(
-            (e) => e.error.type === "api-business" || e.error.type === "unknown"
+            (e) =>
+                e.error.type === "api-business" ||
+                e.error.type === "corrupted" ||
+                e.error.type === "unknown"
         );
     }, [errors]);
 
@@ -171,9 +174,11 @@ export const ToastItem = React.memo(function ToastItem({
     const title =
         error.type === "api-business"
             ? "Erreur API Ecole Directe"
-            : "Erreur dans l'application";
+            : error.type === "corrupted"
+              ? "Données reçues invalides"
+              : "Erreur dans l'application";
     const indication =
-        error.type === "api-business"
+        error.type === "api-business" || error.type === "corrupted"
             ? "Toucher pour en savoir plus"
             : "Un dysfonctionnement pourrait survenir";
 
@@ -430,7 +435,7 @@ export function ActionButton({
     };
 
     const handleRetry = () => {
-        if (type === "api-business") {
+        if (type === "api-business" || type === "corrupted") {
             handleUniversalRefresh();
         } else if (type === "unknown") {
             handleLightweightRefresh();
@@ -501,7 +506,9 @@ export function ErrorDescription({ type }: { type: string }) {
     let description =
         type === "api-business"
             ? "Le serveur d’école directe n’a pas répondu correctement. Les données affichées sont donc les anciennes et pourraient être légèrement obsolètes."
-            : "Il est conseillé de juste redémarrer l'application en cas d'anomalie.";
+            : type === "corrupted"
+              ? "Les données reçues ou en cache sont dans un format inattendu. Tu peux actualiser pour relancer une récupération propre."
+              : "Il est conseillé de juste redémarrer l'application en cas d'anomalie.";
 
     return (
         <>
