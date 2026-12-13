@@ -24,7 +24,7 @@ export default function PlusScreen({ route }) {
     const infos = {
         "Nom de l'application": Application.applicationName,
         Version: Application.nativeApplicationVersion,
-        "Commit du build": commitHash,
+        "Commit": commitHash,
         "Numéro de build": Application.nativeBuildVersion,
     };
 
