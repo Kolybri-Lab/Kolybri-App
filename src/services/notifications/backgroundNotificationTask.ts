@@ -6,6 +6,10 @@ import * as BackgroundTask from "expo-background-task";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
 import { getNotificationPermissionStatus } from "./notificationService";
+import {
+    getRegisteredInterval,
+    setRegisteredInterval,
+} from "./notificationSnapshotStorage";
 import { runNotificationSync } from "./notificationSyncManager";
 
 export const BACKGROUND_NOTIFICATION_TASK =
@@ -81,11 +85,21 @@ export function registerBackgroundNotificationTask(): Promise<boolean> {
             }
 
             const minimumInterval = Math.max(MIN_INTERVAL_MINUTES, intervalMinutes);
+            const isRegistered = await TaskManager.isTaskRegisteredAsync(
+                BACKGROUND_NOTIFICATION_TASK
+            );
+            const previousInterval = getRegisteredInterval();
+
+            // Avoid cancelling and resetting the WorkManager countdown when nothing changed
+            if (isRegistered && previousInterval === minimumInterval) {
+                return true;
+            }
 
             await safeUnregisterTask();
             await BackgroundTask.registerTaskAsync(BACKGROUND_NOTIFICATION_TASK, {
                 minimumInterval,
             });
+            setRegisteredInterval(minimumInterval);
             return true;
         } catch (error) {
             console.warn("Failed to register background notification task:", error);
@@ -101,6 +115,7 @@ export function unregisterBackgroundNotificationTask(): Promise<void> {
     return enqueueTaskOp(async () => {
         try {
             await safeUnregisterTask();
+            setRegisteredInterval(null);
         } catch (error) {
             console.warn(
                 "Failed to unregister background notification task:",

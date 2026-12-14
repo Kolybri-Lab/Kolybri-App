@@ -18,6 +18,7 @@ import {
     getNotificationPermissionStatus,
     requestNotificationPermissions,
 } from "@/services/notifications/notificationService";
+import { getLastSyncDebugInfo } from "@/services/notifications/notificationSnapshotStorage";
 import { runNotificationSync } from "@/services/notifications/notificationSyncManager";
 import { withAlpha } from "@/themes/color";
 import dayjs from "dayjs";
@@ -52,6 +53,9 @@ export default function NotificationsScreen({ route }) {
 
     const [permissionGranted, setPermissionGranted] = useState(null);
     const [taskRegistered, setTaskRegistered] = useState(null);
+    const [lastDebugInfo, setLastDebugInfo] = useState(() =>
+        getLastSyncDebugInfo()
+    );
     const [isSyncing, setIsSyncing] = useState(false);
 
     const refreshDiagnostics = useCallback(async () => {
@@ -65,6 +69,7 @@ export default function NotificationsScreen({ route }) {
                 permStatus === Notifications.PermissionStatus.GRANTED
             );
             setTaskRegistered(registered);
+            setLastDebugInfo(getLastSyncDebugInfo());
         } catch {
             // Keep previous diagnostic values on error
         }
@@ -131,6 +136,16 @@ export default function NotificationsScreen({ route }) {
                     "Reconnexion requise",
                     "Votre session a expiré. Reconnectez-vous pour synchroniser vos notifications."
                 );
+            } else if (res.status === "network_error") {
+                Alert.alert(
+                    "Erreur réseau",
+                    "Impossible de joindre ÉcoleDirecte pour le moment."
+                );
+            } else if (Object.keys(res.errors || {}).length > 0) {
+                const details = Object.entries(res.errors)
+                    .map(([d, e]) => `${d}: ${e?.message || String(e)}`)
+                    .join("\n");
+                Alert.alert("Erreur partielle de synchronisation", details);
             }
         } finally {
             setIsSyncing(false);
@@ -319,6 +334,22 @@ export default function NotificationsScreen({ route }) {
                     >
                         Dernière vérification : {formattedLastSync}
                     </Text>
+                    {lastDebugInfo && (
+                        <Text
+                            preset="caption"
+                            color={withAlpha(colors.text.primary, 0.5)}
+                        >
+                            Dernier cycle ({lastDebugInfo.source}) :{" "}
+                            {lastDebugInfo.status}
+                            {Object.keys(lastDebugInfo.errors || {}).length > 0
+                                ? ` • Erreurs: ${Object.entries(
+                                      lastDebugInfo.errors
+                                  )
+                                      .map(([k, v]) => `${k}: ${v}`)
+                                      .join(", ")}`
+                                : ""}
+                        </Text>
+                    )}
 
                     <Pressable
                         disabled={isSyncing}

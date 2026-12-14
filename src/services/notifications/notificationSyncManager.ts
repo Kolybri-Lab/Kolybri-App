@@ -34,6 +34,7 @@ import {
     isSessionExpiredNotified,
     markDomainDirty,
     setDomainSnapshot,
+    setLastSyncDebugInfo,
     setSessionExpiredNotified,
     type NotificationSnapshotMap,
 } from "./notificationSnapshotStorage";
@@ -365,9 +366,26 @@ export function runNotificationSync(
     if (inFlightSync) {
         return inFlightSync;
     }
-    inFlightSync = executeNotificationSync(options).finally(() => {
-        inFlightSync = null;
-    });
+    inFlightSync = executeNotificationSync(options)
+        .then((res) => {
+            const formattedErrors: Record<string, string> = {};
+            for (const [k, v] of Object.entries(res.errors)) {
+                formattedErrors[k] =
+                    (v as any)?.message ||
+                    (typeof v === "object" ? JSON.stringify(v) : String(v));
+            }
+            setLastSyncDebugInfo({
+                at: new Date().toISOString(),
+                source: options.source ?? "manual",
+                status: res.status,
+                notifiedDomains: res.notifiedDomains,
+                errors: formattedErrors,
+            });
+            return res;
+        })
+        .finally(() => {
+            inFlightSync = null;
+        });
     return inFlightSync;
 }
 
