@@ -2,6 +2,7 @@ import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useWhatsNewStore } from "@/hooks/useWhatsNew";
 import { requestNotificationPermissions } from "@/services/notifications/notificationService";
+import { registerBackgroundNotificationTask } from "@/services/notifications/backgroundNotificationTask";
 import { runNotificationSync } from "@/services/notifications/notificationSyncManager";
 import Constants from "expo-constants";
 import { useState, type ReactNode } from "react";
@@ -252,6 +253,7 @@ export function NotificationPromptPopup({ dismiss }: { dismiss: () => void }) {
             useWhatsNewStore.getState().setTestItem(null);
 
             if (granted) {
+                registerBackgroundNotificationTask().catch(() => undefined);
                 runNotificationSync({
                     source: "baseline",
                     baselineOnly: true,
