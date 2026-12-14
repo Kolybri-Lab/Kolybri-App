@@ -31,6 +31,7 @@ import {
 } from "./notificationSnapshots";
 import {
     getDomainSnapshot,
+    isDebugNotifyEverySyncEnabled,
     isSessionExpiredNotified,
     markDomainDirty,
     setDomainSnapshot,
@@ -367,7 +368,7 @@ export function runNotificationSync(
         return inFlightSync;
     }
     inFlightSync = executeNotificationSync(options)
-        .then((res) => {
+        .then(async (res) => {
             const formattedErrors: Record<string, string> = {};
             for (const [k, v] of Object.entries(res.errors)) {
                 formattedErrors[k] =
@@ -381,6 +382,23 @@ export function runNotificationSync(
                 notifiedDomains: res.notifiedDomains,
                 errors: formattedErrors,
             });
+            if (isDebugNotifyEverySyncEnabled() && !options.baselineOnly) {
+                const errKeys = Object.keys(formattedErrors);
+                const summaryParts = [
+                    `Statut: ${res.status}`,
+                    `Notifs: ${res.notifiedDomains.join(", ") || "aucune"}`,
+                    ...(errKeys.length > 0
+                        ? [
+                              `Erreurs: ${errKeys.map((k) => `${k}=${formattedErrors[k]}`).join("; ")}`,
+                          ]
+                        : []),
+                ];
+                await sendLocalNotification({
+                    title: `Debug Sync (${options.source ?? "manual"})`,
+                    body: summaryParts.join(" • "),
+                    data: { domain: "auth" },
+                }).catch(() => undefined);
+            }
             return res;
         })
         .finally(() => {

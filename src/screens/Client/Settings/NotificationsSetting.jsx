@@ -18,7 +18,11 @@ import {
     getNotificationPermissionStatus,
     requestNotificationPermissions,
 } from "@/services/notifications/notificationService";
-import { getLastSyncDebugInfo } from "@/services/notifications/notificationSnapshotStorage";
+import {
+    getLastSyncDebugInfo,
+    isDebugNotifyEverySyncEnabled,
+    setDebugNotifyEverySyncEnabled,
+} from "@/services/notifications/notificationSnapshotStorage";
 import { runNotificationSync } from "@/services/notifications/notificationSyncManager";
 import { withAlpha } from "@/themes/color";
 import dayjs from "dayjs";
@@ -55,6 +59,9 @@ export default function NotificationsScreen({ route }) {
     const [taskRegistered, setTaskRegistered] = useState(null);
     const [lastDebugInfo, setLastDebugInfo] = useState(() =>
         getLastSyncDebugInfo()
+    );
+    const [debugNotifyEverySync, setDebugNotifyEverySync] = useState(() =>
+        isDebugNotifyEverySyncEnabled()
     );
     const [isSyncing, setIsSyncing] = useState(false);
 
@@ -350,6 +357,29 @@ export default function NotificationsScreen({ route }) {
                                 : ""}
                         </Text>
                     )}
+
+                    <View
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            marginTop: 4,
+                        }}
+                    >
+                        <Text
+                            preset="caption"
+                            color={withAlpha(colors.text.primary, 0.7)}
+                        >
+                            Notifier à chaque cycle (debug)
+                        </Text>
+                        <Switch
+                            value={debugNotifyEverySync}
+                            onValueChange={(val) => {
+                                setDebugNotifyEverySync(val);
+                                setDebugNotifyEverySyncEnabled(val);
+                            }}
+                        />
+                    </View>
 
                     <Pressable
                         disabled={isSyncing}

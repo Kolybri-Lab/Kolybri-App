@@ -23,6 +23,7 @@ const SESSION_EXPIRED_NOTIFIED_KEY = "meta:sessionExpiredNotified";
 const DIRTY_DOMAINS_KEY = "meta:dirtyDomains";
 const REGISTERED_INTERVAL_KEY = "meta:registeredIntervalMinutes";
 const LAST_SYNC_DEBUG_KEY = "meta:lastSyncDebug";
+const DEBUG_NOTIFY_EVERY_SYNC_KEY = "meta:debugNotifyEverySync";
 
 export interface LastSyncDebugInfo {
     at: string;
@@ -123,6 +124,14 @@ export function setLastSyncDebugInfo(info: LastSyncDebugInfo): void {
     }
 }
 
+export function isDebugNotifyEverySyncEnabled(): boolean {
+    return snapshotStorage.getBoolean(DEBUG_NOTIFY_EVERY_SYNC_KEY) ?? false;
+}
+
+export function setDebugNotifyEverySyncEnabled(enabled: boolean): void {
+    snapshotStorage.set(DEBUG_NOTIFY_EVERY_SYNC_KEY, enabled);
+}
+
 export function clearAllSnapshots(): void {
     (Object.keys(SNAPSHOT_KEYS) as NotificationDomain[]).forEach((domain) => {
         snapshotStorage.remove(SNAPSHOT_KEYS[domain]);
@@ -131,4 +140,5 @@ export function clearAllSnapshots(): void {
     snapshotStorage.remove(DIRTY_DOMAINS_KEY);
     snapshotStorage.remove(REGISTERED_INTERVAL_KEY);
     snapshotStorage.remove(LAST_SYNC_DEBUG_KEY);
+    snapshotStorage.remove(DEBUG_NOTIFY_EVERY_SYNC_KEY);
 }
