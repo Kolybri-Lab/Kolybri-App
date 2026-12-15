@@ -134,7 +134,9 @@ export default function HomeworkCard({
                         )}
                     </View>
                     <Text preset="meta.sm">
-                        {homework.discipline.teacher}
+                        {homework.isCustom
+                            ? "Ajouté par vous"
+                            : homework.discipline.teacher}
                     </Text>
                 </View>
 
