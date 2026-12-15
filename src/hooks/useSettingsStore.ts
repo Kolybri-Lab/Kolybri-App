@@ -51,6 +51,7 @@ export interface NotificationDomainsConfig {
 export interface NotificationSettings {
     enabled: boolean;
     hasPromptedNotifications: boolean;
+    hasPromptedBatteryOptimization: boolean;
     intervalMinutes: NotificationIntervalMinutes;
     domains: NotificationDomainsConfig;
     lastSyncAt: string | null;
@@ -95,6 +96,7 @@ type SettingsStore = SettingsStoreState & SettingsStoreActions & HydrationState;
 const DEFAULT_NOTIFICATIONS: NotificationSettings = {
     enabled: true,
     hasPromptedNotifications: false,
+    hasPromptedBatteryOptimization: false,
     intervalMinutes: DEFAULT_INTERVAL_MINUTES,
     domains: {
         grades: true,

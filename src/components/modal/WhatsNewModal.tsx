@@ -7,6 +7,7 @@ import { Link } from "lucide-react-native";
 import { type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
+    BatteryOptimizationPopup,
     NotificationPromptPopup,
     SharePopup,
 } from "./SystemAnnouncementPopup";
@@ -27,16 +28,17 @@ export default function WhatsNewModal({
     const { colors } = useTheme();
     if (!item) return null;
 
-    const isNotificationPrompt = item.kind === "notification_prompt";
-    const isSystemPopup =
-        isNotificationPrompt || item.kind === "share";
+    const isBlockingPrompt =
+        item.kind === "notification_prompt" ||
+        item.kind === "battery_optimization_prompt";
+    const isSystemPopup = isBlockingPrompt || item.kind === "share";
 
     return (
         <Modal
             visible
             transparent
             animationType="fade"
-            onRequestClose={isNotificationPrompt ? () => {} : dismiss}
+            onRequestClose={isBlockingPrompt ? () => {} : dismiss}
         >
             <View
                 style={{
@@ -48,11 +50,13 @@ export default function WhatsNewModal({
                 }}
             >
                 <Pressable
-                    onPress={isNotificationPrompt ? undefined : dismiss}
+                    onPress={isBlockingPrompt ? undefined : dismiss}
                     style={StyleSheet.absoluteFill}
                 />
                 {item.kind === "notification_prompt" ? (
                     <NotificationPromptPopup dismiss={dismiss} />
+                ) : item.kind === "battery_optimization_prompt" ? (
+                    <BatteryOptimizationPopup dismiss={dismiss} />
                 ) : item.kind === "share" ? (
                     <SharePopup embedded dismiss={dismiss} />
                 ) : (

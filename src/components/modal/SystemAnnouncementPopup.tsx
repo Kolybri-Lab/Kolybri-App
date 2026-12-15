@@ -1,8 +1,9 @@
 import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useWhatsNewStore } from "@/hooks/useWhatsNew";
-import { requestNotificationPermissions } from "@/services/notifications/notificationService";
+import { openBatteryOptimizationSettings } from "@/services/notifications/batteryStatus";
 import { registerBackgroundNotificationTask } from "@/services/notifications/backgroundNotificationTask";
+import { requestNotificationPermissions } from "@/services/notifications/notificationService";
 import { runNotificationSync } from "@/services/notifications/notificationSyncManager";
 import Constants from "expo-constants";
 import { useState, type ReactNode } from "react";
@@ -238,6 +239,22 @@ const MASCOT_SIZE = 280;
 // In notification-modal.svg (400x400), the beak ends at y=272; clipping at 70% (280/400) cuts cleanly just below the eyes & beak
 const MASCOT_VISIBLE_HEIGHT = Math.round(MASCOT_SIZE * 0.72);
 
+function MascotPopupCard(
+    props: Omit<SystemPopupCardProps, "containerStyle" | "topVisual">
+) {
+    return (
+        <SystemPopupCard
+            {...props}
+            containerStyle={{ marginBottom: MASCOT_VISIBLE_HEIGHT / 2 }}
+            topVisual={
+                <PeekingVisual size={MASCOT_SIZE} clipRatio={0.72}>
+                    <NotificationMascot size={MASCOT_SIZE} />
+                </PeekingVisual>
+            }
+        />
+    );
+}
+
 export function NotificationPromptPopup({ dismiss }: { dismiss: () => void }) {
     const [requesting, setRequesting] = useState(false);
 
@@ -246,6 +263,7 @@ export function NotificationPromptPopup({ dismiss }: { dismiss: () => void }) {
         setRequesting(true);
         try {
             const granted = await requestNotificationPermissions();
+            useWhatsNewStore.getState().setOsPermissionGranted(granted);
             useSettingsStore.getState().updateNotifications({
                 enabled: granted,
                 hasPromptedNotifications: true,
@@ -265,13 +283,7 @@ export function NotificationPromptPopup({ dismiss }: { dismiss: () => void }) {
     };
 
     return (
-        <SystemPopupCard
-            containerStyle={{ marginBottom: MASCOT_VISIBLE_HEIGHT / 2 }}
-            topVisual={
-                <PeekingVisual size={MASCOT_SIZE} clipRatio={0.72}>
-                    <NotificationMascot size={MASCOT_SIZE} />
-                </PeekingVisual>
-            }
+        <MascotPopupCard
             title="Notifications Kolybri"
             description="Reçois des notifications locales pour tes nouvelles notes, messages non lus et changements d'emploi du temps, directement sur ton téléphone sans serveur externe."
             primaryLabel={requesting ? "Activation..." : "Activer"}
@@ -279,6 +291,30 @@ export function NotificationPromptPopup({ dismiss }: { dismiss: () => void }) {
             primaryDisabled={requesting}
             onSecondaryPress={dismiss}
             secondaryDisabled={requesting}
+        />
+    );
+}
+
+export function BatteryOptimizationPopup({
+    dismiss,
+}: {
+    dismiss: () => void;
+}) {
+    const handleOpenSettings = () => {
+        useSettingsStore.getState().updateNotifications({
+            hasPromptedBatteryOptimization: true,
+        });
+        useWhatsNewStore.getState().setTestItem(null);
+        openBatteryOptimizationSettings().catch(() => undefined);
+    };
+
+    return (
+        <MascotPopupCard
+            title="Autoriser l'arrière-plan"
+            description="L'économie d'énergie ou une restriction batterie est active sur ton téléphone. Pour recevoir tes notifications à coup sûr, cherche Kolybri dans les paramètres et passe-la en « Non restreinte »."
+            primaryLabel="Ouvrir les paramètres"
+            onPrimaryPress={handleOpenSettings}
+            onSecondaryPress={dismiss}
         />
     );
 }

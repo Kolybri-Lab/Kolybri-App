@@ -10,27 +10,24 @@ import {
     useSettingsStore,
 } from "@/hooks/useSettingsStore";
 import { useTheme } from "@/hooks/useThemeStore";
+import { useWhatsNewStore } from "@/hooks/useWhatsNew";
 import {
     BACKGROUND_NOTIFICATION_TASK,
     waitForPendingTaskOps,
 } from "@/services/notifications/backgroundNotificationTask";
+import { getBatteryRestrictionStatusAsync } from "@/services/notifications/batteryStatus";
 import {
     getNotificationPermissionStatus,
     requestNotificationPermissions,
 } from "@/services/notifications/notificationService";
-import {
-    getLastSyncDebugInfo,
-    isDebugNotifyEverySyncEnabled,
-    setDebugNotifyEverySyncEnabled,
-} from "@/services/notifications/notificationSnapshotStorage";
 import { runNotificationSync } from "@/services/notifications/notificationSyncManager";
 import { withAlpha } from "@/themes/color";
 import dayjs from "dayjs";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
-import { Bell, RefreshCw } from "lucide-react-native";
+import { BatteryCharging, Bell, RefreshCw } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Linking, Pressable, View } from "react-native";
+import { Alert, AppState, Linking, Platform, Pressable, View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";
 
 const ICON_SIZE = 18;
@@ -57,26 +54,22 @@ export default function NotificationsScreen({ route }) {
 
     const [permissionGranted, setPermissionGranted] = useState(null);
     const [taskRegistered, setTaskRegistered] = useState(null);
-    const [lastDebugInfo, setLastDebugInfo] = useState(() =>
-        getLastSyncDebugInfo()
-    );
-    const [debugNotifyEverySync, setDebugNotifyEverySync] = useState(() =>
-        isDebugNotifyEverySyncEnabled()
-    );
+    const [batteryStatus, setBatteryStatus] = useState(undefined);
     const [isSyncing, setIsSyncing] = useState(false);
 
     const refreshDiagnostics = useCallback(async () => {
         try {
             await waitForPendingTaskOps();
-            const [permStatus, registered] = await Promise.all([
+            const [permStatus, registered, battery] = await Promise.all([
                 getNotificationPermissionStatus(),
                 TaskManager.isTaskRegisteredAsync(BACKGROUND_NOTIFICATION_TASK),
+                getBatteryRestrictionStatusAsync(),
             ]);
             setPermissionGranted(
                 permStatus === Notifications.PermissionStatus.GRANTED
             );
             setTaskRegistered(registered);
-            setLastDebugInfo(getLastSyncDebugInfo());
+            setBatteryStatus(battery);
         } catch {
             // Keep previous diagnostic values on error
         }
@@ -84,6 +77,10 @@ export default function NotificationsScreen({ route }) {
 
     useEffect(() => {
         refreshDiagnostics();
+        const sub = AppState.addEventListener("change", (next) => {
+            if (next === "active") refreshDiagnostics();
+        });
+        return () => sub.remove();
     }, [refreshDiagnostics, enabled, intervalMinutes]);
 
     const handleToggleEnabled = useCallback(
@@ -341,45 +338,6 @@ export default function NotificationsScreen({ route }) {
                     >
                         Dernière vérification : {formattedLastSync}
                     </Text>
-                    {lastDebugInfo && (
-                        <Text
-                            preset="caption"
-                            color={withAlpha(colors.text.primary, 0.5)}
-                        >
-                            Dernier cycle ({lastDebugInfo.source}) :{" "}
-                            {lastDebugInfo.status}
-                            {Object.keys(lastDebugInfo.errors || {}).length > 0
-                                ? ` • Erreurs: ${Object.entries(
-                                      lastDebugInfo.errors
-                                  )
-                                      .map(([k, v]) => `${k}: ${v}`)
-                                      .join(", ")}`
-                                : ""}
-                        </Text>
-                    )}
-
-                    <View
-                        style={{
-                            flexDirection: "row",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            marginTop: 4,
-                        }}
-                    >
-                        <Text
-                            preset="caption"
-                            color={withAlpha(colors.text.primary, 0.7)}
-                        >
-                            Notifier à chaque cycle (debug)
-                        </Text>
-                        <Switch
-                            value={debugNotifyEverySync}
-                            onValueChange={(val) => {
-                                setDebugNotifyEverySync(val);
-                                setDebugNotifyEverySyncEnabled(val);
-                            }}
-                        />
-                    </View>
 
                     <Pressable
                         disabled={isSyncing}
@@ -413,6 +371,96 @@ export default function NotificationsScreen({ route }) {
                         </Text>
                     </Pressable>
                 </View>
+
+                {/* Optimisation de la batterie */}
+                {Platform.OS === "android" && (
+                    <View
+                        style={{
+                            backgroundColor: colors.surface.default,
+                            borderRadius: 16,
+                            padding: 14,
+                            gap: 8,
+                        }}
+                    >
+                        <Text
+                            preset="label2"
+                            color={withAlpha(colors.text.primary, 0.85)}
+                        >
+                            Optimisation de la batterie
+                        </Text>
+                        <Text
+                            preset="caption"
+                            color={withAlpha(colors.text.primary, 0.6)}
+                        >
+                            État actuel :{" "}
+                            {batteryStatus === undefined
+                                ? "Vérification..."
+                                : batteryStatus === null
+                                  ? "Indisponible (recompilation requise)"
+                                  : batteryStatus.isBackgroundRestricted
+                                    ? "Restreinte (arrière-plan bloqué)"
+                                    : batteryStatus.isIgnoringBatteryOptimizations
+                                      ? "Non restreinte"
+                                      : "Optimisée"}
+                        </Text>
+                        {batteryStatus != null && (
+                            <Text
+                                preset="caption"
+                                color={withAlpha(colors.text.primary, 0.6)}
+                            >
+                                Économie d'énergie :{" "}
+                                {batteryStatus.isPowerSaveMode
+                                    ? "Activée"
+                                    : "Désactivée"}
+                            </Text>
+                        )}
+                        {batteryStatus?.isBlocked && (
+                            <Text
+                                preset="caption"
+                                color={colors.state.warning}
+                            >
+                                Les notifications peuvent être bloquées en arrière-plan.
+                            </Text>
+                        )}
+                        {batteryStatus != null &&
+                            !batteryStatus.isIgnoringBatteryOptimizations && (
+                                <Pressable
+                                    onPress={() => {
+                                        useWhatsNewStore
+                                            .getState()
+                                            .setTestItem({
+                                                kind: "battery_optimization_prompt",
+                                            });
+                                    }}
+                                    style={({ pressed }) => ({
+                                        marginTop: 6,
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        gap: 8,
+                                        paddingVertical: 10,
+                                        borderRadius: 12,
+                                        backgroundColor: withAlpha(
+                                            colors.brand.primary,
+                                            0.18
+                                        ),
+                                        opacity: pressed ? 0.6 : 1,
+                                    })}
+                                >
+                                    <BatteryCharging
+                                        size={15}
+                                        color={colors.brand.primary}
+                                    />
+                                    <Text
+                                        preset="label2"
+                                        color={colors.brand.primary}
+                                    >
+                                        Passer en Non restreinte
+                                    </Text>
+                                </Pressable>
+                            )}
+                    </View>
+                )}
             </View>
         </SettingSectionLayout>
     );
