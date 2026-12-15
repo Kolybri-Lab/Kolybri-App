@@ -46,7 +46,7 @@ interface SubjectStoreState {
     getAllSubjects: () => OfficialSubject[];
     getSubjectColor: (code?: string) => string;
     resolveColorForTheme: (color: string | undefined, isDark: boolean) => string;
-    setSubjectColor: (code: string, color: SubjectColor | string) => void;
+    setSubjectColor: (code: string, hue: number) => void;
     reset: () => void;
 }
 
@@ -145,20 +145,18 @@ export const useSubjectStore = create<SubjectStoreState>()(
                 return color;
             },
 
-            setSubjectColor: (code, color) =>
+            setSubjectColor: (code, hue) =>
                 set((state) => {
                     const key = code?.trim();
                     const existing = key ? state.subjects[key] : undefined;
-                    if (!key || !existing) return state;
-                    const pair: SubjectColor =
-                        typeof color === "string"
-                            ? { light: color, dark: color }
-                            : color;
+                    if (!key || !existing || !Number.isFinite(hue)) return state;
+                    const color = generateSubjectColor(hue);
                     return {
                         subjects: {
                             ...state.subjects,
-                            [key]: { ...existing, color: pair },
+                            [key]: { ...existing, color },
                         },
+                        officialVersion: state.officialVersion + 1,
                     };
                 }),
 
