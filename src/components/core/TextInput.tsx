@@ -1,6 +1,6 @@
 import { useTheme } from "@/hooks/useThemeStore";
 import { resolveFontFamily } from "@/themes/tokens";
-import { forwardRef, useMemo } from "react";
+import { ComponentRef, forwardRef, useMemo } from "react";
 import {
     TextInput as RNTextInput,
     TextInputProps as RNTextInputProps,
@@ -9,7 +9,7 @@ import {
 
 export type TextInputProps = RNTextInputProps;
 
-const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextInput(
+const TextInput = forwardRef<ComponentRef<typeof RNTextInput>, TextInputProps>(function TextInput(
     { style, placeholderTextColor, ...props },
     ref,
 ) {

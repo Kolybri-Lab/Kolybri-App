@@ -7,7 +7,6 @@ import AuthNavigator from "./router/AuthNavigator";
 import { fonts } from "assets/fonts/fonts";
 import { Appearance } from "react-native";
 import { useThemeStore } from "./hooks/useThemeStore";
-import { setupDevMenu } from "./mock/guest/setupDevMenu";
 import {
     initNetworkListeners,
     teardownNetworkListeners,
@@ -37,6 +36,7 @@ export default function App() {
 
     useEffect(() => {
         if (__DEV__) {
+            const { setupDevMenu } = require("./mock/guest/setupDevMenu");
             setupDevMenu();
         }
     }, []);

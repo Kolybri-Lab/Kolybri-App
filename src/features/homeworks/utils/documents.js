@@ -1,5 +1,5 @@
 import { API } from "@/constants/api/api";
-import * as FileSystem from "expo-file-system/legacy";
+import { Directory, File, Paths } from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
 import { fetch } from "expo/fetch";
 import { Alert } from "react-native";
@@ -71,12 +71,10 @@ export const openDocument = async (file, userAccesToken, setDownloadProgress) =>
     const { fileName, fileType, fileId } = file;
 
     setDownloadProgress((prev) => ({ ...prev, [fileId]: 0 }));
-    const tempUri = FileSystem.cacheDirectory + fileName;
+    const tempFile = new File(Paths.cache, fileName);
 
     try {
-        const fileInfo = await FileSystem.getInfoAsync(tempUri);
-        if (fileInfo.exists)
-            await FileSystem.deleteAsync(tempUri, { idempotent: true });
+        if (tempFile.exists) tempFile.delete();
 
         setDownloadProgress((prev) => ({ ...prev, [fileId]: 10 }));
 
@@ -90,11 +88,12 @@ export const openDocument = async (file, userAccesToken, setDownloadProgress) =>
 
         setDownloadProgress((prev) => ({ ...prev, [fileId]: 95 }));
 
-        await FileSystem.writeAsStringAsync(tempUri, base64, { encoding: "base64" });
+        tempFile.create({ overwrite: true });
+        await tempFile.write(base64, { encoding: "base64" });
 
         setDownloadProgress((prev) => ({ ...prev, [fileId]: 100 }));
 
-        const contentUri = await FileSystem.getContentUriAsync(tempUri);
+        const contentUri = tempFile.contentUri;
         const mimeType = getMimeType(fileName);
 
         setDownloadProgress((prev) => {
@@ -129,12 +128,10 @@ export const downloadDocument = async (
     const { fileName, fileType, fileId } = file;
 
     setDownloadProgress((prev) => ({ ...prev, [fileId]: 0 }));
-    const tempUri = FileSystem.cacheDirectory + fileName;
+    const tempFile = new File(Paths.cache, fileName);
 
     try {
-        const fileInfo = await FileSystem.getInfoAsync(tempUri);
-        if (fileInfo.exists)
-            await FileSystem.deleteAsync(tempUri, { idempotent: true });
+        if (tempFile.exists) tempFile.delete();
 
         setDownloadProgress((prev) => ({ ...prev, [fileId]: 10 }));
 
@@ -148,30 +145,12 @@ export const downloadDocument = async (
 
         setDownloadProgress((prev) => ({ ...prev, [fileId]: 95 }));
 
-        const permissions =
-            await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync(
-                "content://com.android.externalstorage.documents/tree/primary%3ADownload"
-            );
-
-        if (!permissions.granted) {
-            Alert.alert("Permission refusée");
-            setDownloadProgress((prev) => {
-                const next = { ...prev };
-                delete next[fileId];
-                return next;
-            });
-            return;
-        }
-
-        const destUri = await FileSystem.StorageAccessFramework.createFileAsync(
-            permissions.directoryUri,
-            fileName,
-            getMimeType(fileName)
+        const directory = await Directory.pickDirectoryAsync(
+            "content://com.android.externalstorage.documents/tree/primary%3ADownload"
         );
 
-        await FileSystem.StorageAccessFramework.writeAsStringAsync(destUri, base64, {
-            encoding: "base64",
-        });
+        const destFile = directory.createFile(fileName, getMimeType(fileName));
+        await destFile.write(base64, { encoding: "base64" });
 
         setDownloadProgress((prev) => ({ ...prev, [fileId]: 100 }));
 

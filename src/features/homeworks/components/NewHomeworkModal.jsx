@@ -3,7 +3,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
 import { formatDate } from "@/utils/date";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { MD5 } from "crypto-js";
+import MD5 from "crypto-js/md5";
 import { useEffect, useState } from "react";
 import {
     Platform,

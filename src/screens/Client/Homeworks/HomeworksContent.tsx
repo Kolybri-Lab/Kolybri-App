@@ -239,7 +239,9 @@ export default function HomeworksContent() {
                         refreshControl={
                             <RefreshControl
                                 refreshing={isRefetching}
-                                onRefresh={refetch}
+                                onRefresh={() => {
+                                    void refetch();
+                                }}
                                 progressViewOffset={insets.top}
                             />
                         }
@@ -306,7 +308,9 @@ export default function HomeworksContent() {
                         refreshControl={
                             <RefreshControl
                                 refreshing={isRefetching}
-                                onRefresh={refetch}
+                                onRefresh={() => {
+                                    void refetch();
+                                }}
                             />
                         }
                         contentContainerStyle={{

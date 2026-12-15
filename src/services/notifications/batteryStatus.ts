@@ -1,5 +1,5 @@
 import * as IntentLauncher from "expo-intent-launcher";
-import { requireOptionalNativeModule } from "expo-modules-core";
+import { requireOptionalNativeModule } from "expo";
 import { Linking, Platform } from "react-native";
 
 export interface BatteryRestrictionStatus {

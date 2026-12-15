@@ -200,7 +200,9 @@ export default function GradesContent() {
                 refreshControl={
                     <RefreshControl
                         refreshing={isRefetching}
-                        onRefresh={refetch}
+                        onRefresh={() => {
+                            void refetch();
+                        }}
                         progressViewOffset={insets.top}
                     />
                 }
@@ -229,7 +231,9 @@ export default function GradesContent() {
                 refreshControl={
                     <RefreshControl
                         refreshing={isRefetching}
-                        onRefresh={refetch}
+                        onRefresh={() => {
+                            void refetch();
+                        }}
                         progressViewOffset={insets.top}
                     />
                 }

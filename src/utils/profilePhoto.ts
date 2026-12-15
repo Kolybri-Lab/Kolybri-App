@@ -1,4 +1,4 @@
-import * as FileSystem from "expo-file-system/legacy";
+import { File, Paths } from "expo-file-system";
 
 export async function cacheProfilePhoto(
     userId: number,
@@ -11,22 +11,22 @@ export async function cacheProfilePhoto(
         ? `https:${remoteUrl}`
         : remoteUrl;
 
-    const localUri = `${FileSystem.cacheDirectory}user_${userId}.jpg`;
+    const localFile = new File(Paths.cache, `user_${userId}.jpg`);
 
     try {
-        const fileInfo = await FileSystem.getInfoAsync(localUri);
-        if (fileInfo.exists) {
-            if (fileInfo.size < 1000) {
-                await FileSystem.deleteAsync(localUri, { idempotent: true });
+        if (localFile.exists) {
+            if (localFile.size < 1000) {
+                localFile.delete();
             } else {
-                return localUri;
+                return localFile.uri;
             }
         }
 
-        const downloadResult = await FileSystem.downloadAsync(
+        const downloadedFile = await File.downloadFileAsync(
             formattedUrl,
-            localUri,
+            localFile,
             {
+                idempotent: true,
                 headers: {
                     "X-Token": token,
                     Referer: "https://www.ecoledirecte.com/",
@@ -36,13 +36,11 @@ export async function cacheProfilePhoto(
             }
         );
 
-        if (downloadResult.status !== 200) {
-            await FileSystem.deleteAsync(localUri, { idempotent: true });
-            return null;
-        }
-
-        return downloadResult.uri;
+        return downloadedFile.uri;
     } catch (error) {
+        if (localFile.exists) {
+            localFile.delete();
+        }
         console.error("Cache Profile Photo Error:", error);
         return null;
     }
