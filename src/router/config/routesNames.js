@@ -40,6 +40,7 @@ export const routesNames = {
         },
         app_settings: {
             preferences: "preferences_setting",
+            customization: "customization_setting",
             notifications: "notifications_setting",
         },
         about_settings: {
@@ -98,6 +99,8 @@ export const linking = {
                         "settings/release-notes",
                     [routesNames.settings.app_settings.preferences]:
                         "settings/preferences",
+                    [routesNames.settings.app_settings.customization]:
+                        "settings/customization",
                     [routesNames.settings.app_settings.notifications]:
                         "settings/notifications",
                     [routesNames.settings.about_settings.about]: "settings/about",

@@ -4,6 +4,7 @@ import ContributorsScreen from "@/screens/Client/Settings/about/Contributors";
 import PlusScreen from "@/screens/Client/Settings/about/Plus";
 import AboutScreen from "@/screens/Client/Settings/AboutSetting";
 import AccountScreen from "@/screens/Client/Settings/AccountSetting";
+import CustomizationScreen from "@/screens/Client/Settings/CustomizationSetting";
 import DataAndConfidentialityScreen from "@/screens/Client/Settings/DataAndConfidentialitySetting";
 import FeedbackScreen from "@/screens/Client/Settings/FeedbackSetting";
 import NotificationsScreen from "@/screens/Client/Settings/NotificationsSetting";
@@ -16,7 +17,7 @@ const {
     settings: {
         home,
         account_settings: { account, data_and_confidentiality },
-        app_settings: { preferences, notifications },
+        app_settings: { preferences, customization, notifications },
         about_settings: {
             release_notes,
             about,
@@ -33,6 +34,7 @@ const settingsClientScreen = [
     createScreen(account, AccountScreen),
     createScreen(data_and_confidentiality, DataAndConfidentialityScreen),
     createScreen(preferences, PreferencesScreen),
+    createScreen(customization, CustomizationScreen),
     createScreen(notifications, NotificationsScreen),
     createScreen(release_notes, ReleaseInfosScreen),
     createScreen(feedback, FeedbackScreen),

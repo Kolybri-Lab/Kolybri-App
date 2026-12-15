@@ -18,7 +18,7 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
 import { useNavigation } from "@react-navigation/native";
-import { Bell, SlidersHorizontal } from "lucide-react-native";
+import { Bell, Palette, SlidersHorizontal } from "lucide-react-native";
 import { useCallback } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -95,6 +95,17 @@ export default function SettingsScreen({}) {
                 />
             ),
             route: routesNames.settings.app_settings.preferences,
+        },
+        {
+            label: "Personnalisation",
+            icon: (
+                <Palette
+                    size={ICON_SIZE}
+                    opacity={0.8}
+                    color={colors.text.primary}
+                />
+            ),
+            route: routesNames.settings.app_settings.customization,
         },
         {
             label: "Notifications",
