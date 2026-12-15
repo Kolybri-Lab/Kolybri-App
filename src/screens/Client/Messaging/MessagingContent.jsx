@@ -82,9 +82,10 @@ export default function MessagingContent() {
                 messages={messages}
                 navigation={navigation}
                 token={token}
+                recoveryType={displayGroup.id}
             />
         ),
-        [messages, navigation, token]
+        [messages, navigation, token, displayGroup.id]
     );
 
     const transitionProgress = useSharedValue(0); // 0: button ; 1: input
@@ -425,7 +426,8 @@ export default function MessagingContent() {
     );
 }
 
-const MessageItem = memo(({ item, index, navigation, messages, token }) => {
+const MessageItem = memo(
+    ({ item, index, navigation, messages, token, recoveryType }) => {
     const BORDER_RADIUS_EXT = 28;
     const BORDER_RADIUS_INT = 6;
 
@@ -437,6 +439,7 @@ const MessageItem = memo(({ item, index, navigation, messages, token }) => {
                 navigation.navigate(routesNames.client.messaging.details, {
                     token: token,
                     message: item,
+                    recoveryType,
                 })
             }
             style={{

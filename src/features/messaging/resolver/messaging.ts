@@ -235,22 +235,41 @@ function getCurrentSchoolYear(): string {
     return month >= 8 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 }
 
+async function fetchMessageContentRaw(
+    token: string,
+    messageId: number | string,
+    mode: "recipient" | "sender"
+) {
+    return await fetchApi<FetchApiResponse<any>>(
+        `https://api.ecoledirecte.com/v3/eleves/{USER_ID}/messages/${messageId}.awp?verbe=get&mode=${formatMode[mode]}&{API_VERSION}`,
+        {
+            headers: { "X-Token": token },
+            method: "POST",
+            body: {
+                anneeMessages: getCurrentSchoolYear(),
+            },
+        }
+    );
+}
+
 export async function messageContentResolver({
     token,
     messageId,
     mode = "recipient",
 }: MessageContentResolverParams): Promise<MessageContent | null> {
     try {
-        const response = await fetchApi<FetchApiResponse<any>>(
-            `https://api.ecoledirecte.com/v3/eleves/{USER_ID}/messages/${messageId}.awp?verbe=get&mode=${formatMode[mode]}&{API_VERSION}`,
-            {
-                headers: { "X-Token": token },
-                method: "POST",
-                body: {
-                    anneeMessages: getCurrentSchoolYear(),
-                },
-            }
-        );
+        let response: FetchApiResponse<any>;
+        try {
+            response = await fetchMessageContentRaw(token, messageId, mode);
+        } catch (err: any) {
+            if (err?.code !== 550) throw err;
+            const fallbackMode = mode === "sender" ? "recipient" : "sender";
+            response = await fetchMessageContentRaw(
+                token,
+                messageId,
+                fallbackMode
+            );
+        }
         if (
             !response ||
             !response.data ||

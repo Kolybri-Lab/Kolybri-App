@@ -26,8 +26,9 @@ const GoBackHeaderView = GoBackHeader as ComponentType<any>;
 
 const RECOVERY_MODE_BY_TYPE: Record<string, "recipient" | "sender" | undefined> = {
     received: "recipient",
+    send: "sender",
     sent: "sender",
-    draft: undefined,
+    draft: "sender",
     archived: undefined,
 };
 
@@ -107,12 +108,13 @@ interface MessagingDetailsProps {
         params?: {
             token?: string;
             message?: FormattedMessage;
+            recoveryType?: string;
         };
     };
 }
 
 export default function MessagingDetails({ route }: MessagingDetailsProps) {
-    const { token = "", message } = route?.params || {};
+    const { token = "", message, recoveryType } = route?.params || {};
     const {
         id: messageId,
         type: typeOfRecovery = "received",
@@ -129,7 +131,10 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
         },
         subject = "",
     } = message || {};
-    const recoveryMode = RECOVERY_MODE_BY_TYPE[typeOfRecovery] ?? "recipient";
+    const recoveryMode =
+        RECOVERY_MODE_BY_TYPE[typeOfRecovery] ??
+        (recoveryType ? RECOVERY_MODE_BY_TYPE[recoveryType] : undefined) ??
+        "recipient";
 
     const {
         data: messageContent,
