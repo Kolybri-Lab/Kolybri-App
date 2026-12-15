@@ -4,7 +4,14 @@ import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import dayjs from "dayjs";
 import { ChevronDown } from "lucide-react-native";
 import { memo, useCallback, useState } from "react";
-import { DimensionValue, Pressable, StyleProp, View, ViewStyle } from "react-native";
+import {
+    DimensionValue,
+    Pressable,
+    ScrollView,
+    StyleProp,
+    View,
+    ViewStyle,
+} from "react-native";
 import Animated, {
     interpolate,
     useAnimatedStyle,
@@ -265,8 +272,12 @@ function Selector({
                                 : undefined,
                         }}
                     >
-                        <View
+                        <ScrollView
+                            nestedScrollEnabled
+                            showsVerticalScrollIndicator={false}
+                            keyboardShouldPersistTaps="handled"
                             style={{
+                                maxHeight: 220,
                                 borderRadius: 16,
                                 overflow: "hidden",
                             }}
@@ -291,10 +302,12 @@ function Selector({
                                             flexDirection: "row",
                                             alignItems: "center",
                                             justifyContent: "space-between",
+                                            gap: 12,
                                         })}
                                     >
                                         <Text
                                             preset="control.md"
+                                            oneLine
                                             weight={isSelected ? "semibold" : "medium"}
                                             color={
                                                 isSelected
@@ -316,7 +329,7 @@ function Selector({
                                     </Pressable>
                                 );
                             })}
-                        </View>
+                        </ScrollView>
                     </View>
                 </Animated.View>
             )}
