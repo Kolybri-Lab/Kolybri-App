@@ -31,11 +31,9 @@ import {
 } from "./notificationSnapshots";
 import {
     getDomainSnapshot,
-    isDebugNotifyEverySyncEnabled,
     isSessionExpiredNotified,
     markDomainDirty,
     setDomainSnapshot,
-    setLastSyncDebugInfo,
     setSessionExpiredNotified,
     type NotificationSnapshotMap,
 } from "./notificationSnapshotStorage";
@@ -367,43 +365,9 @@ export function runNotificationSync(
     if (inFlightSync) {
         return inFlightSync;
     }
-    inFlightSync = executeNotificationSync(options)
-        .then(async (res) => {
-            const formattedErrors: Record<string, string> = {};
-            for (const [k, v] of Object.entries(res.errors)) {
-                formattedErrors[k] =
-                    (v as any)?.message ||
-                    (typeof v === "object" ? JSON.stringify(v) : String(v));
-            }
-            setLastSyncDebugInfo({
-                at: new Date().toISOString(),
-                source: options.source ?? "manual",
-                status: res.status,
-                notifiedDomains: res.notifiedDomains,
-                errors: formattedErrors,
-            });
-            if (isDebugNotifyEverySyncEnabled() && !options.baselineOnly) {
-                const errKeys = Object.keys(formattedErrors);
-                const summaryParts = [
-                    `Statut: ${res.status}`,
-                    `Notifs: ${res.notifiedDomains.join(", ") || "aucune"}`,
-                    ...(errKeys.length > 0
-                        ? [
-                              `Erreurs: ${errKeys.map((k) => `${k}=${formattedErrors[k]}`).join("; ")}`,
-                          ]
-                        : []),
-                ];
-                await sendLocalNotification({
-                    title: `Debug Sync (${options.source ?? "manual"})`,
-                    body: summaryParts.join(" • "),
-                    data: { domain: "auth" },
-                }).catch(() => undefined);
-            }
-            return res;
-        })
-        .finally(() => {
-            inFlightSync = null;
-        });
+    inFlightSync = executeNotificationSync(options).finally(() => {
+        inFlightSync = null;
+    });
     return inFlightSync;
 }
 
