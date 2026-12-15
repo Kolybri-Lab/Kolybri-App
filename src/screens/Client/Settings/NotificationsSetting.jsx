@@ -239,7 +239,14 @@ export default function NotificationsScreen({ route }) {
                 </Section>
 
                 {/* Fréquence de vérification */}
-                <View style={{ gap: 8, opacity: enabled ? 1 : 0.45, zIndex: 20 }}>
+                <View
+                    style={{
+                        gap: 8,
+                        opacity: enabled ? 1 : 0.45,
+                        zIndex: 20,
+                        alignItems: "flex-start",
+                    }}
+                >
                     <Text
                         preset="label2"
                         color={withAlpha(colors.text.primary, 0.7)}
@@ -250,8 +257,8 @@ export default function NotificationsScreen({ route }) {
                         type="dropdown"
                         options={ALLOWED_NOTIFICATION_INTERVALS}
                         value={selectedInterval}
+                        minWidth={200}
                         fontSize={16}
-                        style={{ alignSelf: "flex-start" }}
                         disabled={!enabled}
                         onSelect={handleSelectInterval}
                     />
