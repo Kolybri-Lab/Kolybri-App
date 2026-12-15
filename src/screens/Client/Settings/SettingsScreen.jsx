@@ -11,7 +11,6 @@ import {
     Power,
     SafetyShield,
     Star,
-    Sun,
 } from "@/components/svg";
 import { useSignIn } from "@/hooks/useSignIn";
 import { useTheme } from "@/hooks/useThemeStore";
@@ -19,7 +18,7 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
 import { useNavigation } from "@react-navigation/native";
-import { Bell, Blocks, SlidersHorizontal } from "lucide-react-native";
+import { Bell, SlidersHorizontal } from "lucide-react-native";
 import { useCallback } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -87,19 +86,7 @@ export default function SettingsScreen({}) {
     ];
     const appOptions = [
         {
-            label: "Apparence",
-            icon: <Sun size={ICON_SIZE} opacity={0.6} fill={colors.text.primary} />,
-            route: routesNames.settings.app_settings.appearance,
-        },
-        {
-            label: "Interactions",
-            icon: (
-                <Blocks size={ICON_SIZE} opacity={0.8} color={colors.text.primary} />
-            ),
-            route: routesNames.settings.app_settings.interactions,
-        },
-        {
-            label: "Affichage",
+            label: "Préférences",
             icon: (
                 <SlidersHorizontal
                     size={ICON_SIZE}
@@ -107,7 +94,7 @@ export default function SettingsScreen({}) {
                     color={colors.text.primary}
                 />
             ),
-            route: routesNames.settings.app_settings.display,
+            route: routesNames.settings.app_settings.preferences,
         },
         {
             label: "Notifications",
