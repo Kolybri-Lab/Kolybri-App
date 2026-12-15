@@ -82,8 +82,8 @@ assets/mockups/*
 todo.txt
 
 #android
-android/
-ios/
+/android/
+/ios/
 
 #env
 .env

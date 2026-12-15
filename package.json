@@ -82,5 +82,14 @@
   "engines": {
     "node": ">=22"
   },
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "exclude": [
+          "battery-status"
+        ]
+      }
+    }
+  },
   "private": true
 }
