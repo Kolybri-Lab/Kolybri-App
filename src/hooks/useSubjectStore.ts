@@ -26,6 +26,9 @@ function isValidOfficialSubject(value: unknown): value is OfficialSubject {
 
 const GOLDEN = 137.508;
 
+export const getDefaultSubjectHue = (index: number): number =>
+    Math.round((index * GOLDEN) % 360);
+
 const pickVariant = (pair: SubjectColor, isDark: boolean): string =>
     isDark ? pair.dark : pair.light;
 
@@ -47,6 +50,7 @@ interface SubjectStoreState {
     getSubjectColor: (code?: string) => string;
     resolveColorForTheme: (color: string | undefined, isDark: boolean) => string;
     setSubjectColor: (code: string, hue: number) => void;
+    resetSubjectColors: () => void;
     reset: () => void;
 }
 
@@ -156,6 +160,25 @@ export const useSubjectStore = create<SubjectStoreState>()(
                             ...state.subjects,
                             [key]: { ...existing, color },
                         },
+                        officialVersion: state.officialVersion + 1,
+                    };
+                }),
+
+            resetSubjectColors: () =>
+                set((state) => {
+                    const nextSubjects: Record<string, OfficialSubject> = {};
+                    for (const [key, subject] of Object.entries(
+                        state.subjects
+                    )) {
+                        nextSubjects[key] = {
+                            ...subject,
+                            color: generateSubjectColor(
+                                getDefaultSubjectHue(subject.index)
+                            ),
+                        };
+                    }
+                    return {
+                        subjects: nextSubjects,
                         officialVersion: state.officialVersion + 1,
                     };
                 }),
