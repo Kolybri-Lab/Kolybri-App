@@ -1,12 +1,13 @@
 import { Switch, Text, TextInput } from "@/components";
 import { SendingCheckLottie } from "@/components/lottie";
-import { useTheme, useThemeStore } from "@/hooks/useThemeStore";
+import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { sendDevReport } from "@/services/feedbackService";
 import { withAlpha } from "@/themes/color";
 import { useNavigation } from "@react-navigation/native";
 import * as Application from "expo-application";
 import * as Device from "expo-device";
+import { Lock } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import {
     Dimensions,
@@ -18,8 +19,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SettingSectionLayout from "./components/SettingSectionLayout";
-
-const THEMES_OPT = { dark: "Sombre", light: "Clair" };
 
 const FEEDBACK_OPT = [
     { name: "Général", placeHolderMessage: "Comment trouvez vous l'application ?" },
@@ -49,13 +48,13 @@ const TITLE_MAX_LENGTH = 50;
 
 export default function FeedbackScreen({ route }) {
     const label = route?.params?.label || "Vos retours";
-    const colorScheme = useThemeStore((state) => state.themeMode);
     const navigation = useNavigation();
     const [error, setError] = useState("");
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
     const [activeChip, setActiveChip] = useState(FEEDBACK_OPT[0]);
     const [isSending, setIsSending] = useState(false);
     const [isSent, setIsSent] = useState(false);
+    const [focusedField, setFocusedField] = useState(null);
     const [formValues, setFormValues] = useState({
         title: "",
         message: "",
@@ -69,7 +68,8 @@ export default function FeedbackScreen({ route }) {
 
     useEffect(() => {
         if (error === "") return;
-        setTimeout(() => setError(""), 4000);
+        const timer = setTimeout(() => setError(""), 4000);
+        return () => clearTimeout(timer);
     }, [error]);
 
     const toggleTechSharing = (key) =>
@@ -92,7 +92,10 @@ export default function FeedbackScreen({ route }) {
             {
                 storeKey: "modelInfo",
                 title: "Modèle du téléphone",
-                subtitle: `${Device.brand} ${Device.modelName}` ?? "Modèle inconnu",
+                subtitle:
+                    [Device.brand, Device.modelName]
+                        .filter(Boolean)
+                        .join(" ") || "Modèle inconnu",
             },
             {
                 storeKey: "osInfo",
@@ -108,10 +111,10 @@ export default function FeedbackScreen({ route }) {
             {
                 storeKey: "theme",
                 title: "Thème utilisé",
-                subtitle: THEMES_OPT[colorScheme] ?? "Inconnu",
+                subtitle: isDark ? "Sombre" : "Clair",
             },
         ],
-        [colorScheme]
+        [isDark]
     );
 
     const techPayload = useMemo(() => {
@@ -120,7 +123,7 @@ export default function FeedbackScreen({ route }) {
             acc[option.storeKey] = isIncluded ? option.subtitle : "Partage refusé";
             return acc;
         }, {});
-    }, [formValues.tech, colorScheme]);
+    }, [formValues.tech, TECH_OPTIONS]);
 
     const feedbackPayload = {
         category: activeChip.name,
@@ -132,7 +135,7 @@ export default function FeedbackScreen({ route }) {
     const sendFeedback = () => {
         if (isSending) return;
         if (!isFormValid) {
-            setError("Veuillez compléter tout les champs requis (*)");
+            setError("Veuillez compléter tous les champs requis (*)");
             return;
         }
         setIsSending(true);
@@ -192,7 +195,7 @@ export default function FeedbackScreen({ route }) {
                     </Text>
                     <Text
                         preset="body.lg"
-                        color={withAlpha(colors.text.primary, 0.6)}
+                        color={colors.text.secondary}
                         align="center"
                     >
                         Votre message a bien été envoyé à l'équipe. On y jette un œil
@@ -201,16 +204,19 @@ export default function FeedbackScreen({ route }) {
                     <Pressable
                         onPress={() => {
                             navigation.navigate(routesNames.settings.home);
-                            navigation.addListener("transitionEnd", () => {
-                                // to go back first and reset feedback screen after
-                                setIsSent(false);
-                            });
+                            const unsubscribe = navigation.addListener(
+                                "transitionEnd",
+                                () => {
+                                    unsubscribe();
+                                    setIsSent(false);
+                                }
+                            );
                         }}
                         style={{
                             backgroundColor: colors.brand.primary,
                             paddingVertical: 14,
                             paddingHorizontal: 28,
-                            borderRadius: 14,
+                            borderRadius: 16,
                             alignItems: "center",
                             marginTop: 16,
                         }}
@@ -229,9 +235,14 @@ export default function FeedbackScreen({ route }) {
             label={label}
             subtitle={"Un bug, une idée, un coup de gueule : on lit tout."}
         >
-            <ScrollView contentContainerStyle={{ gap: 16, flex: 1 }}>
+            <View style={{ gap: 20, paddingBottom: 16 }}>
                 <View style={{ gap: 8 }}>
-                    <Text preset="control.md">Sur quoi porte votre retour ?</Text>
+                    <Text
+                        preset="label2"
+                        color={withAlpha(colors.text.primary, 0.7)}
+                    >
+                        Sur quoi porte votre retour ?
+                    </Text>
                     <ScrollView
                         horizontal
                         contentContainerStyle={{ gap: 8 }}
@@ -246,24 +257,29 @@ export default function FeedbackScreen({ route }) {
                                     onPress={() => setActiveChip(option)}
                                     style={{
                                         paddingHorizontal: 15,
-                                        paddingVertical: 6,
-                                        borderRadius: 25,
+                                        paddingVertical: 7,
+                                        borderRadius: 50,
                                         borderColor: isActive
                                             ? colors.brand.primary
-                                            : "transparent",
+                                            : colors.border.subtle,
                                         borderWidth: 1.5,
                                         backgroundColor: isActive
-                                            ? colors.brand.soft
-                                            : withAlpha(colors.text.primary, 0.12),
+                                            ? withAlpha(
+                                                  colors.brand.primary,
+                                                  0.14
+                                              )
+                                            : colors.surface.default,
                                     }}
                                 >
                                     <Text
                                         preset="control.md"
-                                        weight="medium"
+                                        weight={
+                                            isActive ? "semibold" : "medium"
+                                        }
                                         color={
                                             isActive
                                                 ? colors.brand.primary
-                                                : withAlpha(colors.text.primary, 0.6)
+                                                : colors.text.secondary
                                         }
                                     >
                                         {option.name}
@@ -279,13 +295,17 @@ export default function FeedbackScreen({ route }) {
                         style={{
                             flexDirection: "row",
                             alignItems: "center",
-                            gap: 6,
+                            gap: 4,
                         }}
                     >
-                        <Text preset="control.md">Titre</Text>
                         <Text
-                            preset="control.md"
-                            size={18}
+                            preset="label2"
+                            color={withAlpha(colors.text.primary, 0.7)}
+                        >
+                            Titre
+                        </Text>
+                        <Text
+                            preset="label2"
                             weight="bold"
                             color={colors.brand.primary}
                         >
@@ -298,26 +318,37 @@ export default function FeedbackScreen({ route }) {
                             placeholder={"Résumez en quelques mots"}
                             maxLength={TITLE_MAX_LENGTH}
                             onChangeText={(text) => updateField("title", text)}
+                            onFocus={() => setFocusedField("title")}
+                            onBlur={() =>
+                                setFocusedField((prev) =>
+                                    prev === "title" ? null : prev
+                                )
+                            }
                             autoCapitalize="sentences"
                             style={{
-                                backgroundColor: withAlpha(
-                                    colors.text.primary,
-                                    0.12
-                                ),
-                                borderColor: colors.border.subtle,
+                                backgroundColor: colors.surface.default,
+                                borderColor:
+                                    focusedField === "title"
+                                        ? colors.brand.primary
+                                        : colors.border.subtle,
                                 borderWidth: 1.5,
-                                borderRadius: 12,
+                                borderRadius: 16,
                                 paddingVertical: 13,
                                 paddingHorizontal: 14,
+                                fontSize: 15,
                                 color: colors.text.primary,
                             }}
                             placeholderTextColor={withAlpha(
                                 colors.text.primary,
-                                0.4
+                                0.35
                             )}
                         />
-                        <Text preset="meta.sm" align="right">
-                            {formValues.message.length}/{TITLE_MAX_LENGTH}
+                        <Text
+                            preset="meta.sm"
+                            align="right"
+                            color={colors.text.secondary}
+                        >
+                            {formValues.title.length}/{TITLE_MAX_LENGTH}
                         </Text>
                     </View>
                 </View>
@@ -327,20 +358,24 @@ export default function FeedbackScreen({ route }) {
                         style={{
                             flexDirection: "row",
                             alignItems: "center",
-                            gap: 6,
+                            gap: 4,
                         }}
                     >
-                        <Text preset="control.md">Votre message</Text>
                         <Text
-                            preset="control.md"
-                            size={18}
+                            preset="label2"
+                            color={withAlpha(colors.text.primary, 0.7)}
+                        >
+                            Votre message
+                        </Text>
+                        <Text
+                            preset="label2"
                             weight="bold"
                             color={colors.brand.primary}
                         >
                             *
                         </Text>
                     </View>
-                    <View style={{ gap: 4 }}>
+                    <View style={{ gap: 6 }}>
                         <TextInput
                             value={formValues.message}
                             placeholder={activeChip.placeHolderMessage}
@@ -348,26 +383,37 @@ export default function FeedbackScreen({ route }) {
                             textAlignVertical="top"
                             maxLength={MESSAGE_MAX_LENGTH}
                             onChangeText={(text) => updateField("message", text)}
+                            onFocus={() => setFocusedField("message")}
+                            onBlur={() =>
+                                setFocusedField((prev) =>
+                                    prev === "message" ? null : prev
+                                )
+                            }
                             style={{
-                                backgroundColor: withAlpha(
-                                    colors.text.primary,
-                                    0.12
-                                ),
-                                borderColor: colors.border.subtle,
+                                backgroundColor: colors.surface.default,
+                                borderColor:
+                                    focusedField === "message"
+                                        ? colors.brand.primary
+                                        : colors.border.subtle,
                                 borderWidth: 1.5,
-                                borderRadius: 12,
+                                borderRadius: 16,
                                 paddingVertical: 13,
                                 paddingHorizontal: 14,
                                 height: 110,
+                                fontSize: 15,
                                 color: colors.text.primary,
                             }}
                             placeholderTextColor={withAlpha(
                                 colors.text.primary,
-                                0.4
+                                0.35
                             )}
                         />
-                        <View style={{ flexDirection: "row" }}>
-                            <Text preset="body.sm" style={{ flexShrink: 1 }}>
+                        <View style={{ flexDirection: "row", gap: 10 }}>
+                            <Text
+                                preset="body.sm"
+                                color={colors.text.secondary}
+                                style={{ flexShrink: 1 }}
+                            >
                                 Note: si vous souhaitez un retour de notre part
                                 pensez à indiquer un moyen de contact dans votre
                                 message (Discord, e-mail, etc)
@@ -375,6 +421,7 @@ export default function FeedbackScreen({ route }) {
                             <Text
                                 preset="meta.sm"
                                 align="right"
+                                color={colors.text.secondary}
                                 style={{ flexShrink: 0 }}
                             >
                                 {formValues.message.length}/{MESSAGE_MAX_LENGTH}
@@ -385,9 +432,9 @@ export default function FeedbackScreen({ route }) {
 
                 <View
                     style={{
-                        height: 2,
+                        height: 1,
                         backgroundColor: colors.border.subtle,
-                        marginVertical: 10,
+                        marginVertical: 2,
                     }}
                 />
 
@@ -397,53 +444,94 @@ export default function FeedbackScreen({ route }) {
                 >
                     <View
                         style={{
-                            backgroundColor: withAlpha(colors.text.primary, 0.09),
+                            backgroundColor: colors.surface.default,
                             padding: 16,
                             borderRadius: 20,
                             borderColor: colors.border.subtle,
                             borderWidth: 1,
+                            gap: 14,
                         }}
                     >
                         <View style={{ gap: 2 }}>
                             <Text preset="control.md">
                                 Informations techniques envoyées
                             </Text>
-                            <Text preset="body.sm">
-                                Elles aident les developpeurs à corriger les
+                            <Text
+                                preset="body.sm"
+                                color={colors.text.secondary}
+                            >
+                                Elles aident les développeurs à corriger les
                                 problèmes.{"\n"}
                                 Choisissez ce que vous partagez.
                             </Text>
                         </View>
-                        {TECH_OPTIONS.map((option, index) => (
-                            <Option
-                                key={option.storeKey}
-                                title={option.title}
-                                subtitle={option.subtitle}
-                                value={formValues.tech[option.storeKey]}
-                                locked={option.locked}
-                                isFirst={index === 0}
-                                onToggle={() => toggleTechSharing(option.storeKey)}
-                            />
-                        ))}
+                        <View>
+                            {TECH_OPTIONS.map((option, index) => (
+                                <Option
+                                    key={option.storeKey}
+                                    title={option.title}
+                                    subtitle={option.subtitle}
+                                    value={formValues.tech[option.storeKey]}
+                                    locked={option.locked}
+                                    isFirst={index === 0}
+                                    onToggle={() =>
+                                        toggleTechSharing(option.storeKey)
+                                    }
+                                />
+                            ))}
+                        </View>
                     </View>
-                    {error && <Text color={colors.state.warning}>{error}</Text>}
+                    {!!error && (
+                        <View
+                            style={{
+                                backgroundColor: withAlpha(
+                                    colors.state.warning,
+                                    0.14
+                                ),
+                                paddingVertical: 10,
+                                paddingHorizontal: 14,
+                                borderRadius: 14,
+                            }}
+                        >
+                            <Text
+                                preset="body.md"
+                                color={colors.state.warning}
+                                align="center"
+                            >
+                                {error}
+                            </Text>
+                        </View>
+                    )}
                     <Pressable
                         onPress={sendFeedback}
                         disabled={isSending}
-                        style={{
-                            backgroundColor: colors.brand.primary,
+                        style={({ pressed }) => ({
+                            backgroundColor: isFormValid
+                                ? colors.brand.primary
+                                : withAlpha(colors.text.primary, 0.08),
                             paddingVertical: 14,
-                            borderRadius: 14,
+                            borderRadius: 16,
                             alignItems: "center",
-                            opacity: isSending ? 0.6 : 1,
-                        }}
+                            opacity: isSending
+                                ? 0.6
+                                : pressed
+                                  ? 0.85
+                                  : 1,
+                        })}
                     >
-                        <Text preset="control.md" color={colors.text.onBrand}>
+                        <Text
+                            preset="control.md"
+                            color={
+                                isFormValid
+                                    ? colors.text.onBrand
+                                    : withAlpha(colors.text.primary, 0.4)
+                            }
+                        >
                             {isSending ? "En cours d'envoi..." : "Envoyer"}
                         </Text>
                     </Pressable>
                 </SafeAreaView>
-            </ScrollView>
+            </View>
         </SettingSectionLayout>
     );
 }
@@ -482,7 +570,7 @@ function Option({
                     </Text>
                     <Text
                         preset="body.sm"
-                        color={withAlpha(colors.text.primary, 0.5)}
+                        color={colors.text.secondary}
                     >
                         {subtitle}
                     </Text>
@@ -493,18 +581,23 @@ function Option({
                         style={{
                             flexDirection: "row",
                             alignItems: "center",
-                            backgroundColor: withAlpha(colors.text.primary, 0.1),
+                            gap: 5,
+                            backgroundColor: withAlpha(
+                                colors.text.primary,
+                                0.07
+                            ),
                             paddingHorizontal: 10,
                             paddingVertical: 5,
-                            borderRadius: 8,
+                            borderRadius: 10,
                         }}
                     >
+                        <Lock size={11} color={colors.text.secondary} />
                         <Text
                             preset="badge.sm"
                             weight="medium"
                             color={colors.text.secondary}
                         >
-                            🔒 toujours incluse
+                            toujours incluse
                         </Text>
                     </View>
                 ) : (
