@@ -1,13 +1,11 @@
 import { ScreenStack, Section, Text } from "@/components";
 import {
-    At,
     Chevron,
     Cross,
     GraduationCap,
     Info,
     Merge,
     Person,
-    Phone,
     Power,
     SafetyShield,
     Star,
@@ -19,16 +17,12 @@ import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
 import { useNavigation } from "@react-navigation/native";
 import { Bell, Palette, SlidersHorizontal } from "lucide-react-native";
-import { useCallback } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const RADIUS_INT = 5;
 const RADIUS_EXT = 12;
 const ICON_SIZE = 18;
-
-const formatPhoneNumber = (input) =>
-    input.replace(/\D/g, "").replace(/(\d{2})(?=\d)/g, "$1 ");
 
 function SettingsSection({ options }) {
     const navigation = useNavigation();
@@ -139,14 +133,6 @@ export default function SettingsScreen({}) {
         },
     ];
 
-    const getProfileImageSource = useCallback(
-        () =>
-            profile?.localPhotoUri
-                ? { uri: profile?.localPhotoUri }
-                : require("../../../../assets/custom/default-user-picture.png"),
-        [profile?.localPhotoUri]
-    );
-
     if (!profile) {
         return (
             <ScreenStack
@@ -165,6 +151,8 @@ export default function SettingsScreen({}) {
             </ScreenStack>
         );
     }
+
+    const initials = `${profile?.name?.[0] ?? ""}${profile?.surname?.[0] ?? ""}`.toUpperCase();
 
     return (
         <ScreenStack
@@ -194,22 +182,35 @@ export default function SettingsScreen({}) {
                         <Text preset="heading.section">Paramètres</Text>
                     </Pressable>
                 </SafeAreaView>
+
+                {/* En-tête profil compact (sans carte englobante) */}
                 <View
                     style={{
-                        backgroundColor: colors.surface.default,
-                        padding: 14,
-                        borderRadius: 26,
-                        marginBottom: 6,
-                        gap: 14,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 16,
+                        paddingTop: 14,
+                        paddingBottom: 6,
                     }}
                 >
-                    <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <View
+                        style={{
+                            padding: 2.5,
+                            borderRadius: 21,
+                            borderWidth: 1.5,
+                            borderColor: withAlpha(colors.brand.primary, 0.35),
+                            flexShrink: 0,
+                        }}
+                    >
                         <View
                             style={{
-                                borderRadius: 25,
-                                marginRight: 18,
-                                width: 50,
-                                height: 50,
+                                width: 60,
+                                height: 76,
+                                borderRadius: 18,
+                                backgroundColor: withAlpha(
+                                    colors.brand.primary,
+                                    0.14
+                                ),
                                 alignItems: "center",
                                 justifyContent: "center",
                                 overflow: "hidden",
@@ -217,132 +218,70 @@ export default function SettingsScreen({}) {
                         >
                             {!profile?.localPhotoUri ? (
                                 <Text
-                                    preset="heading.section"
-                                    size={18}
-                                    family="petrona"
-                                    weight="semibold"
+                                    preset="heading.page"
+                                    size={22}
+                                    weight="bold"
+                                    color={colors.brand.primary}
                                 >
-                                    {profile?.name?.[0] ?? ""}
+                                    {initials}
                                 </Text>
                             ) : (
                                 <Image
-                                    source={getProfileImageSource()}
+                                    source={{ uri: profile.localPhotoUri }}
+                                    resizeMode="cover"
                                     style={{
-                                        width: 50,
-                                        height: 50,
-                                        borderRadius: 50,
-                                        transform: [{ scale: 1.2 }],
+                                        width: 60,
+                                        height: 76,
+                                        transform: [{ scale: 1.1 }],
                                     }}
                                 />
                             )}
                         </View>
-                        <View>
-                            <Text
-                                preset="cardTitle.md"
-                                family="petrona"
-                                weight="extrabold"
-                            >
-                                {profile?.name} {profile?.surname}
-                            </Text>
-                            <Text preset="meta.md">{profile?.schoolName}</Text>
-                        </View>
                     </View>
 
-                    <View
-                        style={{
-                            backgroundColor: withAlpha(colors.surface.raised, 0.22),
-                            paddingHorizontal: 16,
-                            borderRadius: 16,
-                        }}
-                    >
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                paddingVertical: 10,
-                                borderBottomWidth: 1,
-                                overflow: "hidden",
-                                borderBottomColor: colors.border.subtle,
-                            }}
-                        >
-                            <View
-                                style={{
-                                    flexDirection: "row",
-                                    alignItems: "center",
-                                    gap: 12,
-                                    // maxWidth: "100%",
-                                }}
+                    <View style={{ flex: 1, gap: 3 }}>
+                        <Text preset="heading.page" size={22} oneLine>
+                            {profile?.name} {profile?.surname}
+                        </Text>
+                        {!!profile?.schoolName && (
+                            <Text
+                                preset="body.sm"
+                                color={colors.text.secondary}
+                                oneLine
                             >
-                                <At
-                                    opacity={0.75}
-                                    size={20}
-                                    fill={colors.text.primary}
-                                />
-                                <Text style={{ opacity: 0.75 }}>E-mail</Text>
-                            </View>
-                            <Text weight="medium" oneLine align="right">
-                                {profile?.email ?? "Pas d'e-mail connu..."}
+                                {profile.schoolName}
                             </Text>
-                        </View>
-
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                paddingVertical: 10,
-                                borderBottomWidth: 1,
-                                borderBottomColor: colors.border.subtle,
-                            }}
-                        >
+                        )}
+                        {!!profile?.class?.libelle && (
                             <View
                                 style={{
                                     flexDirection: "row",
                                     alignItems: "center",
-                                    gap: 12,
-                                }}
-                            >
-                                <Phone
-                                    opacity={0.75}
-                                    size={20}
-                                    fill={colors.text.primary}
-                                />
-                                <Text style={{ opacity: 0.75 }}>Téléphone</Text>
-                            </View>
-                            <Text weight="medium">
-                                {formatPhoneNumber(profile?.phone || "") ||
-                                    "Pas de téléphone connu..."}
-                            </Text>
-                        </View>
-
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                paddingVertical: 10,
-                            }}
-                        >
-                            <View
-                                style={{
-                                    flexDirection: "row",
-                                    alignItems: "center",
-                                    gap: 12,
+                                    alignSelf: "flex-start",
+                                    gap: 6,
+                                    marginTop: 4,
+                                    paddingHorizontal: 10,
+                                    paddingVertical: 3,
+                                    borderRadius: 50,
+                                    backgroundColor: withAlpha(
+                                        colors.brand.primary,
+                                        0.12
+                                    ),
                                 }}
                             >
                                 <GraduationCap
-                                    opacity={0.75}
-                                    size={22}
-                                    fill={colors.text.primary}
+                                    size={14}
+                                    fill={colors.brand.primary}
                                 />
-                                <Text style={{ opacity: 0.75 }}>Classe</Text>
+                                <Text
+                                    preset="meta.sm"
+                                    weight="semibold"
+                                    color={colors.brand.primary}
+                                >
+                                    {profile.class.libelle}
+                                </Text>
                             </View>
-                            <Text weight="medium">
-                                {profile?.class?.libelle ??
-                                    "Pas de classe connue..."}
-                            </Text>
-                        </View>
+                        )}
                     </View>
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
