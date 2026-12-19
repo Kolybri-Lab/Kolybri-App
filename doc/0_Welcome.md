@@ -14,12 +14,12 @@ PS : Dans un éditeur de code comme VSCode pensez à faire Ctrl+Maj+V pour visio
 
 ## 🚀 Installation rapide
 
-1. **Dépôt officiel** : Rendez-vous sur le GitHub officiel : [Kolybri-Lab/EcoleDirectePlus-Mobile](https://github.com/Kolybri-Lab/EcoleDirectePlus-Mobile)
+1. **Dépôt officiel** : Rendez-vous sur le GitHub officiel : [Kolybri-Lab/Kolybri-App](https://github.com/Kolybri-Lab/Kolybri-App)
 2. **Fork** : Forkez le dépôt sur votre compte GitHub personnel.
 3. **Clonage** : Clonez votre fork localement et installez les dépendances :
     ```bash
-    git clone https://github.com/VOTRE_NOM_DUTILISATEUR/EcoleDirectePlus-Mobile.git
-    cd EcoleDirectePlus-Mobile
+    git clone https://github.com/VOTRE_NOM_DUTILISATEUR/Kolybri-App.git
+    cd Kolybri-App
     npm install
     ```
 

@@ -7,7 +7,7 @@ export const CONFIG = {
     preciseDateNow: dayjs().format("YYYY-MM-DD_HH:mm"),
     minCourseSize: 10, // %,
     middleNoonCourseTime: 48600000, // ms
-    discordInviteLink: "https://discord.gg/AKAqXfTgvE",
+    discordInviteLink: "https://discord.gg/eGc9XD7kmt",
     localSecretKeyStoreName: "appnameversion",
     totalTokenExpirationTime: 1200, // sec
 };

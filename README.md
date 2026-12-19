@@ -1,6 +1,4 @@
-<img src="https://github.com/Kolybri-Lab/EcoleDirectePlus-Mobile/actions/workflows/dev-build-deploy.yml/badge.svg" alt="Build Status (dev-channel)">
 <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
-<img src="https://github.com/Kolybri-Lab/EcoleDirectePlus-Mobile/actions/workflows/main-build-deploy.yml/badge.svg" alt="Build Status (main-channel)">
 </p>
 
 ## About Kolybri
@@ -29,7 +27,7 @@ Enjoy the most-requested features along with a bunch of small yet impactful impr
 
 ## FAQ
 
-- Running into an error?<br>Join the [Discord server](https://discord.gg/AKAqXfTgvE) to report a bug or ask for help.
+- Running into an error?<br>Join the [Discord server](https://discord.gg/eGc9XD7kmt) to report a bug or ask for help.
 - When is it releasing?<br>When it's ready.
 - What about my data?<br>We don't and will never collect any data about you — more details in our [privacy policy](https://kolybri-lab.github.io/legal/privacy-policy.html).
 - Do I need to create a Kolybri account?<br>No. Kolybri doesn't have its own accounts, you simply sign in with your existing EcoleDirecte credentials.
@@ -38,9 +36,9 @@ Enjoy the most-requested features along with a bunch of small yet impactful impr
 
 Excited about this project?<br>
 Share your feedback through the issues page:<br>
-[https://github.com/Kolybri-Lab/EcoleDirectePlus-Mobile/issues](https://github.com/Kolybri-Lab/EcoleDirectePlus-Mobile/issues)<br>
+[https://github.com/Kolybri-Lab/Kolybri/issues](https://github.com/Kolybri-Lab/Kolybri-App/issues)<br>
 Feel free to take part in the project through pull requests:<br>
-[https://github.com/Kolybri-Lab/EcoleDirectePlus-Mobile/pulls](https://github.com/Kolybri-Lab/EcoleDirectePlus-Mobile/pulls)<br>
+[https://github.com/Kolybri-Lab/Kolybri/pulls](https://github.com/Kolybri-Lab/Kolybri-App/pulls)<br>
 We'd love to collaborate with you 🤝<br>
 
 Meet the Kolybri community by joining the [Discord server](https://discord.gg/AKAqXfTgvE).
@@ -58,7 +56,7 @@ npx expo start
 
 ## Code of Conduct
 
-To help keep the Kolybri community welcoming to everyone, please review and follow the [Code of Conduct](https://github.com/Kolybri-Lab/EcoleDirectePlus-Mobile/blob/main/CODE_OF_CONDUCT.md).
+To help keep the Kolybri community welcoming to everyone, please review and follow the [Code of Conduct](https://github.com/Kolybri-Lab/Kolybri-App/blob/main/CODE_OF_CONDUCT.md).
 
 ## Security Vulnerabilities
 

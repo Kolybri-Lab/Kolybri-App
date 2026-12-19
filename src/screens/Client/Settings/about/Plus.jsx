@@ -23,8 +23,8 @@ export default function PlusScreen({ route }) {
 
     const infos = {
         "Nom de l'application": Application.applicationName,
-        Version: Application.nativeApplicationVersion,
-        "Commit": commitHash,
+        Version: Constants.expoConfig?.version,
+        Commit: commitHash,
         "Numéro de build": Application.nativeBuildVersion,
     };
 
@@ -138,3 +138,4 @@ export default function PlusScreen({ route }) {
         </SettingSectionLayout>
     );
 }
+
