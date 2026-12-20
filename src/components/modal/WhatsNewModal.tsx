@@ -1,229 +1,148 @@
-import { Text } from "@/components/core";
 import { useTheme } from "@/hooks/useThemeStore";
-import { AnnouncementItem, WhatsNewItem } from "@/hooks/useWhatsNew";
+import type { AnnouncementItem, WhatsNewItem } from "@/hooks/useWhatsNew";
+import { ClassicUpdateCard } from "@/updates/components/ClassicUpdateModal";
 import { isInternalUrl, openUrl } from "@/utils/url";
 import * as Application from "expo-application";
 import { Link } from "lucide-react-native";
 import { type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 import {
     BatteryOptimizationPopup,
     NotificationPromptPopup,
     SharePopup,
+    SystemPopupCard,
 } from "./SystemAnnouncementPopup";
 
-type Props = {
+interface WhatsNewModalProps {
     item: WhatsNewItem | null;
     dismiss: () => void;
     topVisual?: ReactNode;
     bottomVisual?: ReactNode;
-};
+}
+
+interface AnnouncementPopupProps {
+    announcement: AnnouncementItem;
+    dismiss: () => void;
+    topVisual?: ReactNode;
+    bottomVisual?: ReactNode;
+}
+
+const noop = () => undefined;
+
+function isBlockingWhatsNewItem(item: WhatsNewItem): boolean {
+    return (
+        item.kind === "notification_prompt" ||
+        item.kind === "battery_optimization_prompt" ||
+        item.kind === "app_update"
+    );
+}
+
+function AnnouncementPopup({
+    announcement,
+    dismiss,
+    topVisual,
+    bottomVisual,
+}: AnnouncementPopupProps) {
+    const { colors } = useTheme();
+    const link = announcement.link;
+    const hasLink = Boolean(link);
+
+    const handlePrimaryPress = () => {
+        if (!link) {
+            dismiss();
+            return;
+        }
+        if (isInternalUrl(link.url)) {
+            dismiss();
+        }
+        openUrl(link.url);
+    };
+
+    return (
+        <SystemPopupCard
+            topVisual={topVisual}
+            bottomVisual={bottomVisual}
+            title={announcement.title}
+            badge={
+                hasLink
+                    ? undefined
+                    : `v${Application.nativeApplicationVersion ?? "0.0.0"}`
+            }
+            description={announcement.message}
+            primaryLabel={link?.label ?? "Fermer"}
+            primaryIcon={
+                hasLink ? (
+                    <Link color={colors.text.onBrand} size={14} />
+                ) : undefined
+            }
+            onPrimaryPress={handlePrimaryPress}
+            secondaryLabel={hasLink ? "Fermer" : undefined}
+            onSecondaryPress={hasLink ? dismiss : undefined}
+        />
+    );
+}
 
 export default function WhatsNewModal({
     item,
     dismiss,
     topVisual,
     bottomVisual,
-}: Props) {
+}: WhatsNewModalProps) {
     const { colors } = useTheme();
     if (!item) return null;
 
-    const isBlockingPrompt =
-        item.kind === "notification_prompt" ||
-        item.kind === "battery_optimization_prompt";
-    const isSystemPopup = isBlockingPrompt || item.kind === "share";
+    const isBlocking = isBlockingWhatsNewItem(item);
+
+    const renderContent = () => {
+        switch (item.kind) {
+            case "notification_prompt":
+                return <NotificationPromptPopup dismiss={dismiss} />;
+            case "battery_optimization_prompt":
+                return <BatteryOptimizationPopup dismiss={dismiss} />;
+            case "share":
+                return <SharePopup embedded dismiss={dismiss} />;
+            case "app_update":
+                return <ClassicUpdateCard />;
+            case "announcement":
+                return (
+                    <AnnouncementPopup
+                        announcement={item.announcement}
+                        dismiss={dismiss}
+                        topVisual={topVisual}
+                        bottomVisual={bottomVisual}
+                    />
+                );
+        }
+    };
 
     return (
         <Modal
             visible
             transparent
             animationType="fade"
-            onRequestClose={isBlockingPrompt ? () => {} : dismiss}
+            onRequestClose={isBlocking ? noop : dismiss}
         >
             <View
-                style={{
-                    flex: 1,
-                    justifyContent: "center",
-                    alignItems: isSystemPopup ? "center" : undefined,
-                    padding: isSystemPopup ? 24 : 22,
-                    backgroundColor: colors.background.modal,
-                }}
+                style={[
+                    styles.backdrop,
+                    { backgroundColor: colors.background.modal },
+                ]}
             >
                 <Pressable
-                    onPress={isBlockingPrompt ? undefined : dismiss}
+                    onPress={isBlocking ? undefined : dismiss}
                     style={StyleSheet.absoluteFill}
                 />
-                {item.kind === "notification_prompt" ? (
-                    <NotificationPromptPopup dismiss={dismiss} />
-                ) : item.kind === "battery_optimization_prompt" ? (
-                    <BatteryOptimizationPopup dismiss={dismiss} />
-                ) : item.kind === "share" ? (
-                    <SharePopup embedded dismiss={dismiss} />
-                ) : (
-                    <View
-                        style={{
-                            width: "100%",
-                            maxHeight: "80%",
-                            alignItems: "center",
-                        }}
-                    >
-                        {topVisual}
-                        <View
-                            style={{
-                                backgroundColor: colors.surface.default,
-                                borderRadius: 28,
-                                padding: 20,
-                                flexShrink: 1,
-                                width: "100%",
-                                zIndex: 2,
-                            }}
-                        >
-                            <AnnouncementLayout
-                                announcement={item.announcement}
-                            />
-
-                            <View
-                                style={{
-                                    marginTop: 16,
-                                    flexDirection: "row",
-                                    justifyContent: "space-between",
-                                    alignItems: "center",
-                                    gap: 10,
-                                }}
-                            >
-                                {item.announcement.link ? (
-                                    <Pressable
-                                        accessibilityRole="link"
-                                        onPress={() => {
-                                            const url =
-                                                item.announcement.link?.url;
-                                            if (isInternalUrl(url)) {
-                                                dismiss();
-                                            }
-                                            openUrl(url);
-                                        }}
-                                        hitSlop={6}
-                                        style={({ pressed }) => ({
-                                            backgroundColor:
-                                                colors.brand.primary,
-                                            paddingVertical: 5,
-                                            paddingHorizontal: 12,
-                                            borderRadius: 100,
-                                            opacity: pressed ? 0.8 : 1,
-                                            flexShrink: 1,
-                                        })}
-                                    >
-                                        <View
-                                            style={{
-                                                flexDirection: "row",
-                                                gap: 5,
-                                                alignItems: "center",
-                                                flexShrink: 1,
-                                            }}
-                                        >
-                                            <Text
-                                                preset="control.sm"
-                                                size={13}
-                                                color={colors.text.onBrand}
-                                                oneLine
-                                                style={{ flexShrink: 1 }}
-                                            >
-                                                {item.announcement.link.label}
-                                            </Text>
-                                            <View style={{ flexShrink: 0 }}>
-                                                <Link
-                                                    color={colors.text.onBrand}
-                                                    size={12}
-                                                />
-                                            </View>
-                                        </View>
-                                    </Pressable>
-                                ) : (
-                                    <Text
-                                        preset="meta.sm"
-                                        size={13}
-                                        color={colors.text.secondary}
-                                        oneLine
-                                        style={{ marginLeft: 6, flexShrink: 1 }}
-                                    >
-                                        v
-                                        {Application.nativeApplicationVersion ??
-                                            "0.0.0"}
-                                    </Text>
-                                )}
-
-                                <Pressable
-                                    onPress={dismiss}
-                                    accessibilityRole="button"
-                                    hitSlop={6}
-                                    style={({ pressed }) => ({
-                                        paddingVertical: 5,
-                                        paddingHorizontal: 12,
-                                        borderRadius: 100,
-                                        borderWidth: 1,
-                                        borderColor: colors.brand.primary,
-                                        opacity: pressed ? 0.7 : 1,
-                                        flexShrink: 0,
-                                    })}
-                                >
-                                    <Text
-                                        preset="control.sm"
-                                        size={13}
-                                        color={colors.brand.primary}
-                                        oneLine
-                                    >
-                                        Fermer
-                                    </Text>
-                                </Pressable>
-                            </View>
-                        </View>
-                        {bottomVisual}
-                    </View>
-                )}
+                {renderContent()}
             </View>
         </Modal>
     );
 }
 
-function AnnouncementLayout({
-    announcement,
-}: {
-    announcement: AnnouncementItem;
-}) {
-    const { colors } = useTheme();
-    return (
-        <View style={{ flexShrink: 1 }}>
-            <Text
-                preset="heading.page"
-                size={22}
-                weight="semibold"
-                style={{
-                    marginLeft: 6,
-                    marginBottom: 8,
-                }}
-            >
-                {announcement.title}
-            </Text>
-            <ScrollView
-                style={{
-                    flexShrink: 1,
-                    marginTop: 6,
-                    maxHeight: 280,
-                }}
-                contentContainerStyle={{
-                    paddingHorizontal: 6,
-                    paddingVertical: 4,
-                }}
-                showsVerticalScrollIndicator={false}
-            >
-                <Text
-                    preset="body.md"
-                    color={colors.text.secondary}
-                    align="left"
-                >
-                    {announcement.message}
-                </Text>
-            </ScrollView>
-        </View>
-    );
-}
+const styles = StyleSheet.create({
+    backdrop: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        padding: 24,
+    },
+});

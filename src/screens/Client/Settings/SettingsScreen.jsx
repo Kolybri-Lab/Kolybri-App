@@ -15,8 +15,16 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
+import { isProductionUpdatesChannel } from "@/updates/updateConfig";
+import { useUpdateStore } from "@/updates/useUpdateStore";
 import { useNavigation } from "@react-navigation/native";
-import { Bell, Palette, SlidersHorizontal } from "lucide-react-native";
+import * as Updates from "expo-updates";
+import {
+    Bell,
+    Download,
+    Palette,
+    SlidersHorizontal,
+} from "lucide-react-native";
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -33,19 +41,31 @@ function SettingsSection({ options }) {
                 <Section
                     icon={opt.icon}
                     label={opt.label}
-                    onPress={() =>
-                        navigation.navigate(opt.route, {
-                            label: opt.label,
-                        })
+                    subtitle={opt.subtitle}
+                    disabled={opt.disabled}
+                    height={opt.height}
+                    onPress={
+                        opt.onPress ??
+                        (() =>
+                            navigation.navigate(opt.route, {
+                                label: opt.label,
+                            }))
                     }
                     //backgroundColor={withAlpha(colors.text.primary, 0.1)}
                     index={index}
                     totalLength={options.length}
                     radiusExt={RADIUS_EXT}
                     radiusInt={RADIUS_INT}
-                    key={opt.label}
+                    key={opt.key ?? opt.label}
                 >
-                    <Chevron size={16} fill={withAlpha(colors.text.primary, 0.3)} />
+                    {opt.right !== undefined ? (
+                        opt.right
+                    ) : (
+                        <Chevron
+                            size={16}
+                            fill={withAlpha(colors.text.primary, 0.3)}
+                        />
+                    )}
                 </Section>
             ))}
         </View>
@@ -57,6 +77,23 @@ export default function SettingsScreen({}) {
     const { colors } = useTheme();
     const navigation = useNavigation();
     const profile = useUserStore((state) => state.profile);
+    const token = useUserStore((state) => state.token);
+    const updateStatus = useUpdateStore((state) => state.status);
+    const availableUpdate = useUpdateStore((state) => state.availableUpdate);
+    const updateErrorMessage = useUpdateStore((state) => state.errorMessage);
+    const checkForProdUpdate = useUpdateStore(
+        (state) => state.checkForProdUpdate
+    );
+    const openUpdateModal = useUpdateStore((state) => state.openUpdateModal);
+    const restartToApplyUpdate = useUpdateStore(
+        (state) => state.restartToApplyUpdate
+    );
+    const markUpToDate = useUpdateStore((state) => state.markUpToDate);
+    const isProdUpdates = isProductionUpdatesChannel(
+        Updates.isEnabled,
+        Updates.channel
+    );
+    const showUpdateOption = isProdUpdates || token === "guest_token";
 
     const accountOptions = [
         {
@@ -113,7 +150,103 @@ export default function SettingsScreen({}) {
             route: routesNames.settings.app_settings.notifications,
         },
     ];
+    const getProdUpdateOption = () => {
+        const icon = (
+            <Download
+                size={ICON_SIZE}
+                opacity={0.8}
+                color={colors.text.primary}
+            />
+        );
+
+        if (availableUpdate) {
+            return {
+                key: "prod-updates",
+                label: "Mise à jour prête",
+                subtitle: availableUpdate.version
+                    ? `Version ${availableUpdate.version} — redémarrer pour appliquer`
+                    : "Redémarrer pour appliquer la mise à jour",
+                height: 64,
+                icon,
+                onPress: openUpdateModal,
+                right: (
+                    <View
+                        style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 4,
+                            borderRadius: 50,
+                            backgroundColor: withAlpha(
+                                colors.brand.primary,
+                                0.14
+                            ),
+                        }}
+                    >
+                        <Text
+                            preset="meta.sm"
+                            weight="semibold"
+                            color={colors.brand.primary}
+                        >
+                            Voir
+                        </Text>
+                    </View>
+                ),
+            };
+        }
+
+        if (updateStatus === "silent-ready") {
+            return {
+                key: "prod-updates",
+                label: "Correctif prêt",
+                subtitle: "Appuyez pour redémarrer et appliquer",
+                height: 64,
+                icon,
+                onPress: restartToApplyUpdate,
+            };
+        }
+
+        if (updateStatus === "checking" || updateStatus === "downloading") {
+            return {
+                key: "prod-updates",
+                label:
+                    updateStatus === "downloading"
+                        ? "Téléchargement..."
+                        : "Vérification...",
+                disabled: true,
+                icon,
+                right: (
+                    <ActivityIndicator
+                        size="small"
+                        color={colors.brand.primary}
+                    />
+                ),
+            };
+        }
+
+        const subtitle =
+            updateStatus === "up-to-date"
+                ? "Votre application est à jour"
+                : updateStatus === "error"
+                  ? (updateErrorMessage ?? "Erreur lors de la vérification")
+                  : undefined;
+
+        return {
+            key: "prod-updates",
+            label: "Vérifier les mises à jour",
+            subtitle,
+            height: subtitle ? 64 : 54,
+            icon,
+            onPress: () => {
+                if (isProdUpdates) {
+                    checkForProdUpdate({ manual: true });
+                } else {
+                    markUpToDate();
+                }
+            },
+        };
+    };
+
     const aboutOptions = [
+        ...(showUpdateOption ? [getProdUpdateOption()] : []),
         {
             label: "Notes de version",
             icon: (

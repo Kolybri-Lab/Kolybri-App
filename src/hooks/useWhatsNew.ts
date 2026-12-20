@@ -8,6 +8,7 @@ import { AppState, Platform } from "react-native";
 import { createMMKV } from "react-native-mmkv";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { useUpdateStore } from "@/updates/useUpdateStore";
 import { useSettingsStore } from "./useSettingsStore";
 
 // Zustand store declaration
@@ -23,9 +24,11 @@ export interface WhatsNewStoreState {
     lastSeenVersion: string | null;
     seenAnnouncementIds: string[];
     hasHydrated: boolean;
+    isClientActive: boolean;
     testItem: WhatsNewItem | null;
     osPermissionGranted: boolean;
     setHasHydrated: (v: boolean) => void;
+    setClientActive: (v: boolean) => void;
     setLastSeenVersion: (version: string) => void;
     markAnnouncementSeen: (id: string) => void;
     initialize: (version: string, announcementIds: string[]) => void;
@@ -63,6 +66,9 @@ export type WhatsNewItem =
       }
     | {
           kind: "share";
+      }
+    | {
+          kind: "app_update";
       };
 
 export const useWhatsNewStore = create<WhatsNewStoreState>()(
@@ -71,9 +77,12 @@ export const useWhatsNewStore = create<WhatsNewStoreState>()(
             lastSeenVersion: null,
             seenAnnouncementIds: [],
             hasHydrated: false,
+            isClientActive: false,
             testItem: null,
             osPermissionGranted: false,
             setHasHydrated: (v: boolean) => set({ hasHydrated: v }),
+            setClientActive: (isClientActive: boolean) =>
+                set({ isClientActive }),
             setLastSeenVersion: (v: string) => set({ lastSeenVersion: v }),
             markAnnouncementSeen: (id: string) =>
                 set((s) => ({
@@ -138,11 +147,15 @@ export function useWhatsNew() {
     const seenAnnouncementIds = useWhatsNewStore((s) => s.seenAnnouncementIds);
     const markAnnouncementSeen = useWhatsNewStore((s) => s.markAnnouncementSeen);
     const hasHydrated = useWhatsNewStore((s) => s.hasHydrated);
+    const isClientActive = useWhatsNewStore((s) => s.isClientActive);
+    const isUpdateModalVisible = useUpdateStore((s) => s.isModalVisible);
+    const availableUpdate = useUpdateStore((s) => s.availableUpdate);
 
     const currentVersion = Application.nativeApplicationVersion ?? "1.0.0";
 
     const { data, isPending } = useQuery({
         queryKey: ["announcements"],
+        enabled: isClientActive,
         queryFn: async () => {
             const res = await fetch(
                 `${OFFICIAL_ANNOUNCEMENTS_URL}?t=${Date.now()}`,
@@ -196,6 +209,8 @@ export function useWhatsNew() {
     const [isBatteryBlocked, setIsBatteryBlocked] = useState(false);
 
     useEffect(() => {
+        if (!isClientActive) return;
+
         let mounted = true;
         const checkStatus = () => {
             getNotificationPermissionStatus()
@@ -239,6 +254,7 @@ export function useWhatsNew() {
             sub.remove();
         };
     }, [
+        isClientActive,
         updateNotifications,
         setOsPermissionGranted,
         hasPromptedNotifications,
@@ -254,6 +270,13 @@ export function useWhatsNew() {
 
     const item = useMemo<WhatsNewItem | null>(() => {
         if (testItem) return testItem;
+
+        if (!isClientActive) {
+            return isUpdateModalVisible && availableUpdate
+                ? { kind: "app_update" }
+                : null;
+        }
+
         if (!hasHydrated) return null;
 
         const eligibleAnnouncements =
@@ -315,9 +338,14 @@ export function useWhatsNew() {
             return { kind: "battery_optimization_prompt" };
         }
 
+        if (isUpdateModalVisible && availableUpdate) {
+            return { kind: "app_update" };
+        }
+
         return null;
     }, [
         testItem,
+        isClientActive,
         data,
         hasHydrated,
         seenAnnouncementIds,
@@ -328,6 +356,8 @@ export function useWhatsNew() {
         notificationsEnabled,
         osPermissionGranted,
         isBatteryBlocked,
+        isUpdateModalVisible,
+        availableUpdate,
     ]);
 
     const dismiss = () => {
@@ -350,6 +380,10 @@ export function useWhatsNew() {
             return;
         }
         if (item.kind === "share") {
+            return;
+        }
+        if (item.kind === "app_update") {
+            useUpdateStore.getState().deferUpdate();
             return;
         }
         markAnnouncementSeen(item.announcement.id);

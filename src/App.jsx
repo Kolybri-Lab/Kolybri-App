@@ -12,9 +12,16 @@ import {
     teardownNetworkListeners,
 } from "./services/networkListener";
 import { useNotificationLifecycle } from "./services/notifications/useNotificationLifecycle";
+import WhatsNewModal from "./components/modal/WhatsNewModal";
+import { useWhatsNew } from "./hooks/useWhatsNew";
 import { UpdateNotifier } from "./updates/components/UpdateNotifer";
 
 SplashScreen.preventAutoHideAsync();
+
+function WhatsNewHost() {
+    const { item, dismiss } = useWhatsNew();
+    return <WhatsNewModal item={item} dismiss={dismiss} />;
+}
 
 export default function App() {
     const [fontLoaded] = useFonts(fonts);
@@ -53,6 +60,7 @@ export default function App() {
     return (
         <RootProviders>
             <UpdateNotifier />
+            <WhatsNewHost />
             <AuthNavigator />
         </RootProviders>
     );
