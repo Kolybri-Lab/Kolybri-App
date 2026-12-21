@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 38 340 290" fill="none">
+  <defs>
+    <clipPath id="piouman-body-clip">
+      <rect x="137" y="109" width="126" height="182" rx="54" />
+    </clipPath>
+  </defs>
+
+  <g id="error-badge" transform="translate(312 88) rotate(12) scale(0.86)">
+    <path d="M 0 -40 L -46 36 L 46 36 Z" fill="#EF4444" stroke="#EF4444" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M -21 -5 L -33 15" stroke="#FCA5A5" stroke-width="6.5" stroke-linecap="round" opacity="0.5" />
+    <g id="error-exclamation">
+      <path d="M 0 -15 L 0 10" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" />
+      <circle cx="0" cy="27" r="6" fill="#FFFFFF" />
+    </g>
+  </g>
+
+  <g id="piouman" transform="translate(200 220) rotate(-5) scale(1.12) translate(-200 -200)">
+    <g id="alert-ticks" stroke="#EF4444" stroke-width="8.5" stroke-linecap="round">
+      <path d="M 136 105 L 126 92" />
+      <path d="M 122 124 L 106 118" />
+    </g>
+
+    <rect id="piouman-body" x="137" y="109" width="126" height="182" rx="54" fill="#3A92FD" />
+
+    <g clip-path="url(#piouman-body-clip)">
+      <path id="piouman-wing-free" d="M 137 196 C 168 184 192 204 188 238 C 184 268 158 282 137 274 Z" fill="#9BC8FD" />
+    </g>
+
+    <g id="piouman-face">
+      <g id="eye-glitch-dashes">
+        <rect x="184" y="148.5" width="7" height="2" rx="1" fill="#FCA5A5" opacity="0.9" />
+        <rect x="186" y="158" width="5.5" height="2.2" rx="1.1" fill="#9BC8FD" />
+        <rect x="185" y="168" width="6.5" height="2" rx="1" fill="#EF4444" opacity="0.85" />
+        <rect x="212" y="153.5" width="7" height="2" rx="1" fill="#FFFFFF" opacity="0.65" />
+        <rect x="213" y="165" width="6" height="2" rx="1" fill="#FCA5A5" opacity="0.85" />
+        <rect x="240" y="149.5" width="6" height="2" rx="1" fill="#9BC8FD" />
+        <rect x="240" y="159.5" width="6.5" height="2.5" rx="1.25" fill="#EF4444" opacity="0.85" />
+        <rect x="240" y="168.5" width="5.5" height="2" rx="1" fill="#FCA5A5" opacity="0.9" />
+      </g>
+
+      <g id="eye-left" transform="translate(201 159)">
+        <g id="eye-left-glitch">
+          <rect x="-7" y="-10.5" width="8" height="2.2" fill="#9BC8FD" opacity="0.9" />
+          <rect x="-3.5" y="-10.5" width="8" height="2.2" fill="#EF4444" opacity="0.8" />
+          <rect x="-5.5" y="-10.5" width="9" height="2.2" fill="#FFFFFF" />
+          <rect x="-1.5" y="-7.2" width="9.5" height="3.2" fill="#FCA5A5" opacity="0.9" />
+          <rect x="-3" y="-7.2" width="10" height="3.2" fill="#FFFFFF" />
+          <rect x="-8.5" y="-2.8" width="9.5" height="2.4" fill="#EF4444" opacity="0.85" />
+          <rect x="-6" y="-2.8" width="10" height="2.4" fill="#9BC8FD" opacity="0.85" />
+          <rect x="-7.5" y="-2.8" width="9.5" height="2.4" fill="#FFFFFF" />
+          <rect x="-0.5" y="0.8" width="9.5" height="4" fill="#9BC8FD" />
+          <rect x="0.5" y="0.8" width="8.5" height="4" fill="#FCA5A5" opacity="0.85" />
+          <rect x="-2" y="0.8" width="10" height="4" fill="#FFFFFF" />
+          <rect x="-7.5" y="5.8" width="9.5" height="2.5" fill="#FCA5A5" opacity="0.9" />
+          <rect x="-5" y="5.8" width="9.5" height="2.5" fill="#FFFFFF" />
+          <rect x="-1" y="9.2" width="7.5" height="2" fill="#9BC8FD" opacity="0.85" />
+          <rect x="-3.5" y="9.2" width="8" height="2" fill="#EF4444" opacity="0.75" />
+          <rect x="-2" y="9.2" width="7.5" height="2" fill="#FFFFFF" />
+        </g>
+      </g>
+
+      <g id="eye-right" transform="translate(230 159)">
+        <g id="eye-right-glitch">
+          <rect x="-2" y="-10.5" width="8" height="2.2" fill="#FCA5A5" opacity="0.9" />
+          <rect x="0.5" y="-10.5" width="7.5" height="2.2" fill="#9BC8FD" opacity="0.85" />
+          <rect x="-3.5" y="-10.5" width="9" height="2.2" fill="#FFFFFF" />
+          <rect x="-8" y="-7.2" width="9.5" height="3.2" fill="#9BC8FD" opacity="0.9" />
+          <rect x="-6" y="-7.2" width="10" height="3.2" fill="#FFFFFF" />
+          <rect x="-0.5" y="-2.8" width="9.5" height="4.8" fill="#EF4444" opacity="0.8" />
+          <rect x="-2" y="-2.8" width="9.5" height="4.8" fill="#FCA5A5" opacity="0.85" />
+          <rect x="-1" y="-2.8" width="10" height="4.8" fill="#FFFFFF" />
+          <rect x="-8.5" y="3.2" width="9.5" height="2.1" fill="#FCA5A5" opacity="0.9" />
+          <rect x="-6" y="3.2" width="9.5" height="2.1" fill="#9BC8FD" opacity="0.85" />
+          <rect x="-7" y="3.2" width="9.5" height="2.1" fill="#FFFFFF" />
+          <rect x="-0.5" y="6.2" width="8.5" height="2.4" fill="#9BC8FD" opacity="0.9" />
+          <rect x="-2.5" y="6.2" width="9" height="2.4" fill="#FFFFFF" />
+          <rect x="-7" y="9.4" width="7.5" height="2" fill="#EF4444" opacity="0.8" />
+          <rect x="-4" y="9.4" width="8" height="2" fill="#9BC8FD" opacity="0.85" />
+          <rect x="-5.5" y="9.4" width="7.5" height="2" fill="#FFFFFF" />
+        </g>
+      </g>
+
+      <path d="M 221 177.5 L 266 182.5 L 221 187.5 Z" fill="#034392" stroke="#034392" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+  </g>
+</svg>

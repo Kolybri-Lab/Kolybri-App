@@ -10,6 +10,7 @@ import {
 
 import { ScreenStack } from "@/components";
 import { Text } from "@/components/core";
+import { ErrorMascot } from "@/components/svg";
 import { KolybriFreeLottie, type AnimatedLottieHandle } from "@/components/lottie";
 import { motivationSentences } from "@/constants/features/homeworksConfig";
 import { useHomeworks } from "@/features/homeworks";
@@ -184,6 +185,7 @@ export default function HomeworksContent() {
                             gap: 14,
                         }}
                     >
+                        <ErrorMascot size={280} />
                         <Text
                             preset="heading.section"
                             weight="bold"

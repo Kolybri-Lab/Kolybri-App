@@ -1,4 +1,5 @@
 import { Selector, Text } from "@/components";
+import { ErrorMascot } from "@/components/svg";
 import { API } from "@/constants/api/api";
 import { useGrades } from "@/features/grades";
 import DisciplineGroupItem from "@/features/grades/components/DisciplineGroupItem";
@@ -166,6 +167,7 @@ export default function GradesContent() {
                     gap: 14,
                 }}
             >
+                <ErrorMascot size={280} />
                 <Text preset="heading.section" weight="bold" align="center">
                     Impossible de charger les notes
                 </Text>

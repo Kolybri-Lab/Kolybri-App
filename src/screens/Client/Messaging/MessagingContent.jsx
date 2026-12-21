@@ -1,5 +1,5 @@
 import { ScreenStack, Selector, Text, TextInput } from "@/components";
-import { Search } from "@/components/svg";
+import { ErrorMascot, Search } from "@/components/svg";
 import { useMessaging } from "@/features/messaging";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
@@ -160,6 +160,7 @@ export default function MessagingContent() {
                         gap: 14,
                     }}
                 >
+                    <ErrorMascot size={280} />
                     <Text preset="heading.section" weight="bold" align="center">
                         Impossible de charger les messages
                     </Text>

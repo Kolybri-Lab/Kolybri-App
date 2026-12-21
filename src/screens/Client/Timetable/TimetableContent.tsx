@@ -1,4 +1,5 @@
 import { Selector, Text } from "@/components";
+import { ErrorMascot } from "@/components/svg";
 import { DayViewProps, useTimetable } from "@/features/timetable";
 import { flattenDays } from "@/features/timetable/utils/sort";
 import { useCurrentTime } from "@/hooks/useCurrentTime";
@@ -66,7 +67,10 @@ export default function TimetableContent() {
 
     const day = useMemo(() => days[dayIndex], [days, dayIndex]);
     const isWeekUnavailableOffline =
-        isOfflineMode && !isLoading && (!day || !hasSelectedWeek);
+        isOfflineMode &&
+        !isLoading &&
+        timetableState.status !== "error" &&
+        (!day || !hasSelectedWeek);
 
     const goToToday = useCallback(() => {
         setSelectedDate(isoDate || dayjs().format("YYYY-MM-DD"));
@@ -93,7 +97,7 @@ export default function TimetableContent() {
     }
 
     // Fullscreen error placeholder (TODO: remplacer par animation dédiée)
-    if (!isWeekUnavailableOffline && timetableState.status === "error") {
+    if (timetableState.status === "error") {
         return (
             <SafeAreaView
                 edges={["top"]}
@@ -105,6 +109,7 @@ export default function TimetableContent() {
                     gap: 14,
                 }}
             >
+                <ErrorMascot size={280} />
                 <Text preset="heading.section" weight="bold" align="center">
                     Impossible de charger l'emploi du temps
                 </Text>

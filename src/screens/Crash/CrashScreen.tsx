@@ -8,7 +8,8 @@ import {
     ScrollView,
 } from "react-native";
 import { CopyButton } from "@/components/core";
-import { TriangleAlert, RotateCcw } from "lucide-react-native";
+import { ErrorMascot } from "@/components/svg";
+import { RotateCcw } from "lucide-react-native";
 
 export function CrashScreen({
     error,
@@ -28,7 +29,7 @@ export function CrashScreen({
     return (
         <View style={styles.container}>
             <View style={styles.content}>
-                <TriangleAlert size={100} color="#FF4D4D" strokeWidth={2} />
+                <ErrorMascot size={280} />
                 <Text style={styles.title}>Une erreur est survenue</Text>
                 <Text style={styles.subtitle}>
                     L'application a rencontré un problème inattendu.
