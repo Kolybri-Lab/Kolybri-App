@@ -71,3 +71,39 @@ jobs:
               run: |
                   eas build --platform android --profile production \
                     --non-interactive --wait --auto-submit
+
+    notify-discord:
+        needs: [apk-github-release, aab-play-store]
+        runs-on: ubuntu-latest
+        steps:
+            - name: Send changelog to Discord
+              env:
+                  WEBHOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK_URL }}
+              run: |
+                  curl -fsSL "https://kolybri-lab.github.io/kolybri-announcements/changelog.json?t=$(date +%s)" -o "$RUNNER_TEMP/changelog.json"
+                  VERSION="${GITHUB_REF_NAME#v}"
+                  rel=$(jq -c --arg v "$VERSION" '.[] | select(.version == $v)' "$RUNNER_TEMP/changelog.json")
+                  test -n "$rel" || { echo "Aucune entrée pour $VERSION dans le changelog"; exit 1; }
+
+                  payload=$(echo "$rel" | jq '
+                    def section($t; $name):
+                      [.changes[] | select(.type == $t) | "• " + .text] as $l
+                      | if ($l | length) > 0
+                        then [{ name: $name, value: ($l | join("\n")), inline: false }]
+                        else [] end;
+
+                    {
+                      username: "Kolybri",
+                      embeds: [{
+                        title: ("🚀 Kolybri v" + .version + (if .title then " — " + .title else "" end)),
+                        color: 5763719,
+                        fields: (
+                          section("new"; "✨ Nouveautés")
+                          + section("improved"; "⚡ Améliorations")
+                          + section("fix"; "🔧 Corrections")
+                        ),
+                        footer: { text: "Changelog" },
+                        timestamp: (.date + "T12:00:00Z")
+                      }]
+                    }')
+                  curl -fsSL -H "Content-Type: application/json" -d "$payload" "$WEBHOOK"
