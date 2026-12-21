@@ -1,5 +1,5 @@
 import { Selector, Text } from "@/components";
-import { ErrorMascot } from "@/components/svg";
+import { BoxMascot, ErrorMascot } from "@/components/svg";
 import { DayViewProps, useTimetable } from "@/features/timetable";
 import { flattenDays } from "@/features/timetable/utils/sort";
 import { useCurrentTime } from "@/hooks/useCurrentTime";
@@ -156,6 +156,7 @@ export default function TimetableContent() {
                         gap: 12,
                     }}
                 >
+                    <BoxMascot size={280} />
                     <Text preset="heading.section" weight="bold" align="center">
                         Aucun cours prévu
                     </Text>

@@ -1,5 +1,5 @@
 import { Selector, Text } from "@/components";
-import { ErrorMascot } from "@/components/svg";
+import { BoxMascot, ErrorMascot } from "@/components/svg";
 import { API } from "@/constants/api/api";
 import { useGrades } from "@/features/grades";
 import DisciplineGroupItem from "@/features/grades/components/DisciplineGroupItem";
@@ -216,6 +216,7 @@ export default function GradesContent() {
                     gap: 12,
                 }}
             >
+                <BoxMascot size={280} />
                 <Text preset="heading.section" weight="bold" align="center">
                     Aucune note pour le moment
                 </Text>
@@ -311,6 +312,7 @@ export default function GradesContent() {
                                 gap: 8,
                             }}
                         >
+                            <BoxMascot size={220} />
                             <Text preset="cardTitle.md" align="center">
                                 Aucune note sur cette période
                             </Text>

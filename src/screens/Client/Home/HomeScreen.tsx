@@ -1,5 +1,5 @@
 import { ScreenStack, Text } from "@/components";
-import { ErrorMascot } from "@/components/svg";
+import { BoxMascot, ErrorMascot } from "@/components/svg";
 import { useGrades } from "@/features/grades";
 import ActiveCourseCard from "@/features/home/components/ActiveCourseCard";
 import GeneralAveragePreview from "@/features/home/components/GeneralAveragePreview";
@@ -247,6 +247,7 @@ export default function HomeScreen() {
                                 gap: 10,
                             }}
                         >
+                            <BoxMascot size={260} />
                             <Text
                                 preset="heading.section"
                                 weight="bold"

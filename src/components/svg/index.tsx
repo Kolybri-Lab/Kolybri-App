@@ -15,6 +15,7 @@ import FrenchFlagSvg from "assets/svg/flags/french-flag.svg";
 import DiscordSvg from "assets/svg/logos/discord.svg";
 import GithubSvg from "assets/svg/logos/github.svg";
 import KolybriSvg from "assets/svg/logos/kolybri.svg";
+import BoxMascotSvg from "assets/svg/kolybri/box.svg";
 import ErrorMascotSvg from "assets/svg/kolybri/error.svg";
 import NotificationModalSvg from "assets/svg/kolybri/notification-modal.svg";
 
@@ -141,6 +142,7 @@ export const FrenchFlag = createSvg(FrenchFlagSvg, { defaultSize: 30 });
 export const Discord = createSvg(DiscordSvg, { getColor: textPrimary });
 export const Github = createSvg(GithubSvg, { getColor: textPrimary });
 export const Kolybri = createSvg(KolybriSvg);
+export const BoxMascot = createSvg(BoxMascotSvg, { defaultSize: 280 });
 export const ErrorMascot = createSvg(ErrorMascotSvg, { defaultSize: 280 });
 export const NotificationMascot = createSvg(NotificationModalSvg, { defaultSize: 110 });
 

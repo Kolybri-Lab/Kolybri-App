@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 115 280 240" fill="none">
+  <defs>
+    <clipPath id="inside-box-clip">
+      <path d="M 0 0 L 400 0 L 400 228 L 294 228 L 200 266 L 106 228 L 0 228 Z" />
+    </clipPath>
+  </defs>
+
+  <g id="box-back">
+    <path d="M 106 228 L 200 190 L 177.2 177 Q 172 174 165.5 176.6 L 84.5 209.4 Q 78 212 83.2 215 Z" fill="#FBBF24" />
+    <path d="M 200 190 L 294 228 L 316.8 215 Q 322 212 315.5 209.4 L 234.5 176.6 Q 228 174 222.8 177 Z" fill="#D97706" />
+    <path d="M 106 228 L 200 190 L 294 228 L 200 266 Z" fill="#92400E" />
+    <path d="M 200 190 L 294 228 L 200 266 Z" fill="#78350F" opacity="0.55" />
+  </g>
+
+  <g id="piouman-inside" clip-path="url(#inside-box-clip)">
+    <g id="piouman" transform="translate(200 228) rotate(-5) scale(0.86) translate(-200 -200)">
+      <rect id="piouman-body" x="137" y="109" width="126" height="182" rx="54" fill="#3A92FD" />
+
+      <g id="piouman-face">
+        <path d="M -3 1.5 a 3 3 0 0 1 6 0 a 6 6 0 0 1 -12 0 a 9 9 0 0 1 18 0" transform="translate(201 163) scale(0.92)" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M -3 1.5 a 3 3 0 0 1 6 0 a 6 6 0 0 1 -12 0 a 9 9 0 0 1 18 0" transform="translate(230 163) scale(0.92)" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+    </g>
+  </g>
+
+  <g id="box-front">
+    <path d="M 106 228 L 200 266 L 200 342 L 113 306.8 Q 106 304 106 296 Z" fill="#FBBF24" />
+    <path d="M 200 266 L 294 228 L 294 296 Q 294 304 287 306.8 L 200 342 Z" fill="#D97706" />
+    <path d="M 106 228 L 200 266 L 180.5 290.4 Q 176 296 169 293.2 L 89 260.8 Q 82 258 86.5 252.4 Z" fill="#FCD34D" />
+    <path d="M 200 266 L 294 228 L 313.5 252.4 Q 318 258 311 260.8 L 231 293.2 Q 224 296 219.5 290.4 Z" fill="#FBBF24" />
+    <path d="M 110 245 L 154 263" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" opacity="0.55" />
+  </g>
+
+  <g id="wings-contact-shadow">
+    <path d="M 135 256 C 146 271 167 276 177 267 C 182 262 177 254 168 249 C 157 256 145 258 135 256 Z" fill="#D97706" opacity="0.28" />
+    <path d="M 265 252 C 254 267 233 272 223 263 C 218 258 223 250 232 245 C 243 252 255 254 265 252 Z" fill="#92400E" opacity="0.24" />
+  </g>
+
+  <g id="piouman-wings-gripping" fill="#9BC8FD">
+    <path d="M 144.5 215.6 C 130 222 124 242 136 257 C 148 270 167 273 176 265 C 182 259 175 248 164 243 C 154 238 147 232 145.3 224.2 Z" />
+    <path d="M 252.5 206.1 C 268 213 276 235 264 252 C 252 266 233 270 224 262 C 218 256 225 245 236 240 C 245 235 251 226 253.2 214.7 Z" />
+  </g>
+
+  <g id="piouman-beak" transform="translate(200 228) rotate(-5) scale(0.86) translate(-200 -200)">
+    <path d="M 221 177.5 L 266 182.5 L 221 187.5 Z" fill="#034392" stroke="#034392" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+</svg>

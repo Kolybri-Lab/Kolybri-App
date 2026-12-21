@@ -1,5 +1,5 @@
 import { ScreenStack, Selector, Text, TextInput } from "@/components";
-import { ErrorMascot, Search } from "@/components/svg";
+import { BoxMascot, ErrorMascot, Search } from "@/components/svg";
 import { useMessaging } from "@/features/messaging";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
@@ -208,6 +208,7 @@ export default function MessagingContent() {
                         gap: 12,
                     }}
                 >
+                    <BoxMascot size={280} />
                     <Text preset="heading.section" weight="bold" align="center">
                         Aucun message pour le moment
                     </Text>
@@ -382,6 +383,7 @@ export default function MessagingContent() {
                             gap: 8,
                         }}
                     >
+                        <BoxMascot size={220} />
                         {searchQuery.trim().length > 0 ? (
                             <>
                                 <Text preset="cardTitle.md" align="center">
