@@ -76,6 +76,8 @@ export default function HomeScreen() {
     const showProfilePhoto = useSettingsStore(
         (state) => state.display.showProfilePhoto
     );
+    const showsPhoto = showProfilePhoto && localPhotoUri != undefined;
+    const initials = `${profile?.name?.[0] ?? ""}${profile?.surname?.[0] ?? ""}`.toUpperCase();
 
     const getProfileImageSource = useCallback(
         (): ImageSourcePropType =>
@@ -110,14 +112,16 @@ export default function HomeScreen() {
                                 overflow: "hidden",
                                 borderRadius: 16,
                                 marginBottom: 18,
-                                opacity: 0.85,
-                                borderColor: colors.border.subtle,
+                                //opacity: showsPhoto ? 0.85 : 1,
+                                borderColor: withAlpha(colors.brand.primary, 0.35),
                                 borderWidth: 1.5,
                                 width: 46,
                                 height: 46,
                                 alignItems: "center",
                                 justifyContent: "center",
-                                backgroundColor: colors.surface.default,
+                                backgroundColor: showsPhoto
+                                    ? colors.surface.default
+                                    : withAlpha(colors.brand.primary, 0.14),
                             }}
                             onPress={() =>
                                 navigation.navigate(
@@ -128,14 +132,14 @@ export default function HomeScreen() {
                                 )
                             }
                         >
-                            {!showProfilePhoto || localPhotoUri == undefined ? (
+                            {!showsPhoto ? (
                                 <Text
-                                    preset="heading.section"
-                                    size={26}
-                                    family="petrona"
-                                    weight="semibold"
+                                    preset="heading.page"
+                                    size={17}
+                                    weight="bold"
+                                    color={colors.brand.primary}
                                 >
-                                    {name[0]}
+                                    {initials}
                                 </Text>
                             ) : (
                                 <Image
