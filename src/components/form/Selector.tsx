@@ -176,7 +176,7 @@ function DropdownMenu<T extends SelectorOption>({
                         <View style={styles.clip}>
                             <ScrollView
                                 nestedScrollEnabled
-                                showsVerticalScrollIndicator
+                                showsVerticalScrollIndicator={false}
                                 keyboardShouldPersistTaps="handled"
                                 style={{ maxHeight: layout.maxHeight }}
                             >
