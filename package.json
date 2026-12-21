@@ -1,6 +1,6 @@
 {
   "name": "kolybri",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "main": "index.js",
   "scripts": {
     "start": "APP_ENV=development expo start",
