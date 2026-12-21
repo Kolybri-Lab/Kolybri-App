@@ -14,6 +14,7 @@ import {
     ActivityIndicator,
     FlatList,
     RefreshControl,
+    ScrollView,
     StyleSheet,
     TouchableOpacity,
     View,
@@ -39,9 +40,8 @@ export default function MessagingContent() {
         name: "Reçus",
     });
     const {
-        data,
+        state: messagingState,
         isLoading,
-        isError,
         isFetchingNextPage,
         hasNextPage,
         fetchNextPage,
@@ -59,7 +59,9 @@ export default function MessagingContent() {
     const inputRef = useRef(null);
 
     const messages = useMemo(() => {
-        const flat = data?.pages.flatMap((page) => page[displayGroup.id]) ?? [];
+        const flat =
+            messagingState.data?.flatMap((page) => page[displayGroup.id] || []) ??
+            [];
         const deduped = dedupeById(flat);
 
         const query = searchQuery.trim().toLowerCase();
@@ -70,7 +72,7 @@ export default function MessagingContent() {
             const subject = item.subject?.toLowerCase() ?? "";
             return senderName.includes(query) || subject.includes(query);
         });
-    }, [data, searchQuery]);
+    }, [messagingState.data, displayGroup.id, searchQuery]);
 
     const renderMessageItem = useCallback(
         ({ item, index }) => (
@@ -80,9 +82,10 @@ export default function MessagingContent() {
                 messages={messages}
                 navigation={navigation}
                 token={token}
+                recoveryType={displayGroup.id}
             />
         ),
-        [messages, navigation, token]
+        [messages, navigation, token, displayGroup.id]
     );
 
     const transitionProgress = useSharedValue(0); // 0: button ; 1: input
@@ -123,13 +126,95 @@ export default function MessagingContent() {
         }
     };
 
-    if (isLoading) return <ActivityIndicator size="large" />;
-
-    if (isError) {
+    // Fullscreen loading placeholder (TODO: remplacer par animation dédiée)
+    if (messagingState.status === "loading") {
         return (
-            <View style={{ padding: 16 }}>
-                <Text>Une erreur est survenue lors du chargement des messages.</Text>
-            </View>
+            <ScreenStack horizontalSpacing={16}>
+                <View
+                    style={{
+                        flex: 1,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 12,
+                    }}
+                >
+                    <ActivityIndicator size="large" color={colors.brand.primary} />
+                    <Text preset="body.md" color={colors.text.secondary}>
+                        Chargement des messages...
+                    </Text>
+                </View>
+            </ScreenStack>
+        );
+    }
+
+    // Fullscreen error placeholder (TODO: remplacer par animation dédiée)
+    if (messagingState.status === "error") {
+        return (
+            <ScreenStack horizontalSpacing={16}>
+                <View
+                    style={{
+                        flex: 1,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingHorizontal: 24,
+                        gap: 14,
+                    }}
+                >
+                    <Text preset="heading.section" weight="bold" align="center">
+                        Impossible de charger les messages
+                    </Text>
+                    <Text preset="body.md" align="center" color={colors.text.secondary}>
+                        {messagingState.errorKind === "corrupted"
+                            ? "Les données reçues semblent corrompues."
+                            : messagingState.error?.message ||
+                              "Une erreur est survenue lors du chargement des messages."}
+                    </Text>
+                    <TouchableOpacity
+                        onPress={() => refetch()}
+                        style={{
+                            backgroundColor: colors.brand.primary,
+                            paddingHorizontal: 20,
+                            paddingVertical: 10,
+                            borderRadius: 12,
+                        }}
+                    >
+                        <Text preset="control.sm" color={colors.text.onBrand}>
+                            Réessayer
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            </ScreenStack>
+        );
+    }
+
+    // Fullscreen empty placeholder (TODO: remplacer par animation dédiée)
+    if (messagingState.status === "empty") {
+        return (
+            <ScreenStack horizontalSpacing={16}>
+                <ScrollView
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={isRefetching}
+                            onRefresh={refetch}
+                        />
+                    }
+                    contentContainerStyle={{
+                        flexGrow: 1,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingHorizontal: 24,
+                        gap: 12,
+                    }}
+                >
+                    <Text preset="heading.section" weight="bold" align="center">
+                        Aucun message pour le moment
+                    </Text>
+                    <Text preset="body.md" align="center" color={colors.text.secondary}>
+                        Ta boîte de réception est vide.
+                    </Text>
+                </ScrollView>
+            </ScreenStack>
         );
     }
 
@@ -286,8 +371,46 @@ export default function MessagingContent() {
                 }
                 showsVerticalScrollIndicator={false}
                 ListEmptyComponent={
-                    <View style={{ padding: 16 }}>
-                        <Text>Aucun message pour le moment.</Text>
+                    // Demi-screen empty placeholder (recherche sans résultat OU dossier/catégorie vide) (TODO: animation)
+                    <View
+                        style={{
+                            paddingVertical: 48,
+                            paddingHorizontal: 24,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 8,
+                        }}
+                    >
+                        {searchQuery.trim().length > 0 ? (
+                            <>
+                                <Text preset="cardTitle.md" align="center">
+                                    Aucun résultat
+                                </Text>
+                                <Text
+                                    preset="body.md"
+                                    align="center"
+                                    color={colors.text.secondary}
+                                >
+                                    Aucun message ne correspond à « {searchQuery} ».
+                                </Text>
+                            </>
+                        ) : (
+                            <Text
+                                preset="cardTitle.md"
+                                align="center"
+                                color={colors.text.secondary}
+                            >
+                                {displayGroup.id === "received"
+                                    ? "Aucun message reçu"
+                                    : displayGroup.id === "sent"
+                                      ? "Aucun message envoyé"
+                                      : displayGroup.id === "draft"
+                                        ? "Aucun message brouillon"
+                                        : displayGroup.id === "archived"
+                                          ? "Aucun message archivé"
+                                          : `Aucun message dans le dossier ${displayGroup.name}`}
+                            </Text>
+                        )}
                     </View>
                 }
                 ListFooterComponent={
@@ -303,7 +426,8 @@ export default function MessagingContent() {
     );
 }
 
-const MessageItem = memo(({ item, index, navigation, messages, token }) => {
+const MessageItem = memo(
+    ({ item, index, navigation, messages, token, recoveryType }) => {
     const BORDER_RADIUS_EXT = 28;
     const BORDER_RADIUS_INT = 6;
 
@@ -315,6 +439,7 @@ const MessageItem = memo(({ item, index, navigation, messages, token }) => {
                 navigation.navigate(routesNames.client.messaging.details, {
                     token: token,
                     message: item,
+                    recoveryType,
                 })
             }
             style={{

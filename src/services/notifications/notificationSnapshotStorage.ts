@@ -21,6 +21,7 @@ const SNAPSHOT_KEYS: Record<NotificationDomain, string> = {
 
 const SESSION_EXPIRED_NOTIFIED_KEY = "meta:sessionExpiredNotified";
 const DIRTY_DOMAINS_KEY = "meta:dirtyDomains";
+const REGISTERED_INTERVAL_KEY = "meta:registeredIntervalMinutes";
 
 const snapshotStorage = createMMKV({ id: "notification-snapshots" });
 
@@ -83,10 +84,24 @@ export function consumeDirtyDomains(): NotificationDomain[] {
     return domains;
 }
 
+export function getRegisteredInterval(): number | null {
+    const val = snapshotStorage.getNumber(REGISTERED_INTERVAL_KEY);
+    return val !== undefined ? val : null;
+}
+
+export function setRegisteredInterval(minutes: number | null): void {
+    if (minutes === null) {
+        snapshotStorage.remove(REGISTERED_INTERVAL_KEY);
+    } else {
+        snapshotStorage.set(REGISTERED_INTERVAL_KEY, minutes);
+    }
+}
+
 export function clearAllSnapshots(): void {
     (Object.keys(SNAPSHOT_KEYS) as NotificationDomain[]).forEach((domain) => {
         snapshotStorage.remove(SNAPSHOT_KEYS[domain]);
     });
     snapshotStorage.remove(SESSION_EXPIRED_NOTIFIED_KEY);
     snapshotStorage.remove(DIRTY_DOMAINS_KEY);
+    snapshotStorage.remove(REGISTERED_INTERVAL_KEY);
 }

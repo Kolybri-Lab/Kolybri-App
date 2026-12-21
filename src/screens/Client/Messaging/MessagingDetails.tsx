@@ -1,4 +1,5 @@
 import { GoBackHeader, ScreenStack, Text } from "@/components";
+import { CopyButton } from "@/components/core";
 import { File as FileIcon } from "@/components/svg";
 import { useMessageContent } from "@/features/messaging/hooks/useMessaging";
 import type { FormattedMessage, MessageAttachment } from "@/features/messaging/types";
@@ -8,6 +9,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
 import { FONT_FAMILIES } from "@/themes/tokens";
+import { htmlToPlainText } from "@/utils/clipboard";
 import { formatDate } from "@/utils/date";
 import { memo, type ComponentType, useCallback, useMemo, useState } from "react";
 import {
@@ -24,8 +26,9 @@ const GoBackHeaderView = GoBackHeader as ComponentType<any>;
 
 const RECOVERY_MODE_BY_TYPE: Record<string, "recipient" | "sender" | undefined> = {
     received: "recipient",
+    send: "sender",
     sent: "sender",
-    draft: undefined,
+    draft: "sender",
     archived: undefined,
 };
 
@@ -105,12 +108,13 @@ interface MessagingDetailsProps {
         params?: {
             token?: string;
             message?: FormattedMessage;
+            recoveryType?: string;
         };
     };
 }
 
 export default function MessagingDetails({ route }: MessagingDetailsProps) {
-    const { token = "", message } = route?.params || {};
+    const { token = "", message, recoveryType } = route?.params || {};
     const {
         id: messageId,
         type: typeOfRecovery = "received",
@@ -127,7 +131,10 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
         },
         subject = "",
     } = message || {};
-    const recoveryMode = RECOVERY_MODE_BY_TYPE[typeOfRecovery] ?? "recipient";
+    const recoveryMode =
+        RECOVERY_MODE_BY_TYPE[typeOfRecovery] ??
+        (recoveryType ? RECOVERY_MODE_BY_TYPE[recoveryType] : undefined) ??
+        "recipient";
 
     const {
         data: messageContent,
@@ -301,7 +308,12 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
                                 </Text>
                             </View>
                         </View>
-                        <Text>{read ? "Lu" : "Non lu"}</Text>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                            <Text>{read ? "Lu" : "Non lu"}</Text>
+                            <CopyButton
+                                getText={() => htmlToPlainText(messageContent?.content)}
+                            />
+                        </View>
                     </View>
 
                     <View

@@ -1,14 +1,30 @@
 import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useWhatsNewStore } from "@/hooks/useWhatsNew";
+import { openBatteryOptimizationSettings } from "@/services/notifications/batteryStatus";
+import { registerBackgroundNotificationTask } from "@/services/notifications/backgroundNotificationTask";
 import { requestNotificationPermissions } from "@/services/notifications/notificationService";
 import { runNotificationSync } from "@/services/notifications/notificationSyncManager";
+import { withAlpha } from "@/themes/color";
 import Constants from "expo-constants";
-import { useState, type ReactNode } from "react";
-import { Pressable, Share, View } from "react-native";
+import { memo, useState, type ReactNode } from "react";
+import {
+    Pressable,
+    ScrollView,
+    Share,
+    StyleSheet,
+    View,
+    type StyleProp,
+    type ViewStyle,
+} from "react-native";
 import { Text } from "../core";
 import { WinnerBadgeLottie } from "../lottie";
 import { NotificationMascot } from "../svg";
+
+export interface PopupChangeItem {
+    type?: string;
+    text?: string;
+}
 
 export interface PeekingVisualProps {
     size: number;
@@ -17,55 +33,156 @@ export interface PeekingVisualProps {
     children: ReactNode;
 }
 
+export interface SystemPopupCardProps {
+    icon?: ReactNode;
+    topVisual?: ReactNode;
+    bottomVisual?: ReactNode;
+    containerStyle?: StyleProp<ViewStyle>;
+    title: string;
+    badge?: string;
+    subtitle?: string;
+    description?: string;
+    changes?: PopupChangeItem[];
+    errorMessage?: string | null;
+    primaryLabel: string;
+    primaryIcon?: ReactNode;
+    onPrimaryPress: () => void;
+    primaryDisabled?: boolean;
+    secondaryLabel?: string;
+    onSecondaryPress?: () => void;
+    secondaryDisabled?: boolean;
+}
+
+export interface SharePopupProps {
+    navigation?: { canGoBack: () => boolean; goBack: () => void };
+    dismiss?: () => void;
+    embedded?: boolean;
+}
+
+interface ChangeBadgeStyle {
+    label: string;
+    bg: string;
+    text: string;
+}
+
+interface PromptPopupProps {
+    dismiss: () => void;
+}
+
+const DEFAULT_PLAY_STORE_URL =
+    "https://play.google.com/store/apps/details?id=org.kolybri.app";
+const MASCOT_SIZE = 280;
+const MASCOT_CLIP_RATIO = 0.72;
+// In notification-modal.svg (400x400), the beak ends at y=272; clipping at 72% cuts cleanly just below the eyes & beak
+const MASCOT_VISIBLE_HEIGHT = Math.round(MASCOT_SIZE * MASCOT_CLIP_RATIO);
+
+const CHANGE_BADGE_MAP: Record<string, ChangeBadgeStyle> = {
+    new: {
+        label: "Nouveau",
+        bg: "rgba(16, 185, 129, 0.12)",
+        text: "#10B981",
+    },
+    improved: {
+        label: "Amélioration",
+        bg: "rgba(59, 130, 246, 0.12)",
+        text: "#3B82F6",
+    },
+    fix: {
+        label: "Correctif",
+        bg: "rgba(245, 158, 11, 0.12)",
+        text: "#F59E0B",
+    },
+};
+
+function getChangeBadgeStyle(
+    type: string | undefined,
+    mutedSurface: string,
+    secondaryText: string
+): ChangeBadgeStyle {
+    if (type && CHANGE_BADGE_MAP[type]) {
+        return CHANGE_BADGE_MAP[type];
+    }
+    return {
+        label: type || "Autre",
+        bg: mutedSurface,
+        text: secondaryText,
+    };
+}
+
+const ChangeRow = memo(function ChangeRow({
+    change,
+    mutedSurface,
+    secondaryText,
+}: {
+    change: PopupChangeItem;
+    mutedSurface: string;
+    secondaryText: string;
+}) {
+    const badgeStyle = getChangeBadgeStyle(
+        change.type,
+        mutedSurface,
+        secondaryText
+    );
+    return (
+        <View style={styles.changeRow}>
+            <View
+                style={[styles.changeBadge, { backgroundColor: badgeStyle.bg }]}
+            >
+                <Text preset="badge.sm" size={11} color={badgeStyle.text}>
+                    {badgeStyle.label}
+                </Text>
+            </View>
+            <Text
+                preset="body.sm"
+                size={13}
+                color={secondaryText}
+                style={styles.flexOne}
+            >
+                {change.text}
+            </Text>
+        </View>
+    );
+});
+
 export function PeekingVisual({
     size,
-    clipRatio = 0.72,
+    clipRatio = MASCOT_CLIP_RATIO,
     position = "top",
     children,
 }: PeekingVisualProps) {
-    const visibleHeight = Math.round(size * clipRatio);
+    const isTop = position === "top";
     return (
         <View
             pointerEvents="none"
-            style={{
-                height: visibleHeight,
-                width: size,
-                overflow: "hidden",
-                alignItems: "center",
-                justifyContent: position === "top" ? "flex-start" : "flex-end",
-                marginBottom: position === "top" ? -2 : 0,
-                marginTop: position === "bottom" ? -2 : 0,
-                zIndex: 1,
-            }}
+            style={[
+                styles.peekingVisual,
+                {
+                    height: Math.round(size * clipRatio),
+                    width: size,
+                    justifyContent: isTop ? "flex-start" : "flex-end",
+                    marginBottom: isTop ? -2 : 0,
+                    marginTop: isTop ? 0 : -2,
+                },
+            ]}
         >
             {children}
         </View>
     );
 }
 
-interface SystemPopupCardProps {
-    icon?: ReactNode;
-    topVisual?: ReactNode;
-    bottomVisual?: ReactNode;
-    containerStyle?: object;
-    title: string;
-    description: string;
-    primaryLabel: string;
-    onPrimaryPress: () => void;
-    primaryDisabled?: boolean;
-    secondaryLabel?: string;
-    onSecondaryPress: () => void;
-    secondaryDisabled?: boolean;
-}
-
-function SystemPopupCard({
+export function SystemPopupCard({
     icon,
     topVisual,
     bottomVisual,
     containerStyle,
     title,
+    badge,
+    subtitle,
     description,
+    changes,
+    errorMessage,
     primaryLabel,
+    primaryIcon,
     onPrimaryPress,
     primaryDisabled = false,
     secondaryLabel = "Plus tard",
@@ -73,93 +190,143 @@ function SystemPopupCard({
     secondaryDisabled = false,
 }: SystemPopupCardProps) {
     const { colors } = useTheme();
+    const hasChanges = Boolean(changes && changes.length > 0);
+    const hasBodyContent = Boolean(subtitle || description || hasChanges);
 
     return (
-        <View
-            style={[
-                { width: "100%", maxWidth: 340, alignItems: "center" },
-                containerStyle,
-            ]}
-        >
+        <View style={[styles.container, containerStyle]}>
             {topVisual}
             <View
-                style={{
-                    backgroundColor: colors.surface.default,
-                    borderRadius: 22,
-                    padding: 24,
-                    width: "100%",
-                    alignItems: "center",
-                    zIndex: 2,
-                }}
+                style={[
+                    styles.card,
+                    { backgroundColor: colors.surface.default },
+                ]}
             >
-                {icon ? (
-                    <View
-                        style={{
-                            justifyContent: "center",
-                            alignItems: "center",
-                            marginBottom: 16,
-                        }}
-                    >
-                        {icon}
-                    </View>
-                ) : null}
+                {icon ? <View style={styles.iconContainer}>{icon}</View> : null}
 
                 <Text
                     preset="heading.section"
                     size={18}
                     weight="bold"
                     align="center"
-                    style={{ marginBottom: 8 }}
+                    style={styles.title}
                 >
                     {title}
                 </Text>
 
-                <Text
-                    preset="body.md"
-                    color={colors.text.secondary}
-                    align="center"
-                    style={{ marginBottom: 24 }}
-                >
-                    {description}
-                </Text>
+                {badge ? (
+                    <View
+                        style={[
+                            styles.badge,
+                            {
+                                backgroundColor: withAlpha(
+                                    colors.brand.primary,
+                                    0.12
+                                ),
+                            },
+                        ]}
+                    >
+                        <Text
+                            preset="meta.sm"
+                            weight="semibold"
+                            color={colors.brand.primary}
+                        >
+                            {badge}
+                        </Text>
+                    </View>
+                ) : null}
+
+                {hasBodyContent ? (
+                    <ScrollView
+                        style={[
+                            styles.bodyScroll,
+                            { marginBottom: errorMessage ? 12 : 24 },
+                        ]}
+                        contentContainerStyle={[
+                            styles.bodyContent,
+                            { alignItems: hasChanges ? "stretch" : "center" },
+                        ]}
+                        showsVerticalScrollIndicator={false}
+                    >
+                        {subtitle ? (
+                            <Text preset="cardTitle.md" align="center">
+                                {subtitle}
+                            </Text>
+                        ) : null}
+
+                        {hasChanges
+                            ? changes?.map((change, index) => (
+                                  <ChangeRow
+                                      key={index}
+                                      change={change}
+                                      mutedSurface={colors.surface.muted}
+                                      secondaryText={colors.text.secondary}
+                                  />
+                              ))
+                            : null}
+
+                        {!hasChanges && description ? (
+                            <Text
+                                preset="body.md"
+                                color={colors.text.secondary}
+                                align="center"
+                            >
+                                {description}
+                            </Text>
+                        ) : null}
+                    </ScrollView>
+                ) : null}
+
+                {errorMessage ? (
+                    <Text
+                        preset="body.sm"
+                        color={colors.state.warning}
+                        align="center"
+                        style={styles.errorText}
+                    >
+                        {errorMessage}
+                    </Text>
+                ) : null}
 
                 <Pressable
                     disabled={primaryDisabled}
-                    style={({ pressed }) => ({
-                        backgroundColor: colors.brand.primary,
-                        paddingVertical: 13,
-                        paddingHorizontal: 32,
-                        borderRadius: 12,
-                        width: "100%",
-                        alignItems: "center",
-                        marginBottom: 14,
-                        opacity: pressed || primaryDisabled ? 0.8 : 1,
-                    })}
+                    style={({ pressed }) => [
+                        styles.primaryButton,
+                        {
+                            backgroundColor: colors.brand.primary,
+                            marginBottom: onSecondaryPress ? 14 : 0,
+                            opacity: pressed || primaryDisabled ? 0.8 : 1,
+                        },
+                    ]}
                     onPress={onPrimaryPress}
                 >
-                    <Text preset="control.md" color={colors.text.onBrand}>
+                    <Text
+                        preset="control.md"
+                        color={colors.text.onBrand}
+                        oneLine
+                        style={styles.flexShrinkOne}
+                    >
                         {primaryLabel}
                     </Text>
+                    {primaryIcon ? (
+                        <View style={styles.flexShrinkZero}>{primaryIcon}</View>
+                    ) : null}
                 </Pressable>
 
-                <Pressable
-                    onPress={onSecondaryPress}
-                    disabled={secondaryDisabled}
-                    hitSlop={8}
-                    style={{ opacity: secondaryDisabled ? 0.25 : 0.4 }}
-                >
-                    <Text preset="control.sm">{secondaryLabel}</Text>
-                </Pressable>
+                {onSecondaryPress ? (
+                    <Pressable
+                        onPress={onSecondaryPress}
+                        disabled={secondaryDisabled}
+                        hitSlop={8}
+                        style={{ opacity: secondaryDisabled ? 0.25 : 0.45 }}
+                    >
+                        <Text preset="control.sm">{secondaryLabel}</Text>
+                    </Pressable>
+                ) : null}
             </View>
             {bottomVisual}
         </View>
     );
-}
-
-export interface SharePopupProps {
-    navigation?: { canGoBack: () => boolean; goBack: () => void };
-    dismiss?: () => void;
-    embedded?: boolean;
 }
 
 export function SharePopup({
@@ -181,16 +348,15 @@ export function SharePopup({
         try {
             const url =
                 Constants.expoConfig?.android?.playStoreUrl ??
-                "https://play.google.com/store/apps/details?id=org.kolybri.app";
+                DEFAULT_PLAY_STORE_URL;
 
             await Share.share({
                 message: `J'utilise cette app pour suivre mes cours, notes et devoirs. Tu peux la télécharger ici : ${url}`,
                 url,
             });
-
-            handleClose();
         } catch (error) {
             console.error(error);
+        } finally {
             handleClose();
         }
     };
@@ -202,7 +368,7 @@ export function SharePopup({
                     loop={false}
                     autoPlay
                     speed={0.65}
-                    style={{ width: 90, aspectRatio: 1 }}
+                    style={styles.winnerBadge}
                 />
             }
             title="Fais gagner du temps à tes camarades"
@@ -217,27 +383,26 @@ export function SharePopup({
         return card;
     }
 
+    return <View style={styles.shareBackdrop}>{card}</View>;
+}
+
+function MascotPopupCard(
+    props: Omit<SystemPopupCardProps, "containerStyle" | "topVisual">
+) {
     return (
-        <View
-            style={{
-                flex: 1,
-                // Intentional fixed dark scrim for modal backdrop
-                backgroundColor: "rgba(0,0,0,0.5)",
-                justifyContent: "center",
-                alignItems: "center",
-                paddingHorizontal: 24,
-            }}
-        >
-            {card}
-        </View>
+        <SystemPopupCard
+            {...props}
+            containerStyle={styles.mascotContainer}
+            topVisual={
+                <PeekingVisual size={MASCOT_SIZE} clipRatio={MASCOT_CLIP_RATIO}>
+                    <NotificationMascot size={MASCOT_SIZE} />
+                </PeekingVisual>
+            }
+        />
     );
 }
 
-const MASCOT_SIZE = 280;
-// In notification-modal.svg (400x400), the beak ends at y=272; clipping at 70% (280/400) cuts cleanly just below the eyes & beak
-const MASCOT_VISIBLE_HEIGHT = Math.round(MASCOT_SIZE * 0.72);
-
-export function NotificationPromptPopup({ dismiss }: { dismiss: () => void }) {
+export function NotificationPromptPopup({ dismiss }: PromptPopupProps) {
     const [requesting, setRequesting] = useState(false);
 
     const handleEnable = async () => {
@@ -245,6 +410,7 @@ export function NotificationPromptPopup({ dismiss }: { dismiss: () => void }) {
         setRequesting(true);
         try {
             const granted = await requestNotificationPermissions();
+            useWhatsNewStore.getState().setOsPermissionGranted(granted);
             useSettingsStore.getState().updateNotifications({
                 enabled: granted,
                 hasPromptedNotifications: true,
@@ -252,6 +418,7 @@ export function NotificationPromptPopup({ dismiss }: { dismiss: () => void }) {
             useWhatsNewStore.getState().setTestItem(null);
 
             if (granted) {
+                registerBackgroundNotificationTask().catch(() => undefined);
                 runNotificationSync({
                     source: "baseline",
                     baselineOnly: true,
@@ -263,13 +430,7 @@ export function NotificationPromptPopup({ dismiss }: { dismiss: () => void }) {
     };
 
     return (
-        <SystemPopupCard
-            containerStyle={{ marginBottom: MASCOT_VISIBLE_HEIGHT / 2 }}
-            topVisual={
-                <PeekingVisual size={MASCOT_SIZE} clipRatio={0.72}>
-                    <NotificationMascot size={MASCOT_SIZE} />
-                </PeekingVisual>
-            }
+        <MascotPopupCard
             title="Notifications Kolybri"
             description="Reçois des notifications locales pour tes nouvelles notes, messages non lus et changements d'emploi du temps, directement sur ton téléphone sans serveur externe."
             primaryLabel={requesting ? "Activation..." : "Activer"}
@@ -280,5 +441,117 @@ export function NotificationPromptPopup({ dismiss }: { dismiss: () => void }) {
         />
     );
 }
+
+export function BatteryOptimizationPopup({ dismiss }: PromptPopupProps) {
+    const handleOpenSettings = () => {
+        useSettingsStore.getState().updateNotifications({
+            hasPromptedBatteryOptimization: true,
+        });
+        useWhatsNewStore.getState().setTestItem(null);
+        openBatteryOptimizationSettings().catch(() => undefined);
+    };
+
+    return (
+        <MascotPopupCard
+            title="Autoriser l'arrière-plan"
+            description="L'économie d'énergie ou une restriction batterie est active sur ton téléphone. Pour recevoir tes notifications à coup sûr, cherche Kolybri dans les paramètres et passe-la en « Non restreinte »."
+            primaryLabel="Ouvrir les paramètres"
+            onPrimaryPress={handleOpenSettings}
+            onSecondaryPress={dismiss}
+        />
+    );
+}
+
+const styles = StyleSheet.create({
+    peekingVisual: {
+        overflow: "hidden",
+        alignItems: "center",
+        zIndex: 1,
+    },
+    container: {
+        width: "100%",
+        maxWidth: 340,
+        maxHeight: "88%",
+        alignItems: "center",
+    },
+    card: {
+        borderRadius: 22,
+        padding: 24,
+        width: "100%",
+        alignItems: "center",
+        flexShrink: 1,
+        zIndex: 2,
+    },
+    iconContainer: {
+        justifyContent: "center",
+        alignItems: "center",
+        marginBottom: 16,
+    },
+    title: {
+        marginBottom: 8,
+    },
+    badge: {
+        paddingHorizontal: 10,
+        paddingVertical: 3,
+        borderRadius: 50,
+        marginBottom: 12,
+    },
+    bodyScroll: {
+        width: "100%",
+        flexShrink: 1,
+        maxHeight: 220,
+    },
+    bodyContent: {
+        gap: 10,
+    },
+    changeRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 8,
+    },
+    changeBadge: {
+        paddingVertical: 2,
+        paddingHorizontal: 6,
+        borderRadius: 6,
+        marginTop: 1,
+    },
+    errorText: {
+        marginBottom: 16,
+    },
+    primaryButton: {
+        paddingVertical: 13,
+        paddingHorizontal: 24,
+        borderRadius: 12,
+        width: "100%",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+    },
+    flexOne: {
+        flex: 1,
+    },
+    flexShrinkOne: {
+        flexShrink: 1,
+    },
+    flexShrinkZero: {
+        flexShrink: 0,
+    },
+    winnerBadge: {
+        width: 90,
+        aspectRatio: 1,
+    },
+    shareBackdrop: {
+        flex: 1,
+        // Intentional fixed dark scrim for modal backdrop
+        backgroundColor: "rgba(0,0,0,0.5)",
+        justifyContent: "center",
+        alignItems: "center",
+        paddingHorizontal: 24,
+    },
+    mascotContainer: {
+        marginBottom: MASCOT_VISIBLE_HEIGHT / 2,
+    },
+});
 
 export default SharePopup;

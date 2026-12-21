@@ -53,6 +53,10 @@ export default function HomeworksPreview({ homeworksDatas }: HomeworksPreviewPro
             .filter(({ total }) => total > 0);
     }, [homeworksDatas]);
 
+    if (groupedHomeworks.length === 0) {
+        return null;
+    }
+
     return (
         <View style={{ width: "100%", flex: 1, gap: 16 }}>
             {groupedHomeworks.map(({ date, homeworks, meta, total }) => (

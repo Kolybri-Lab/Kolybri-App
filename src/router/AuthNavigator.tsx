@@ -85,9 +85,7 @@ export default function AuthNavigator() {
             <ErrorBoundary>
                 <StatusBar
                     barStyle={theme.isDark ? "light-content" : "dark-content"}
-                    backgroundColor="transparent"
                     animated
-                    translucent
                 />
                 <NavigationContainer
                     ref={navigationRef}

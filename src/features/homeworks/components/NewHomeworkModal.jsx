@@ -1,12 +1,16 @@
+import { Selector, Switch } from "@/components";
 import { Text, TextInput } from "@/components/core";
+import { useSubjectStore } from "@/hooks/useSubjectStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
-import { formatDate } from "@/utils/date";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { MD5 } from "crypto-js";
-import { useEffect, useState } from "react";
+import { formatDate, formatFrenchDate } from "@/utils/date";
+import MD5 from "crypto-js/md5";
+import { CalendarDays, Flag, Plus, X } from "lucide-react-native";
+import { useEffect, useMemo, useState } from "react";
 import {
+    KeyboardAvoidingView,
     Platform,
+    Pressable,
     ScrollView,
     TouchableOpacity,
     View,
@@ -16,65 +20,77 @@ import Animated, {
     useSharedValue,
     withTiming,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { useHomework } from "../context/HomeworkContext";
 
 export default function NewHomeworkModal({ visible, defaultDate }) {
     const { dispatch } = useHomework();
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const insets = useSafeAreaInsets();
     const [isRendered, setIsRendered] = useState(false);
     const [error, setError] = useState(null);
     const translateY = useSharedValue(500);
     const opacity = useSharedValue(0);
 
-    const [date, setDate] = useState(new Date());
+    const subjectsMap = useSubjectStore((state) => state.subjects);
+    const subjects = useMemo(
+        () => Object.values(subjectsMap).sort((a, b) => a.index - b.index),
+        [subjectsMap]
+    );
 
-    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [selectedCode, setSelectedCode] = useState(
+        () => subjects[0]?.code ?? null
+    );
+
+    useEffect(() => {
+        if (subjects.length === 0) {
+            setSelectedCode(null);
+            return;
+        }
+        if (!selectedCode || !subjectsMap[selectedCode]) {
+            setSelectedCode(subjects[0].code);
+        }
+    }, [subjects, subjectsMap, selectedCode]);
+
+    const selectedSubject = selectedCode ? subjectsMap[selectedCode] : null;
+
+    const subjectColor = selectedSubject
+        ? isDark
+            ? selectedSubject.color.dark
+            : selectedSubject.color.light
+        : colors.brand.primary;
+
     const [homeworkDatas, setHomeworkDatas] = useState({
-        discipline: "Mathématique",
+        discipline: "Mathématiques",
         date: formatDate(new Date(), "ed"),
-        content: null,
+        content: "",
         id: 1,
         isEvaluation: false,
     });
-
-    const onChange = (event, selectedDate) => {
-        const currentDate = selectedDate || date;
-        setShowDatePicker(Platform.OS === "ios");
-        setDate(currentDate);
-        setHomeworkDatas((prev) => ({
-            ...prev,
-            date: formatDate(currentDate, "ed"),
-        }));
-    };
 
     useEffect(() => {
         if (visible) {
             const initialDate = defaultDate
                 ? new Date(`${defaultDate}T12:00:00`)
                 : new Date();
-            setDate(initialDate);
-            setHomeworkDatas((prev) => ({
-                ...prev,
+            setError(null);
+            setHomeworkDatas({
+                discipline: "Mathématiques",
                 date: formatDate(initialDate, "ed"),
-            }));
+                content: "",
+                id: 1,
+                isEvaluation: false,
+            });
 
             setIsRendered(true);
-            translateY.value = withTiming(0, {
-                duration: 450,
+            translateY.value = withTiming(0, { duration: 380 });
+            opacity.value = withTiming(1, { duration: 240 });
+        } else if (isRendered) {
+            translateY.value = withTiming(500, { duration: 280 }, () => {
+                scheduleOnRN(setIsRendered, false);
             });
-            opacity.value = withTiming(1, { duration: 250 });
-        } else {
-            translateY.value = withTiming(
-                500,
-                {
-                    duration: 350,
-                },
-                () => {
-                    scheduleOnRN(setIsRendered, false);
-                }
-            );
-            opacity.value = withTiming(0, { duration: 250 });
+            opacity.value = withTiming(0, { duration: 200 });
         }
     }, [visible, defaultDate]);
 
@@ -86,31 +102,56 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
         opacity: opacity.value,
     }));
 
+    const handleDateSelect = (isoDate) => {
+        if (!isoDate) return;
+        setHomeworkDatas((prev) => ({
+            ...prev,
+            date: isoDate,
+        }));
+    };
+
     const handleClose = () => {
         dispatch({ type: "CLOSE_NEW_HOMEWORK_MODAL" });
     };
+
+    const isReady =
+        Boolean(homeworkDatas.content?.trim()) &&
+        Boolean(homeworkDatas.date) &&
+        Boolean(selectedSubject || homeworkDatas.discipline?.trim());
+
     const handleCreate = () => {
+        const disciplinePayload = selectedSubject
+            ? { name: selectedSubject.name, code: selectedSubject.code }
+            : homeworkDatas.discipline?.trim()
+              ? { name: homeworkDatas.discipline.trim() }
+              : null;
+
         if (
-            !homeworkDatas.content ||
+            !homeworkDatas.content?.trim() ||
             !homeworkDatas.date ||
-            !homeworkDatas.discipline ||
+            !disciplinePayload ||
             !homeworkDatas.id
-        )
-            return setError("Veuillez remplir tout les champs !");
+        ) {
+            return setError("Veuillez décrire la tâche à faire.");
+        }
 
         const updatedHomework = {
             ...homeworkDatas,
-            discipline: { name: homeworkDatas.discipline },
+            content: homeworkDatas.content.trim(),
+            discipline: disciplinePayload,
         };
-        updatedHomework["md5Key"] = MD5(JSON.stringify(updatedHomework)).toString();
+        updatedHomework["md5Key"] = MD5(
+            JSON.stringify(updatedHomework)
+        ).toString();
         dispatch({ type: "CREATE_NEW_HOMEWORK", payload: updatedHomework });
     };
 
     useEffect(() => {
         if (!error) return;
-        setTimeout(() => {
-            setError("");
+        const timer = setTimeout(() => {
+            setError(null);
         }, 3000);
+        return () => clearTimeout(timer);
     }, [error]);
 
     if (!isRendered) return null;
@@ -140,167 +181,205 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                     style={{ flex: 1 }}
                 />
             </Animated.View>
-            <Animated.View
-                style={[
-                    {
-                        position: "absolute",
-                        bottom: 0,
-                        width: "100%",
-                        backgroundColor: colors.surface.raised,
-                        borderTopLeftRadius: 42,
-                        borderTopRightRadius: 42,
-                        paddingHorizontal: 24,
-                        paddingTop: 16,
-                        minHeight: 400,
-                        maxHeight: "85%",
-                    },
-                    modalStyle,
-                ]}
+
+            <KeyboardAvoidingView
+                behavior={Platform.OS === "ios" ? "padding" : undefined}
+                pointerEvents="box-none"
+                style={{
+                    position: "absolute",
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    maxHeight: "88%",
+                }}
             >
-                <View
-                    style={{
-                        width: 50,
-                        height: 5,
-                        backgroundColor: colors.surface.default,
-                        borderRadius: 3,
-                        alignSelf: "center",
-                        marginBottom: 24,
-                    }}
-                />
-                {error && (
+                <Animated.View
+                    style={[
+                        {
+                            backgroundColor: colors.surface.raised,
+                            borderTopLeftRadius: 32,
+                            borderTopRightRadius: 32,
+                            paddingHorizontal: 20,
+                            paddingTop: 20,
+                            paddingBottom: Math.max(insets.bottom, 20),
+                            gap: 16,
+                        },
+                        modalStyle,
+                    ]}
+                >
+                    {/* En-tête */}
                     <View
                         style={{
-                            backgroundColor: withAlpha(colors.state.warning, 0.2),
-                            marginHorizontal: 60,
-                            paddingVertical: 12,
-                            borderRadius: 10,
-                            justifyContent: "center",
+                            flexDirection: "row",
                             alignItems: "center",
-                            borderWidth: 1,
-                            borderColor: withAlpha(colors.state.warning, 0.5),
-                            marginBottom: 10,
+                            justifyContent: "space-between",
                         }}
                     >
-                        <Text align="center">⚠️ {error}</Text>
-                    </View>
-                )}
-                <View style={{ marginBottom: 12 }}>
-                    <Text preset="heading.page">Ajouter un devoir</Text>
-                    <Text
-                        style={{
-                            marginTop: 4,
-                        }}
-                        preset="body.md"
-                    >
-                        Ajouter un devoir pour s'épargner l'agenda !
-                    </Text>
-                </View>
-                <View
-                    style={{
-                        marginBottom: 20,
-                        alignItems: "center",
-                    }}
-                >
-                    <View style={{ flexDirection: "row", gap: 20 }}>
-                        <TouchableOpacity
-                            style={{
-                                backgroundColor: colors.surface.default,
-                                borderRadius: 13,
-                                paddingHorizontal: 16,
-                                paddingVertical: 12,
-                                borderWidth: 1,
-                                borderColor: colors.border.subtle,
-                                width: "40%",
+                        <Text preset="heading.page">Ajouter un devoir</Text>
+                        <Pressable
+                            onPress={handleClose}
+                            style={({ pressed }) => ({
+                                width: 34,
+                                height: 34,
+                                borderRadius: 17,
+                                backgroundColor: withAlpha(
+                                    colors.text.primary,
+                                    0.07
+                                ),
+                                alignItems: "center",
                                 justifyContent: "center",
-                            }}
-                            onPress={() => setShowDatePicker((prev) => !prev)}
+                                opacity: pressed ? 0.6 : 1,
+                            })}
                         >
-                            <Text align="center">{formatDate(date)}</Text>
-
-                            {showDatePicker && (
-                                <DateTimePicker
-                                    value={date}
-                                    mode="date"
-                                    display="calendar"
-                                    onChange={onChange}
-                                    minimumDate={
-                                        date < new Date()
-                                            ? date
-                                            : new Date(
-                                                  new Date().setHours(0, 0, 0, 0)
-                                              )
-                                    }
-                                    maximumDate={
-                                        new Date(
-                                            new Date().setFullYear(
-                                                new Date().getFullYear() + 2
-                                            )
-                                        )
-                                    }
-                                />
-                            )}
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            style={{
-                                backgroundColor: homeworkDatas.isEvaluation
-                                    ? colors.state.warning
-                                    : colors.surface.default,
-                                alignSelf: "center",
-                                paddingHorizontal: 14,
-                                paddingVertical: 9,
-                                borderRadius: 13,
-                            }}
-                            onPress={() =>
-                                setHomeworkDatas((prev) => ({
-                                    ...prev,
-                                    isEvaluation: !prev.isEvaluation,
-                                }))
-                            }
-                        >
-                            <Text
-                                preset="control.md"
-                                color={
-                                    homeworkDatas.isEvaluation
-                                        ? colors.text.onBrand
-                                        : colors.text.primary
-                                }
-                            >
-                                Contrôle
-                            </Text>
-                        </TouchableOpacity>
+                            <X size={18} color={colors.text.secondary} />
+                        </Pressable>
                     </View>
-                </View>
 
-                <ScrollView
-                    showsVerticalScrollIndicator={false}
-                    style={{ flex: 1 }}
-                    contentContainerStyle={{ paddingBottom: 20 }}
-                    keyboardShouldPersistTaps="handled"
-                >
-                    <View style={{ marginBottom: 20 }}>
-                        <Text style={{ marginBottom: 8 }} preset="control.md">
-                            Matière
-                        </Text>
+                    {error && (
                         <View
                             style={{
-                                flex: 1,
-                                backgroundColor: colors.surface.default,
-                                borderRadius: 13,
-                                paddingHorizontal: 16,
-                                borderWidth: 1,
-                                borderColor: colors.border.subtle,
-                                minHeight: 50,
-                                justifyContent: "center",
+                                backgroundColor: withAlpha(
+                                    colors.state.warning,
+                                    0.15
+                                ),
+                                paddingVertical: 10,
+                                paddingHorizontal: 14,
+                                borderRadius: 14,
                             }}
                         >
+                            <Text
+                                align="center"
+                                preset="body.md"
+                                color={colors.state.warning}
+                            >
+                                {error}
+                            </Text>
+                        </View>
+                    )}
+
+                    {/* Date */}
+                    <View
+                        style={{
+                            backgroundColor: colors.surface.default,
+                            borderRadius: 18,
+                            paddingHorizontal: 16,
+                            minHeight: 50,
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 8,
+                        }}
+                    >
+                        <CalendarDays
+                            size={18}
+                            color={colors.text.secondary}
+                        />
+                        <View style={{ flex: 1, alignItems: "flex-start" }}>
+                            <Selector
+                                type="dateselector"
+                                text={formatFrenchDate(homeworkDatas.date)}
+                                date={homeworkDatas.date}
+                                fontSize={15}
+                                onSelect={handleDateSelect}
+                            />
+                        </View>
+                    </View>
+
+                    {/* Matière (pilules colorées en scroll horizontal) */}
+                    {subjects.length > 0 ? (
+                        <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            keyboardShouldPersistTaps="handled"
+                            contentContainerStyle={{ gap: 8 }}
+                        >
+                            {subjects.map((subject) => {
+                                const isSelected =
+                                    subject.code === selectedCode;
+                                const dotColor = isDark
+                                    ? subject.color.dark
+                                    : subject.color.light;
+
+                                return (
+                                    <Pressable
+                                        key={subject.code}
+                                        onPress={() =>
+                                            setSelectedCode(subject.code)
+                                        }
+                                        style={({ pressed }) => ({
+                                            flexDirection: "row",
+                                            alignItems: "center",
+                                            gap: 8,
+                                            paddingHorizontal: 14,
+                                            paddingVertical: 10,
+                                            borderRadius: 50,
+                                            backgroundColor: isSelected
+                                                ? dotColor
+                                                : colors.surface.default,
+                                            opacity: pressed ? 0.75 : 1,
+                                        })}
+                                    >
+                                        {!isSelected && (
+                                            <View
+                                                style={{
+                                                    width: 8,
+                                                    height: 8,
+                                                    borderRadius: 4,
+                                                    backgroundColor: dotColor,
+                                                }}
+                                            />
+                                        )}
+                                        <Text
+                                            preset="control.sm"
+                                            weight={
+                                                isSelected
+                                                    ? "bold"
+                                                    : "medium"
+                                            }
+                                            color={
+                                                isSelected
+                                                    ? colors.text.onBrand
+                                                    : colors.text.primary
+                                            }
+                                        >
+                                            {subject.name}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </ScrollView>
+                    ) : (
+                        <View
+                            style={{
+                                backgroundColor: colors.surface.default,
+                                borderRadius: 18,
+                                paddingHorizontal: 16,
+                                minHeight: 50,
+                                flexDirection: "row",
+                                alignItems: "center",
+                                gap: 12,
+                            }}
+                        >
+                            <View
+                                style={{
+                                    width: 10,
+                                    height: 10,
+                                    borderRadius: 5,
+                                    backgroundColor: subjectColor,
+                                }}
+                            />
                             <TextInput
+                                value={homeworkDatas.discipline}
                                 placeholder="Mathématiques"
                                 placeholderTextColor={withAlpha(
                                     colors.text.primary,
                                     0.4
                                 )}
                                 keyboardType="default"
-                                style={{ fontSize: 16, color: colors.text.primary }}
+                                style={{
+                                    flex: 1,
+                                    fontSize: 15,
+                                    color: colors.text.primary,
+                                }}
                                 onChangeText={(text) =>
                                     setHomeworkDatas((prev) => ({
                                         ...prev,
@@ -309,32 +388,43 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                                 }
                             />
                         </View>
-                    </View>
+                    )}
 
-                    <View style={{}}>
-                        <Text style={{ marginBottom: 8 }} preset="control.md">
-                            Tâche à faire
-                        </Text>
-                        <View
-                            style={{
-                                backgroundColor: colors.surface.default,
-                                borderRadius: 13,
-                                paddingHorizontal: 16,
-                                paddingVertical: 7,
-                                borderWidth: 1,
-                                borderColor: colors.border.subtle,
-                                minHeight: 250,
-                            }}
+                    {/* Carte unifiée : Saisie + Contrôle */}
+                    <View
+                        style={{
+                            backgroundColor: colors.surface.default,
+                            borderRadius: 22,
+                            overflow: "hidden",
+                            borderWidth: 1,
+                            borderColor: homeworkDatas.isEvaluation
+                                ? withAlpha(colors.state.warning, 0.45)
+                                : "transparent",
+                        }}
+                    >
+                        <ScrollView
+                            showsVerticalScrollIndicator={false}
+                            keyboardShouldPersistTaps="handled"
+                            style={{ maxHeight: 180 }}
                         >
                             <TextInput
+                                value={homeworkDatas.content}
                                 placeholder="Décris la tâche à faire..."
                                 placeholderTextColor={withAlpha(
                                     colors.text.primary,
-                                    0.4
+                                    0.38
                                 )}
                                 keyboardType="default"
-                                style={{ fontSize: 16, color: colors.text.primary }}
-                                multiline={true}
+                                multiline
+                                textAlignVertical="top"
+                                style={{
+                                    fontSize: 16,
+                                    color: colors.text.primary,
+                                    paddingHorizontal: 16,
+                                    paddingTop: 14,
+                                    paddingBottom: 14,
+                                    minHeight: 112,
+                                }}
                                 onChangeText={(text) =>
                                     setHomeworkDatas((prev) => ({
                                         ...prev,
@@ -342,40 +432,110 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                                     }))
                                 }
                             />
-                        </View>
-                    </View>
-                </ScrollView>
+                        </ScrollView>
 
-                <View style={{ flexDirection: "row", gap: 12 }}>
-                    <TouchableOpacity
-                        onPress={handleClose}
-                        style={{
-                            flex: 1,
-                            backgroundColor: colors.surface.default,
-                            paddingVertical: 16,
-                            borderRadius: 13,
-                            alignItems: "center",
-                        }}
-                    >
-                        <Text preset="control.md">Annuler</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={{
-                            flex: 1,
-                            backgroundColor: colors.brand.primary,
-                            paddingVertical: 16,
-                            borderRadius: 13,
-                            alignItems: "center",
-                        }}
+                        <View
+                            style={{
+                                height: 1,
+                                backgroundColor: colors.border.subtle,
+                                marginHorizontal: 14,
+                            }}
+                        />
+
+                        <Pressable
+                            onPress={() =>
+                                setHomeworkDatas((prev) => ({
+                                    ...prev,
+                                    isEvaluation: !prev.isEvaluation,
+                                }))
+                            }
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                paddingHorizontal: 16,
+                                paddingVertical: 12,
+                                backgroundColor: homeworkDatas.isEvaluation
+                                    ? withAlpha(colors.state.warning, 0.08)
+                                    : "transparent",
+                            }}
+                        >
+                            <View
+                                style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    gap: 10,
+                                }}
+                            >
+                                <Flag
+                                    size={16}
+                                    color={
+                                        homeworkDatas.isEvaluation
+                                            ? colors.state.warning
+                                            : colors.text.secondary
+                                    }
+                                />
+                                <Text
+                                    preset="control.md"
+                                    color={
+                                        homeworkDatas.isEvaluation
+                                            ? colors.state.warning
+                                            : colors.text.primary
+                                    }
+                                >
+                                    Marquer comme contrôle
+                                </Text>
+                            </View>
+                            <Switch
+                                value={homeworkDatas.isEvaluation}
+                                onValueChange={(nextValue) =>
+                                    setHomeworkDatas((prev) => ({
+                                        ...prev,
+                                        isEvaluation: nextValue,
+                                    }))
+                                }
+                            />
+                        </Pressable>
+                    </View>
+
+                    {/* Bouton principal */}
+                    <Pressable
                         onPress={handleCreate}
+                        style={({ pressed }) => ({
+                            flexDirection: "row",
+                            gap: 8,
+                            backgroundColor: isReady
+                                ? colors.brand.primary
+                                : withAlpha(colors.text.primary, 0.1),
+                            paddingVertical: 15,
+                            borderRadius: 18,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            opacity: pressed ? 0.85 : 1,
+                        })}
                     >
-                        <Text preset="control.md" color={colors.text.onBrand}>
-                            Ajouter
+                        <Plus
+                            size={18}
+                            color={
+                                isReady
+                                    ? colors.text.onBrand
+                                    : withAlpha(colors.text.primary, 0.45)
+                            }
+                        />
+                        <Text
+                            preset="control.md"
+                            weight="bold"
+                            color={
+                                isReady
+                                    ? colors.text.onBrand
+                                    : withAlpha(colors.text.primary, 0.45)
+                            }
+                        >
+                            Ajouter le devoir
                         </Text>
-                    </TouchableOpacity>
-                </View>
-            </Animated.View>
+                    </Pressable>
+                </Animated.View>
+            </KeyboardAvoidingView>
         </View>
     );
 }
-

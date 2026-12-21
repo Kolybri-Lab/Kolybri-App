@@ -11,6 +11,7 @@ import GradesTestButtons from "./GradesTestButtons";
 import HomeworksTestButtons from "./HomeworksTestButtons";
 import NotificationsTestButtons from "./NotificationsTestButtons";
 import TimetableTestButtons from "./TimetableTestButtons";
+import UpdatesTestButtons from "./UpdatesTestButtons";
 
 export default function GuestTestButtons() {
     const token = useUserStore((state) => state.token);
@@ -43,6 +44,7 @@ export default function GuestTestButtons() {
             <HomeworksTestButtons />
             <ErrorsTestButtons />
             <AnnouncementsTestButtons />
+            <UpdatesTestButtons />
 
             {/* --- REDÉMARRAGE DE L'APPLICATION --- */}
             <TouchableOpacity

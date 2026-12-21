@@ -1,19 +1,33 @@
 import { generateSubjectColor } from "@/themes/color";
-import { createMMKV } from "react-native-mmkv";
+import {
+    createMMKVStorage,
+    isPlainObject,
+    type StorageStatus,
+} from "@/utils/mmkvStorage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import type { OfficialSubject, SubjectColor } from "../types";
 import { useThemeStore } from "./useThemeStore";
 
-const storage = createMMKV({ id: "subject-store" });
+const { storage: mmkvStorage, consumeCorruptedFlag } =
+    createMMKVStorage("subject-store");
 
-const mmkvStorage = createJSONStorage(() => ({
-    getItem: (key) => storage.getString(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
-    removeItem: (key) => storage.remove(key),
-}));
+function isValidOfficialSubject(value: unknown): value is OfficialSubject {
+    if (!isPlainObject(value)) return false;
+    return (
+        typeof value.code === "string" &&
+        typeof value.name === "string" &&
+        typeof value.index === "number" &&
+        isPlainObject(value.color) &&
+        typeof value.color.light === "string" &&
+        typeof value.color.dark === "string"
+    );
+}
 
 const GOLDEN = 137.508;
+
+export const getDefaultSubjectHue = (index: number): number =>
+    Math.round((index * GOLDEN) % 360);
 
 const pickVariant = (pair: SubjectColor, isDark: boolean): string =>
     isDark ? pair.dark : pair.light;
@@ -28,13 +42,15 @@ interface SubjectStoreState {
     subjects: Record<string, OfficialSubject>;
     nextIndex: number;
     officialVersion: number;
+    storageStatus: StorageStatus;
     // Warning: Updates store state, do not call inside render methods!
     registerSubject: (input: RegisterSubjectInput) => string;
     getSubject: (code?: string) => OfficialSubject | undefined;
     getAllSubjects: () => OfficialSubject[];
     getSubjectColor: (code?: string) => string;
     resolveColorForTheme: (color: string | undefined, isDark: boolean) => string;
-    setSubjectColor: (code: string, color: SubjectColor | string) => void;
+    setSubjectColor: (code: string, hue: number) => void;
+    resetSubjectColors: () => void;
     reset: () => void;
 }
 
@@ -44,6 +60,7 @@ export const useSubjectStore = create<SubjectStoreState>()(
             subjects: {},
             nextIndex: 0,
             officialVersion: 0,
+            storageStatus: "ok",
 
             registerSubject: ({ code, name, teachers }): string => {
                 const key = code?.trim();
@@ -132,20 +149,37 @@ export const useSubjectStore = create<SubjectStoreState>()(
                 return color;
             },
 
-            setSubjectColor: (code, color) =>
+            setSubjectColor: (code, hue) =>
                 set((state) => {
                     const key = code?.trim();
                     const existing = key ? state.subjects[key] : undefined;
-                    if (!key || !existing) return state;
-                    const pair: SubjectColor =
-                        typeof color === "string"
-                            ? { light: color, dark: color }
-                            : color;
+                    if (!key || !existing || !Number.isFinite(hue)) return state;
+                    const color = generateSubjectColor(hue);
                     return {
                         subjects: {
                             ...state.subjects,
-                            [key]: { ...existing, color: pair },
+                            [key]: { ...existing, color },
                         },
+                        officialVersion: state.officialVersion + 1,
+                    };
+                }),
+
+            resetSubjectColors: () =>
+                set((state) => {
+                    const nextSubjects: Record<string, OfficialSubject> = {};
+                    for (const [key, subject] of Object.entries(
+                        state.subjects
+                    )) {
+                        nextSubjects[key] = {
+                            ...subject,
+                            color: generateSubjectColor(
+                                getDefaultSubjectHue(subject.index)
+                            ),
+                        };
+                    }
+                    return {
+                        subjects: nextSubjects,
+                        officialVersion: state.officialVersion + 1,
                     };
                 }),
 
@@ -155,10 +189,53 @@ export const useSubjectStore = create<SubjectStoreState>()(
             name: "subject-store",
             version: 1,
             storage: mmkvStorage,
+            migrate: (persistedState) => persistedState as SubjectStoreState,
             partialize: (state) => ({
                 subjects: state.subjects,
                 nextIndex: state.nextIndex,
             }),
+            merge: (persistedState: unknown, currentState) => {
+                const rawJsonCorrupted = consumeCorruptedFlag();
+                if (!isPlainObject(persistedState)) {
+                    return {
+                        ...currentState,
+                        storageStatus:
+                            rawJsonCorrupted || persistedState != null
+                                ? "corrupted"
+                                : "ok",
+                    };
+                }
+
+                let status: StorageStatus = "ok";
+                const subjects: Record<string, OfficialSubject> = {};
+
+                if (isPlainObject(persistedState.subjects)) {
+                    for (const [key, value] of Object.entries(
+                        persistedState.subjects
+                    )) {
+                        if (isValidOfficialSubject(value)) {
+                            subjects[key] = value;
+                        } else {
+                            status = "recovered";
+                        }
+                    }
+                } else if (persistedState.subjects !== undefined) {
+                    status = "recovered";
+                }
+
+                const nextIndex =
+                    typeof persistedState.nextIndex === "number" &&
+                    persistedState.nextIndex >= 0
+                        ? persistedState.nextIndex
+                        : Object.keys(subjects).length;
+
+                return {
+                    ...currentState,
+                    subjects,
+                    nextIndex,
+                    storageStatus: status,
+                };
+            },
         }
     )
 );

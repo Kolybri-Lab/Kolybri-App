@@ -7,15 +7,21 @@ import AuthNavigator from "./router/AuthNavigator";
 import { fonts } from "assets/fonts/fonts";
 import { Appearance } from "react-native";
 import { useThemeStore } from "./hooks/useThemeStore";
-import { setupDevMenu } from "./mock/guest/setupDevMenu";
 import {
     initNetworkListeners,
     teardownNetworkListeners,
 } from "./services/networkListener";
 import { useNotificationLifecycle } from "./services/notifications/useNotificationLifecycle";
+import WhatsNewModal from "./components/modal/WhatsNewModal";
+import { useWhatsNew } from "./hooks/useWhatsNew";
 import { UpdateNotifier } from "./updates/components/UpdateNotifer";
 
 SplashScreen.preventAutoHideAsync();
+
+function WhatsNewHost() {
+    const { item, dismiss } = useWhatsNew();
+    return <WhatsNewModal item={item} dismiss={dismiss} />;
+}
 
 export default function App() {
     const [fontLoaded] = useFonts(fonts);
@@ -37,6 +43,7 @@ export default function App() {
 
     useEffect(() => {
         if (__DEV__) {
+            const { setupDevMenu } = require("./mock/guest/setupDevMenu");
             setupDevMenu();
         }
     }, []);
@@ -53,6 +60,7 @@ export default function App() {
     return (
         <RootProviders>
             <UpdateNotifier />
+            <WhatsNewHost />
             <AuthNavigator />
         </RootProviders>
     );

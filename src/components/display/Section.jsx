@@ -27,24 +27,27 @@ export default function Section({
             style={({ pressed }) => ({
                 backgroundColor:
                     backgroundColor ?? colors.surface.default,
-                height,
+                minHeight: height,
                 paddingHorizontal: 14,
+                paddingVertical: subtitle ? 8 : 0,
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "space-between",
+                gap: 8,
                 opacity: pressed ? 0.6 : 1,
                 ...dynamicBorderRadius(index, totalLength, radiusInt, radiusExt),
             })}
         >
             <View
                 style={{
+                    flex: 1,
                     flexDirection: "row",
                     alignItems: "center",
                     gap: 12,
                 }}
             >
                 {icon}
-                <View>
+                <View style={{ flex: 1 }}>
                     <Text preset="cardTitle.md" color={textColor}>
                         {label}
                     </Text>

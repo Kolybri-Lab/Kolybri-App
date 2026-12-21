@@ -1,4 +1,43 @@
-import _ from "lodash";
+function isPlainObject(value) {
+    if (typeof value !== "object" || value === null) {
+        return false;
+    }
+    const proto = Object.getPrototypeOf(value);
+    return proto === Object.prototype || proto === null;
+}
+
+function cloneValue(value) {
+    if (Array.isArray(value)) {
+        return value.map(cloneValue);
+    }
+    if (value instanceof Date) {
+        return new Date(value.getTime());
+    }
+    if (isPlainObject(value)) {
+        const copy = {};
+        for (const key of Object.keys(value)) {
+            copy[key] = cloneValue(value[key]);
+        }
+        return copy;
+    }
+    return value;
+}
+
+function mergeInto(target, source) {
+    if (!isPlainObject(source)) {
+        return target;
+    }
+    for (const key of Object.keys(source)) {
+        const srcVal = source[key];
+        if (srcVal === undefined) continue;
+        if (isPlainObject(srcVal) && isPlainObject(target[key])) {
+            target[key] = mergeInto({ ...target[key] }, srcVal);
+        } else {
+            target[key] = cloneValue(srcVal);
+        }
+    }
+    return target;
+}
 
 /**
  * Checks if a string is a valid JSON object and can be parsed.
@@ -28,7 +67,7 @@ export function isJsonObject(value) {
 }
 
 export function objectsEqual(obj1, obj2) {
-    if (!_.isPlainObject(obj1) || !_.isPlainObject(obj2)) {
+    if (!isPlainObject(obj1) || !isPlainObject(obj2)) {
         return false;
     }
 
@@ -43,7 +82,7 @@ export function objectsEqual(obj1, obj2) {
         const val1 = obj1[key];
         const val2 = obj2[key];
 
-        if (_.isPlainObject(val1) && _.isPlainObject(val2)) {
+        if (isPlainObject(val1) && isPlainObject(val2)) {
             return objectsEqual(val1, val2);
         } else if (Array.isArray(val1) && Array.isArray(val2)) {
             return arraysEqual(val1, val2);
@@ -60,10 +99,11 @@ export function arraysEqual(arr1, arr2) {
 }
 
 export function deepCopyObject(objToCopy) {
-    return _.cloneDeep(objToCopy);
+    return cloneValue(objToCopy);
 }
 
 export function recusiveMerge(obj1, obj2) {
-    return _.merge({}, obj1, obj2);
+    const result = mergeInto({}, obj1);
+    return mergeInto(result, obj2);
 }
 

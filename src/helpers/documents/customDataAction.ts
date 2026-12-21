@@ -1,4 +1,4 @@
-import * as FileSystem from "expo-file-system/legacy";
+import { Directory } from "expo-file-system";
 import { Alert } from "react-native";
 import { DocumentActionResult } from "../../types/types";
 
@@ -21,27 +21,12 @@ export const downloadCustomData = async (
             ? fileName
             : `${fileName}.json`;
 
-        const permissions =
-            await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync(
-                "content://com.android.externalstorage.documents/tree/primary%3ADownload"
-            );
-
-        if (!permissions.granted) {
-            Alert.alert("Permission refusée");
-            return { sucess: false, message: "Permission refusée" };
-        }
-
-        const destUri = await FileSystem.StorageAccessFramework.createFileAsync(
-            permissions.directoryUri,
-            fullFileName,
-            "application/json"
+        const directory = await Directory.pickDirectoryAsync(
+            "content://com.android.externalstorage.documents/tree/primary%3ADownload"
         );
 
-        await FileSystem.StorageAccessFramework.writeAsStringAsync(
-            destUri,
-            jsonString,
-            { encoding: "utf8" }
-        );
+        const destFile = directory.createFile(fullFileName, "application/json");
+        await destFile.write(jsonString, { encoding: "utf8" });
 
         return { sucess: true, message: "" };
     } catch (error) {

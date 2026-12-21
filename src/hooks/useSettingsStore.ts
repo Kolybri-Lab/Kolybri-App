@@ -1,6 +1,10 @@
-import { createMMKV } from "react-native-mmkv";
+import {
+    createMMKVStorage,
+    isPlainObject,
+    type StorageStatus,
+} from "@/utils/mmkvStorage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 
 export type NotificationDomain =
     | "grades"
@@ -47,18 +51,14 @@ export interface NotificationDomainsConfig {
 export interface NotificationSettings {
     enabled: boolean;
     hasPromptedNotifications: boolean;
+    hasPromptedBatteryOptimization: boolean;
     intervalMinutes: NotificationIntervalMinutes;
     domains: NotificationDomainsConfig;
     lastSyncAt: string | null;
 }
 
-const storage = createMMKV({ id: "settings-store" });
-
-const mmkvStorage = createJSONStorage(() => ({
-    getItem: (key) => storage.getString(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
-    removeItem: (key) => storage.remove(key),
-}));
+const { storage: mmkvStorage, consumeCorruptedFlag } =
+    createMMKVStorage("settings-store");
 
 interface AccountSettings {
     account: Record<string, never>;
@@ -87,6 +87,7 @@ interface SettingsStoreActions {
 
 interface HydrationState {
     hasHydrated: boolean;
+    storageStatus: StorageStatus;
     setHasHydrated: (value: boolean) => void;
 }
 
@@ -95,6 +96,7 @@ type SettingsStore = SettingsStoreState & SettingsStoreActions & HydrationState;
 const DEFAULT_NOTIFICATIONS: NotificationSettings = {
     enabled: true,
     hasPromptedNotifications: false,
+    hasPromptedBatteryOptimization: false,
     intervalMinutes: DEFAULT_INTERVAL_MINUTES,
     domains: {
         grades: true,
@@ -151,11 +153,14 @@ export const useSettingsStore = create<SettingsStore>()(
                 })),
 
             hasHydrated: false,
+            storageStatus: "ok" as StorageStatus,
             setHasHydrated: (value) => set({ hasHydrated: value }),
         }),
         {
             name: "settings-store",
+            version: 1,
             storage: mmkvStorage,
+            migrate: (persistedState) => persistedState as SettingsStore,
             partialize: (s) => ({
                 account: s.account,
                 dataAndConfidentiality: s.dataAndConfidentiality,
@@ -164,22 +169,55 @@ export const useSettingsStore = create<SettingsStore>()(
                 interactions: s.interactions,
                 notifications: s.notifications,
             }),
-            merge: (persistedState: any, currentState) => ({
-                ...currentState,
-                ...persistedState,
-                notifications: {
-                    ...DEFAULT_NOTIFICATIONS,
-                    ...(persistedState?.notifications || {}),
-                    domains: {
-                        ...DEFAULT_NOTIFICATIONS.domains,
-                        ...(persistedState?.notifications?.domains || {}),
+            merge: (persistedState: unknown, currentState) => {
+                const rawJsonCorrupted = consumeCorruptedFlag();
+                if (!isPlainObject(persistedState)) {
+                    return {
+                        ...currentState,
+                        storageStatus:
+                            rawJsonCorrupted || persistedState != null
+                                ? "corrupted"
+                                : "ok",
+                    };
+                }
+
+                const rawNotifs = isPlainObject(persistedState.notifications)
+                    ? persistedState.notifications
+                    : {};
+                const rawDomains = isPlainObject(rawNotifs.domains)
+                    ? rawNotifs.domains
+                    : {};
+
+                return {
+                    ...currentState,
+                    display: {
+                        ...currentState.display,
+                        ...(isPlainObject(persistedState.display)
+                            ? persistedState.display
+                            : {}),
                     },
-                    intervalMinutes: sanitizeIntervalMinutes(
-                        persistedState?.notifications?.intervalMinutes ??
-                            DEFAULT_INTERVAL_MINUTES
-                    ),
-                },
-            }),
+                    interactions: {
+                        ...currentState.interactions,
+                        ...(isPlainObject(persistedState.interactions)
+                            ? persistedState.interactions
+                            : {}),
+                    },
+                    notifications: {
+                        ...DEFAULT_NOTIFICATIONS,
+                        ...rawNotifs,
+                        domains: {
+                            ...DEFAULT_NOTIFICATIONS.domains,
+                            ...rawDomains,
+                        },
+                        intervalMinutes: sanitizeIntervalMinutes(
+                            typeof rawNotifs.intervalMinutes === "number"
+                                ? rawNotifs.intervalMinutes
+                                : DEFAULT_INTERVAL_MINUTES
+                        ),
+                    },
+                    storageStatus: "ok" as StorageStatus,
+                };
+            },
             onRehydrateStorage: () => (state) => {
                 state?.setHasHydrated(true);
             },

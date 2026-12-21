@@ -86,6 +86,19 @@ export default function NotificationsTestButtons() {
             },
         },
         {
+            label: "🔋 Prévisualiser la pop-up batterie (Non restreinte)",
+            bg: "rgba(245, 158, 11, 0.15)",
+            color: "#FCD34D",
+            onPress: () => {
+                useSettingsStore.getState().updateNotifications({
+                    hasPromptedBatteryOptimization: false,
+                });
+                useWhatsNewStore
+                    .getState()
+                    .setTestItem({ kind: "battery_optimization_prompt" });
+            },
+        },
+        {
             label: "🔔 Tester une notification immédiate (→ Notes)",
             bg: "rgba(58, 146, 253, 0.2)",
             color: "#60A5FA",

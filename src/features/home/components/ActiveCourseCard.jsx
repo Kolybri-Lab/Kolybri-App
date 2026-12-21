@@ -24,7 +24,7 @@ export default function ActiveCourseCard() {
     const haptic = useHaptic("medium");
 
     const token = useUserStore((state) => state.token);
-    const { data: allWeeks, isLoading } = useTimetable(token);
+    const { data: allWeeks, state: timetableState } = useTimetable(token);
     const currentTime = useCurrentTime();
 
     const allDays = useMemo(() => {
@@ -144,7 +144,7 @@ export default function ActiveCourseCard() {
     const inClass = Boolean(activeCourse);
     const nextCourseKnown = Boolean(nextCourse);
 
-    if (isLoading && (!allWeeks || allWeeks.length === 0)) {
+    if (timetableState.status !== "ready" || (!inClass && !nextCourseKnown)) {
         return null;
     }
 

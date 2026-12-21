@@ -298,7 +298,7 @@ function DayPager({
                     keyExtractor={keyExtractor}
                     renderItem={renderItem}
                     ItemSeparatorComponent={PageSeparator}
-                    ListFooterComponent={offlineFooter}
+                    ListFooterComponent={offlineFooter ?? undefined}
                     getItemLayout={getItemLayout}
                     initialScrollIndex={index >= 0 ? index : 0}
                     horizontal

@@ -1,4 +1,5 @@
-import { Text } from "@/components/core";
+import { CopyButton, Text } from "@/components/core";
+import { htmlToPlainText } from "@/utils/clipboard";
 import { serializeHomework } from "@/features/homeworks/utils/homeworks";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import { useHaptic } from "@/hooks/useHaptics";
@@ -133,7 +134,9 @@ export default function HomeworkCard({
                         )}
                     </View>
                     <Text preset="meta.sm">
-                        {homework.discipline.teacher}
+                        {homework.isCustom
+                            ? "Ajouté par vous"
+                            : homework.discipline.teacher}
                     </Text>
                 </View>
 
@@ -200,6 +203,17 @@ export default function HomeworkCard({
                             gap: 20,
                         }}
                     >
+                        <CopyButton
+                            getText={() =>
+                                homework.isCustom
+                                    ? homework.plainText
+                                    : htmlToPlainText(
+                                          homework.homeworksContent?.renderHtml ||
+                                              homework.decodedHTMLHomework
+                                      ) || homework.plainText
+                            }
+                            style={{ margin: -2 }}
+                        />
                         <TouchableOpacity
                             onPress={handlePress}
                             style={{ margin: -2 }}

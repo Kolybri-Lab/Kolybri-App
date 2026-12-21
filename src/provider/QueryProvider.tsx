@@ -2,6 +2,7 @@ import { useErrorStore } from "@/hooks/useErrorStore";
 import { useNetworkStore } from "@/hooks/useNetworkStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { toggleHomeworkInApi } from "@/features/homeworks/resolver/homeworks";
+import { errorNormalizer } from "@/services/errorNormalizer";
 import {
     defaultShouldDehydrateQuery,
     hydrate,
@@ -23,20 +24,23 @@ function handleCacheSuccess() {
 }
 
 function handleCacheError(error: any) {
-    if (error?.type === "network") {
+    const normalized = errorNormalizer(error);
+    if (!normalized) return;
+
+    if (normalized.type === "network") {
         useNetworkStore.getState().setOfflineMode(true);
         return;
     }
-    if (error?.reason === "session_expired") {
+    if (normalized.type === "auth" && normalized.reason === "session_expired") {
         if (__DEV__) {
             console.warn(
-                `[Auth] Session expirée / token invalide (${error?.code ?? "unknown"}):`,
-                error?.message
+                `[Auth] Session expirée / token invalide (${normalized.code ?? "unknown"}):`,
+                normalized.message
             );
         }
         return;
     }
-    useErrorStore.getState().pushError(error);
+    useErrorStore.getState().pushError(normalized);
 }
 
 export const queryClient = new QueryClient({
@@ -52,11 +56,11 @@ export const queryClient = new QueryClient({
         queries: {
             staleTime: 1000 * 60 * 30, // 30 minutes
             gcTime: CACHE_MAX_AGE,
-            placeholderData: (previousData: unknown) => previousData,
             retry: (failureCount, error: any) => {
                 if (
                     error?.type === "auth" ||
                     error?.type === "api-business" ||
+                    error?.type === "corrupted" ||
                     error?.code === 403 ||
                     error?.code === 401
                 ) {

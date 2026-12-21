@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["org.kolybri.batterystatus.BatteryStatusModule"]
+  }
+}

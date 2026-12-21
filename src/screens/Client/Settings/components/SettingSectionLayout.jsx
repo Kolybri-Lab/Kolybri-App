@@ -11,21 +11,29 @@ export default function SettingSectionLayout({
     const { colors } = useTheme();
     return (
         <ScreenStack
-            horizontalSpacing={18}
+            horizontalSpacing={0}
             style={{ backgroundColor: colors.background.app }}
         >
-            <GoBackHeader />
-            <View style={{ marginBottom: 38, marginTop: 8, gap: 6 }}>
-                <Text preset="heading.hero" family="petrona">
-                    {label}
-                </Text>
-                <Text preset="body.md" color={withAlpha(colors.text.primary, 0.5)}>
-                    {subtitle}
-                </Text>
+            <View style={{ paddingHorizontal: 18 }}>
+                <GoBackHeader />
+                <View style={{ marginBottom: 38, marginTop: 8, gap: 6 }}>
+                    <Text preset="heading.hero" family="petrona">
+                        {label}
+                    </Text>
+                    <Text
+                        preset="body.md"
+                        color={withAlpha(colors.text.primary, 0.5)}
+                    >
+                        {subtitle}
+                    </Text>
+                </View>
             </View>
             <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ flexGrow: 1 }}
+                contentContainerStyle={{
+                    flexGrow: 1,
+                    paddingHorizontal: 18,
+                }}
             >
                 {children}
             </ScrollView>

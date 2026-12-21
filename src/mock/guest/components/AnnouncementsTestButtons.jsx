@@ -1,8 +1,8 @@
 import { Text } from "@/components";
+import { CONFIG } from "@/constants/config";
 import { useTheme } from "@/hooks/useThemeStore";
-import { withAlpha } from "@/themes/color";
 import { useWhatsNewStore } from "@/hooks/useWhatsNew";
-import React from "react";
+import { withAlpha } from "@/themes/color";
 import { TouchableOpacity, View } from "react-native";
 
 export default function AnnouncementsTestButtons() {
@@ -63,7 +63,7 @@ export default function AnnouncementsTestButtons() {
                                 "Tu souhaites échanger avec nous ou signaler un retour ? Clique sur le bouton ci-dessous pour nous rejoindre !",
                             link: {
                                 label: "Rejoindre le Discord nom très très long",
-                                url: "https://discord.gg/AKAqXfTgvE",
+                                url: CONFIG.discordInviteLink,
                             },
                             type: "community",
                         },
@@ -153,7 +153,7 @@ export default function AnnouncementsTestButtons() {
                             type: "community",
                             link: {
                                 label: "Participer sur Discord",
-                                url: "https://discord.gg/AKAqXfTgvE",
+                                url: CONFIG.discordInviteLink,
                             },
                         },
                     })

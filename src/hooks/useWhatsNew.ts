@@ -1,12 +1,14 @@
+import { getBatteryRestrictionStatusAsync } from "@/services/notifications/batteryStatus";
 import { getNotificationPermissionStatus } from "@/services/notifications/notificationService";
 import { useQuery } from "@tanstack/react-query";
 import * as Application from "expo-application";
 import * as Notifications from "expo-notifications";
 import { useEffect, useMemo, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { createMMKV } from "react-native-mmkv";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { useUpdateStore } from "@/updates/useUpdateStore";
 import { useSettingsStore } from "./useSettingsStore";
 
 // Zustand store declaration
@@ -22,12 +24,16 @@ export interface WhatsNewStoreState {
     lastSeenVersion: string | null;
     seenAnnouncementIds: string[];
     hasHydrated: boolean;
+    isClientActive: boolean;
     testItem: WhatsNewItem | null;
+    osPermissionGranted: boolean;
     setHasHydrated: (v: boolean) => void;
+    setClientActive: (v: boolean) => void;
     setLastSeenVersion: (version: string) => void;
     markAnnouncementSeen: (id: string) => void;
     initialize: (version: string, announcementIds: string[]) => void;
     setTestItem: (item: WhatsNewItem | null) => void;
+    setOsPermissionGranted: (v: boolean) => void;
     reset: () => void;
 }
 
@@ -56,7 +62,13 @@ export type WhatsNewItem =
           kind: "notification_prompt";
       }
     | {
+          kind: "battery_optimization_prompt";
+      }
+    | {
           kind: "share";
+      }
+    | {
+          kind: "app_update";
       };
 
 export const useWhatsNewStore = create<WhatsNewStoreState>()(
@@ -65,8 +77,12 @@ export const useWhatsNewStore = create<WhatsNewStoreState>()(
             lastSeenVersion: null,
             seenAnnouncementIds: [],
             hasHydrated: false,
+            isClientActive: false,
             testItem: null,
+            osPermissionGranted: false,
             setHasHydrated: (v: boolean) => set({ hasHydrated: v }),
+            setClientActive: (isClientActive: boolean) =>
+                set({ isClientActive }),
             setLastSeenVersion: (v: string) => set({ lastSeenVersion: v }),
             markAnnouncementSeen: (id: string) =>
                 set((s) => ({
@@ -80,6 +96,8 @@ export const useWhatsNewStore = create<WhatsNewStoreState>()(
                     seenAnnouncementIds: announcementIds,
                 }),
             setTestItem: (item) => set({ testItem: item }),
+            setOsPermissionGranted: (osPermissionGranted) =>
+                set({ osPermissionGranted }),
             reset: () =>
                 set({
                     lastSeenVersion: null,
@@ -129,11 +147,15 @@ export function useWhatsNew() {
     const seenAnnouncementIds = useWhatsNewStore((s) => s.seenAnnouncementIds);
     const markAnnouncementSeen = useWhatsNewStore((s) => s.markAnnouncementSeen);
     const hasHydrated = useWhatsNewStore((s) => s.hasHydrated);
+    const isClientActive = useWhatsNewStore((s) => s.isClientActive);
+    const isUpdateModalVisible = useUpdateStore((s) => s.isModalVisible);
+    const availableUpdate = useUpdateStore((s) => s.availableUpdate);
 
     const currentVersion = Application.nativeApplicationVersion ?? "1.0.0";
 
     const { data, isPending } = useQuery({
         queryKey: ["announcements"],
+        enabled: isClientActive,
         queryFn: async () => {
             const res = await fetch(
                 `${OFFICIAL_ANNOUNCEMENTS_URL}?t=${Date.now()}`,
@@ -165,15 +187,32 @@ export function useWhatsNew() {
     const hasPromptedNotifications = useSettingsStore(
         (s) => s.notifications.hasPromptedNotifications
     );
+    const hasPromptedBatteryOptimization = useSettingsStore(
+        (s) => s.notifications.hasPromptedBatteryOptimization
+    );
+    const notificationsEnabled = useSettingsStore(
+        (s) => s.notifications.enabled
+    );
     const notifHydrated = useSettingsStore((s) => s.hasHydrated);
     const updateNotifications = useSettingsStore((s) => s.updateNotifications);
 
+    const osPermissionGranted = useWhatsNewStore(
+        (s) => s.osPermissionGranted
+    );
+    const setOsPermissionGranted = useWhatsNewStore(
+        (s) => s.setOsPermissionGranted
+    );
     const [osPermissionChecked, setOsPermissionChecked] = useState(false);
-    const [osPermissionGranted, setOsPermissionGranted] = useState(false);
+    const [batteryChecked, setBatteryChecked] = useState(
+        Platform.OS !== "android"
+    );
+    const [isBatteryBlocked, setIsBatteryBlocked] = useState(false);
 
     useEffect(() => {
+        if (!isClientActive) return;
+
         let mounted = true;
-        const checkPermission = () => {
+        const checkStatus = () => {
             getNotificationPermissionStatus()
                 .then((status) => {
                     if (!mounted) return;
@@ -192,22 +231,52 @@ export function useWhatsNew() {
                 .catch(() => {
                     if (mounted) setOsPermissionChecked(true);
                 });
+
+            if (Platform.OS === "android") {
+                getBatteryRestrictionStatusAsync()
+                    .then((status) => {
+                        if (!mounted) return;
+                        setIsBatteryBlocked(Boolean(status?.isBlocked));
+                        setBatteryChecked(true);
+                    })
+                    .catch(() => {
+                        if (mounted) setBatteryChecked(true);
+                    });
+            }
         };
 
-        checkPermission();
+        checkStatus();
         const sub = AppState.addEventListener("change", (next) => {
-            if (next === "active") checkPermission();
+            if (next === "active") checkStatus();
         });
         return () => {
             mounted = false;
             sub.remove();
         };
-    }, [updateNotifications]);
+    }, [
+        isClientActive,
+        updateNotifications,
+        setOsPermissionGranted,
+        hasPromptedNotifications,
+        notificationsEnabled,
+    ]);
 
-    const settled = hasHydrated && notifHydrated && osPermissionChecked && !isPending;
+    const settled =
+        hasHydrated &&
+        notifHydrated &&
+        osPermissionChecked &&
+        batteryChecked &&
+        !isPending;
 
     const item = useMemo<WhatsNewItem | null>(() => {
         if (testItem) return testItem;
+
+        if (!isClientActive) {
+            return isUpdateModalVisible && availableUpdate
+                ? { kind: "app_update" }
+                : null;
+        }
+
         if (!hasHydrated) return null;
 
         const eligibleAnnouncements =
@@ -258,16 +327,37 @@ export function useWhatsNew() {
             return { kind: "notification_prompt" };
         }
 
+        if (
+            Platform.OS === "android" &&
+            settled &&
+            notificationsEnabled &&
+            osPermissionGranted &&
+            !hasPromptedBatteryOptimization &&
+            isBatteryBlocked
+        ) {
+            return { kind: "battery_optimization_prompt" };
+        }
+
+        if (isUpdateModalVisible && availableUpdate) {
+            return { kind: "app_update" };
+        }
+
         return null;
     }, [
         testItem,
+        isClientActive,
         data,
         hasHydrated,
         seenAnnouncementIds,
         currentVersion,
         settled,
         hasPromptedNotifications,
+        hasPromptedBatteryOptimization,
+        notificationsEnabled,
         osPermissionGranted,
+        isBatteryBlocked,
+        isUpdateModalVisible,
+        availableUpdate,
     ]);
 
     const dismiss = () => {
@@ -283,7 +373,17 @@ export function useWhatsNew() {
             });
             return;
         }
+        if (item.kind === "battery_optimization_prompt") {
+            updateNotifications({
+                hasPromptedBatteryOptimization: true,
+            });
+            return;
+        }
         if (item.kind === "share") {
+            return;
+        }
+        if (item.kind === "app_update") {
+            useUpdateStore.getState().deferUpdate();
             return;
         }
         markAnnouncementSeen(item.announcement.id);

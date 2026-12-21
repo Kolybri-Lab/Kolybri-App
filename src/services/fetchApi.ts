@@ -109,7 +109,16 @@ export default async function fetchApi<T>(
         if (!silent) {
             logger.log(`[FETCH] ${reqMethod} ${url}`);
         }
-        const apiResponse = await fetch(url, requestConfig as any);
+        let apiResponse: Response;
+        try {
+            apiResponse = await fetch(url, requestConfig as any);
+        } catch (fetchError: any) {
+            throw {
+                isNetworkError: true,
+                message: fetchError?.message || "Connexion Internet interrompue",
+                originalError: fetchError,
+            };
+        }
         const duration = Date.now() - startTime;
         if (!silent) {
             logger.log(
@@ -128,8 +137,9 @@ export default async function fetchApi<T>(
 
         if (!data) {
             throw {
+                type: "corrupted",
+                reason: "empty_response_body",
                 message: "Réponse invalide du serveur",
-                isNetworkError: true,
             };
         }
 
@@ -165,15 +175,7 @@ export default async function fetchApi<T>(
         const normalizedTarget =
             error && typeof error === "object"
                 ? error
-                : { message: String(error), isNetworkError: true };
-
-        // Si l'erreur n'est pas encore normalisée et provient d'un échec de transport/fetch ou timeout
-        if (
-            normalizedTarget.name === "AbortError" ||
-            (!normalizedTarget.type && typeof normalizedTarget.code !== "number")
-        ) {
-            normalizedTarget.isNetworkError = true;
-        }
+                : { message: String(error) };
 
         const normalizedError = normalizedTarget.type
             ? normalizedTarget

@@ -81,14 +81,16 @@ export default {
                 android: {
                     enableProguardInReleaseBuilds: true,
                     enableShrinkResourcesInReleaseBuilds: true,
-                    extraProguardRules:
+                    extraProguardRules: [
                         "-keep class com.facebook.hermes.unicode.** { *; }",
+                        "-keep class expo.modules.adapters.react.apploader.** { *; }",
+                        "-keep class * implements expo.modules.apploader.HeadlessAppLoader { *; }",
+                    ].join("\n"),
                     enable16KbPageSizes: true,
                     enableMinifyInReleaseBuilds: true,
                 },
             },
         ],
-        "expo-status-bar",
     ],
     updates: {
         url: "https://u.expo.dev/597e7932-e1c1-4c19-a8b9-5b77ea8659f2",

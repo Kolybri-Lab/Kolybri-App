@@ -1,26 +1,53 @@
-import type {
-    FormattedPeriod,
-    PeriodInfos,
-    SimulatedGrade,
-} from "@/features/grades";
+import type { SimulatedGrade } from "@/features/grades";
 import type { Homework } from "@/features/homeworks";
-import { createMMKV } from "react-native-mmkv";
+import {
+    createMMKVStorage,
+    ISO_DATE_REGEX,
+    isPlainObject,
+    type StorageStatus,
+} from "@/utils/mmkvStorage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 
-const storage = createMMKV({ id: "custom-data-store" });
+const { storage: mmkvStorage, consumeCorruptedFlag } =
+    createMMKVStorage("custom-data-store");
 
-const mmkvStorage = createJSONStorage(() => ({
-    getItem: (key) => storage.getString(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
-    removeItem: (key) => storage.remove(key),
-}));
+function isValidCustomHomework(item: unknown): item is Homework {
+    if (!isPlainObject(item)) return false;
+    return (
+        typeof item.id === "number" &&
+        typeof item.date === "string" &&
+        ISO_DATE_REGEX.test(item.date) &&
+        isPlainObject(item.discipline) &&
+        typeof item.discipline.name === "string" &&
+        (item.isDone === "done" || item.isDone === "todo") &&
+        isPlainObject(item.homeworksContent)
+    );
+}
+
+function isValidSimulatedGrade(item: unknown): item is SimulatedGrade {
+    if (!isPlainObject(item)) return false;
+    return (
+        typeof item.id === "string" &&
+        item.id.length > 0 &&
+        typeof item.disciplineCode === "string" &&
+        item.disciplineCode.length > 0 &&
+        typeof item.periodCode === "string" &&
+        item.periodCode.length > 0 &&
+        typeof item.grade === "number" &&
+        Number.isFinite(item.grade) &&
+        typeof item.outOf === "number" &&
+        Number.isFinite(item.outOf) &&
+        item.outOf > 0 &&
+        typeof item.coef === "number" &&
+        Number.isFinite(item.coef)
+    );
+}
 
 interface CustomDataState {
     customHomeworks: Homework[];
     simulatedGrades: SimulatedGrade[];
-    selectedGradePeriodInfos: PeriodInfos | null;
-    selectedGradePeriod: FormattedPeriod | null;
+    storageStatus: StorageStatus;
 
     addCustomHomework: (homework: Homework) => void;
     toggleCustomHomeworkDone: (id: number) => void;
@@ -32,7 +59,6 @@ interface CustomDataState {
     removeSimulatedGrade: (id: string) => void;
     clearSimulatedGrades: (disciplineCode?: string) => void;
 
-    setSelectedGradePeriod: (newPeriod: PeriodInfos) => void;
     reset: () => void;
 }
 
@@ -41,8 +67,7 @@ export const useCustomDataStore = create<CustomDataState>()(
         (set, get) => ({
             customHomeworks: [] as Homework[],
             simulatedGrades: [] as SimulatedGrade[],
-            selectedGradePeriodInfos: null,
-            selectedGradePeriod: null,
+            storageStatus: "ok",
 
             addCustomHomework: (homework) =>
                 set((state) => ({
@@ -104,26 +129,65 @@ export const useCustomDataStore = create<CustomDataState>()(
                         : [],
                 })),
 
-            setSelectedGradePeriod: (newPeriod: PeriodInfos) =>
-                set({ selectedGradePeriodInfos: newPeriod }),
-
             reset: () =>
                 set({
                     customHomeworks: [],
                     simulatedGrades: [],
-                    selectedGradePeriodInfos: null,
-                    selectedGradePeriod: null,
+                    storageStatus: "ok",
                 }),
         }),
         {
             name: "custom-data-store",
+            version: 1,
             storage: mmkvStorage,
+            migrate: (persistedState) => persistedState as CustomDataState,
             partialize: (state) => ({
                 customHomeworks: state?.customHomeworks,
                 simulatedGrades: state?.simulatedGrades,
-                selectedGradePeriodInfos: state?.selectedGradePeriodInfos,
-                selectedGradePeriod: state?.selectedGradePeriod,
             }),
+            merge: (persistedState: unknown, currentState) => {
+                const rawJsonCorrupted = consumeCorruptedFlag();
+                if (!isPlainObject(persistedState)) {
+                    return {
+                        ...currentState,
+                        storageStatus:
+                            rawJsonCorrupted || persistedState != null
+                                ? "corrupted"
+                                : "ok",
+                    };
+                }
+
+                let status: StorageStatus = "ok";
+
+                const rawHomeworks = persistedState.customHomeworks;
+                let customHomeworks: Homework[] = [];
+                if (Array.isArray(rawHomeworks)) {
+                    customHomeworks = rawHomeworks.filter(isValidCustomHomework);
+                    if (customHomeworks.length !== rawHomeworks.length) {
+                        status = "recovered";
+                    }
+                } else if (rawHomeworks !== undefined) {
+                    status = "recovered";
+                }
+
+                const rawGrades = persistedState.simulatedGrades;
+                let simulatedGrades: SimulatedGrade[] = [];
+                if (Array.isArray(rawGrades)) {
+                    simulatedGrades = rawGrades.filter(isValidSimulatedGrade);
+                    if (simulatedGrades.length !== rawGrades.length) {
+                        status = "recovered";
+                    }
+                } else if (rawGrades !== undefined) {
+                    status = "recovered";
+                }
+
+                return {
+                    ...currentState,
+                    customHomeworks,
+                    simulatedGrades,
+                    storageStatus: status,
+                };
+            },
         }
     )
 );

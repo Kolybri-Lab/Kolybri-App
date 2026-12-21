@@ -1,4 +1,4 @@
-import { Selector } from "@/components";
+import { Selector, Text } from "@/components";
 import { API } from "@/constants/api/api";
 import { useGrades } from "@/features/grades";
 import DisciplineGroupItem from "@/features/grades/components/DisciplineGroupItem";
@@ -12,7 +12,14 @@ import { formatGradeText } from "@/features/grades/utils/helpers";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { type ComponentType, useCallback, useEffect, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import {
+    ActivityIndicator,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    View,
+} from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 const SelectorView = Selector as ComponentType<any>;
@@ -24,7 +31,12 @@ export default function GradesContent() {
     const { colors } = useTheme();
 
     const token = useUserStore((state) => state.token);
-    const { data: gradesData, isRefetching, refetch } = useGrades(token);
+    const {
+        data: gradesData,
+        state: gradesState,
+        isRefetching,
+        refetch,
+    } = useGrades(token);
     const { state, dispatch } = useGrade();
     const [periodes, setPeriodes] = useState<
         Array<{ label: string; value: string; id?: string }>
@@ -123,6 +135,95 @@ export default function GradesContent() {
     const styles = createStyles(colors);
     const insets = useSafeAreaInsets();
 
+    // Fullscreen loading placeholder (TODO: remplacer par animation dédiée)
+    if (gradesState.status === "loading") {
+        return (
+            <View
+                style={{
+                    flex: 1,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 12,
+                }}
+            >
+                <ActivityIndicator size="large" color={colors.brand.primary} />
+                <Text preset="body.md" color={colors.text.secondary}>
+                    Chargement des notes...
+                </Text>
+            </View>
+        );
+    }
+
+    // Fullscreen error placeholder (TODO: remplacer par animation dédiée)
+    if (gradesState.status === "error") {
+        return (
+            <View
+                style={{
+                    flex: 1,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    paddingHorizontal: 24,
+                    gap: 14,
+                }}
+            >
+                <Text preset="heading.section" weight="bold" align="center">
+                    Impossible de charger les notes
+                </Text>
+                <Text preset="body.md" align="center" color={colors.text.secondary}>
+                    {gradesState.errorKind === "corrupted"
+                        ? "Les données reçues semblent corrompues."
+                        : gradesState.error?.message ||
+                          "Une erreur est survenue lors du chargement des notes."}
+                </Text>
+                <TouchableOpacity
+                    onPress={() => refetch()}
+                    style={{
+                        backgroundColor: colors.brand.primary,
+                        paddingHorizontal: 20,
+                        paddingVertical: 10,
+                        borderRadius: 12,
+                    }}
+                >
+                    <Text preset="control.sm" color={colors.text.onBrand}>
+                        Réessayer
+                    </Text>
+                </TouchableOpacity>
+            </View>
+        );
+    }
+
+    // Fullscreen empty placeholder (TODO: remplacer par animation dédiée)
+    if (gradesState.status === "empty") {
+        return (
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={isRefetching}
+                        onRefresh={() => {
+                            void refetch();
+                        }}
+                        progressViewOffset={insets.top}
+                    />
+                }
+                contentContainerStyle={{
+                    flexGrow: 1,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    paddingHorizontal: 24,
+                    gap: 12,
+                }}
+            >
+                <Text preset="heading.section" weight="bold" align="center">
+                    Aucune note pour le moment
+                </Text>
+                <Text preset="body.md" align="center" color={colors.text.secondary}>
+                    Tes notes apparaîtront ici dès qu'elles seront publiées.
+                </Text>
+            </ScrollView>
+        );
+    }
+
     return (
         <View style={{ flex: 1 }}>
             <ScrollView
@@ -130,7 +231,9 @@ export default function GradesContent() {
                 refreshControl={
                     <RefreshControl
                         refreshing={isRefetching}
-                        onRefresh={refetch}
+                        onRefresh={() => {
+                            void refetch();
+                        }}
                         progressViewOffset={insets.top}
                     />
                 }
@@ -193,16 +296,42 @@ export default function GradesContent() {
                         marginTop: 30,
                     }}
                 >
-                    {displayPeriode.groups?.map((group: any, gIndex: number) => (
-                        <DisciplineGroupItemView
-                            key={`group-${group.libelle || group.name || gIndex}-${gIndex}`}
-                            group={group}
-                            groupIndex={gIndex}
-                            expandedChain={expandedChain}
-                            onItemPress={handleItemPress}
-                            dispatch={dispatch}
-                        />
-                    ))}
+                    {Boolean(displayPeriode.periodName) &&
+                    (!displayPeriode.groups ||
+                        displayPeriode.groups.length === 0) ? (
+                        // Demi-screen empty placeholder pour période sans matière/note (TODO: animation)
+                        <View
+                            style={{
+                                paddingVertical: 40,
+                                paddingHorizontal: 24,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 8,
+                            }}
+                        >
+                            <Text preset="cardTitle.md" align="center">
+                                Aucune note sur cette période
+                            </Text>
+                            <Text
+                                preset="body.md"
+                                align="center"
+                                color={colors.text.secondary}
+                            >
+                                Sélectionne une autre période pour voir tes résultats.
+                            </Text>
+                        </View>
+                    ) : (
+                        displayPeriode.groups?.map((group: any, gIndex: number) => (
+                            <DisciplineGroupItemView
+                                key={`group-${group.libelle || group.name || gIndex}-${gIndex}`}
+                                group={group}
+                                groupIndex={gIndex}
+                                expandedChain={expandedChain}
+                                onItemPress={handleItemPress}
+                                dispatch={dispatch}
+                            />
+                        ))
+                    )}
                 </View>
                 <View style={{ height: 25 }} />
             </ScrollView>

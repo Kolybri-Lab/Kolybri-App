@@ -7,10 +7,15 @@ import {
 } from "@/services/query/subjectColors";
 import { useAccountQueryContext } from "@/services/query/useAccountQuery";
 import { queryKeys } from "@/services/query/queryKeys";
-import { onlineManager, useQueries } from "@tanstack/react-query";
+import {
+    type FeatureState,
+    resolveFeatureState,
+} from "@/services/query/featureState";
+import { onlineManager, useQueries, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isTimetableEmpty, isValidResolvedWeeks } from "../validators";
 
 dayjs.extend(isoWeek);
 
@@ -20,6 +25,7 @@ const countCourses = (w: Week) =>
     w.days.reduce((total, d) => total + d.courses.length, 0);
 
 export function useTimetable(token?: string | null, selectedDate?: string) {
+    const queryClient = useQueryClient();
     const [range, setRange] = useState(DEFAULT_RANGE);
     const { isDark, officialVersion } = useSubjectColorDependencies();
     const {
@@ -27,6 +33,7 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
         token: activeToken,
         isEnabled,
         isRestoring,
+        isBooting,
     } = useAccountQueryContext(token);
 
     const { date: todayDate } = useCurrentTime();
@@ -107,8 +114,17 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
 
     const dataUpdatedAtKey = queries.map((q) => q.dataUpdatedAt).join(",");
 
+    const hasCorruptedWeek = useMemo(() => {
+        return queries.some(
+            (q) => q.data !== undefined && !isValidResolvedWeeks(q.data)
+        );
+    }, [queries]);
+
     const allWeeks = useMemo(() => {
-        const weeks = queries.flatMap((q) => q.data ?? []);
+        if (hasCorruptedWeek) return [];
+        const weeks = queries.flatMap((q) =>
+            isValidResolvedWeeks(q.data) ? q.data : []
+        );
 
         // Doublon de semaine (même lundi) : on garde celle qui contient le plus de cours
         const byFrom = new Map<string, Week>();
@@ -132,7 +148,87 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
                 })),
             }));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [dataUpdatedAtKey, isDark, officialVersion]);
+    }, [dataUpdatedAtKey, hasCorruptedWeek, isDark, officialVersion]);
+
+    const anyLoading = queries.some((q) => q.isLoading);
+    const anyPending = queries.some((q) => q.isPending);
+    const anyFetching = queries.some((q) => q.isFetching);
+    const anyRefetching = queries.some((q) => q.isRefetching);
+    const allPaused =
+        queries.length > 0 && queries.every((q) => q.fetchStatus === "paused");
+    const firstErrorQuery = queries.find((q) => q.isError);
+    const allError = queries.length > 0 && queries.every((q) => q.isError);
+
+    const state = useMemo<FeatureState<Week[]>>(() => {
+        if (hasCorruptedWeek) {
+            return resolveFeatureState<Week[]>({
+                feature: "timetable",
+                data: queries.find((q) => q.data !== undefined && !isValidResolvedWeeks(q.data))
+                    ?.data as unknown as Week[],
+                isLoading: false,
+                isError: false,
+                isRestoring,
+                isBooting,
+                validate: isValidResolvedWeeks,
+                isEmpty: isTimetableEmpty,
+            });
+        }
+
+        // Si on a déjà des semaines avec des cours, on est immédiatement "ready"
+        const hasAnyCourses = allWeeks.some((w) => countCourses(w) > 0);
+        // On n'annonce "empty" que lorsque les 3 semaines préchargées sont toutes chargées sans cours
+        const canDeclareEmpty =
+            allWeeks.length >= weekMondays.length && !anyLoading && !anyPending;
+
+        const effectiveData: Week[] | undefined = hasAnyCourses
+            ? allWeeks
+            : canDeclareEmpty
+              ? allWeeks
+              : undefined;
+
+        return resolveFeatureState<Week[]>({
+            feature: "timetable",
+            data: effectiveData,
+            isLoading: anyLoading || (allWeeks.length === 0 && anyPending && !allError && !allPaused),
+            isPending: anyPending,
+            isFetching: anyFetching,
+            isRefetching: anyRefetching,
+            isPaused: allPaused && allWeeks.length === 0,
+            isError: Boolean(allError || (firstErrorQuery && !hasAnyCourses)),
+            error: firstErrorQuery?.error,
+            isRestoring,
+            isBooting,
+            validate: isValidResolvedWeeks,
+            isEmpty: isTimetableEmpty,
+        });
+    }, [
+        hasCorruptedWeek,
+        queries,
+        allWeeks,
+        weekMondays.length,
+        anyLoading,
+        anyPending,
+        anyFetching,
+        anyRefetching,
+        allPaused,
+        allError,
+        firstErrorQuery,
+        isRestoring,
+        isBooting,
+    ]);
+
+    useEffect(() => {
+        if (hasCorruptedWeek) {
+            weekMondays.forEach((mondayDate, idx) => {
+                const q = queries[idx];
+                if (q?.data !== undefined && !isValidResolvedWeeks(q.data)) {
+                    queryClient.removeQueries({
+                        queryKey: queryKeys.timetableWeek(activeUserId, mondayDate),
+                    });
+                }
+            });
+        }
+    }, [hasCorruptedWeek, weekMondays, queries, queryClient, activeUserId]);
 
     const refetch = useCallback(async () => {
         await Promise.all(queries.map((q) => q.refetch()));
@@ -140,15 +236,14 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
 
     return {
         data: allWeeks,
+        state,
         extendForward,
         extendBackward,
         resetRange,
         refetch,
-        isRefetching: queries.some((q) => q.isRefetching),
-        isLoading:
-            queries.some((q) => q.isLoading) ||
-            (isRestoring && allWeeks.length === 0),
-        isError: queries.some((q) => q.isError),
+        isRefetching: anyRefetching,
+        isLoading: state.status === "loading",
+        isError: state.status === "error",
         range,
     };
 }

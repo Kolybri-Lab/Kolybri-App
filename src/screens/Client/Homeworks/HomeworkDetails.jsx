@@ -1,4 +1,5 @@
-import { Text } from "@/components/core";
+import { CopyButton, Text } from "@/components/core";
+import { htmlToPlainText } from "@/utils/clipboard";
 import { useHomeworks } from "@/features/homeworks";
 import DocumentModal from "@/features/homeworks/components/DocumentModal";
 import HomeworkCard from "@/features/homeworks/components/HomeworkCard";
@@ -116,6 +117,7 @@ export default function HomeworkDetails({ route }) {
                 visible={modalsHander.courseContent[0]}
                 setVisible={modalsHander.courseContent[1]}
                 courseHTML={CourseHTML}
+                rawCourseHTML={homework.decodedHTMLCourseContent}
             />
 
             <View
@@ -156,20 +158,36 @@ export default function HomeworkDetails({ route }) {
                             borderRadius: 21,
                         }}
                     >
-                        <Text
-                            preset="heading.section"
-                            size={18}
-                            weight="bold"
-                            align="center"
-                            decoration="underline"
-                            style={{ marginBottom: 20 }}
+                        <View
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                marginBottom: 20,
+                                gap: 12,
+                            }}
                         >
-                            Pour le{" "}
-                            {formatFrenchDate(homeworksData.date).replace(
-                                /^[A-Z]/,
-                                (match) => match.toLowerCase()
-                            )}
-                        </Text>
+                            <Text
+                                preset="heading.section"
+                                size={18}
+                                weight="bold"
+                                decoration="underline"
+                                style={{ flex: 1 }}
+                            >
+                                Pour le{" "}
+                                {formatFrenchDate(homeworksData.date).replace(
+                                    /^[A-Z]/,
+                                    (match) => match.toLowerCase()
+                                )}
+                            </Text>
+                            <CopyButton
+                                getText={() =>
+                                    homework.isCustom
+                                        ? homeworkContent
+                                        : htmlToPlainText(homeworkContent)
+                                }
+                            />
+                        </View>
                         <ScrollView style={{ flex: 1 }}>
                             {homework.isCustom ? (
                                 <Text>{homeworkContent}</Text>
@@ -258,9 +276,22 @@ export default function HomeworkDetails({ route }) {
     );
 }
 
-const CourseContentModal = ({ visible, setVisible, courseHTML }) => {
+const CourseContentModal = ({ visible, setVisible, courseHTML, rawCourseHTML }) => {
     return (
         <Modal visible={visible} handleClose={() => setVisible((prev) => !prev)}>
+            <View
+                style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginBottom: 12,
+                }}
+            >
+                <Text preset="heading.section" size={18} weight="bold">
+                    Contenu de séance
+                </Text>
+                <CopyButton getText={() => htmlToPlainText(rawCourseHTML)} />
+            </View>
             <ScrollView style={{ flex: 1 }}>{courseHTML}</ScrollView>
         </Modal>
     );

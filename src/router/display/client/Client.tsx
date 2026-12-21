@@ -1,30 +1,33 @@
-import WhatsNewModal from "@/components/modal/WhatsNewModal";
-import { useWhatsNew } from "@/hooks/useWhatsNew";
+import { useWhatsNewStore } from "@/hooks/useWhatsNew";
 import mapScreens from "@/router/helpers/mapScreens";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import type { ComponentType } from "react";
+import {
+    createNativeStackNavigator,
+    type NativeStackNavigationOptions,
+} from "@react-navigation/native-stack";
+import { useEffect } from "react";
 import appNavigatorOrganisation from "./indexClient";
 
 const Stack = createNativeStackNavigator();
-const WhatsNewModalView = WhatsNewModal as ComponentType<any>;
+const STACK_SCREEN_OPTIONS: NativeStackNavigationOptions = {
+    headerShown: false,
+    animation: "fade",
+};
 
 export default function Client() {
+    const setClientActive = useWhatsNewStore((s) => s.setClientActive);
     const screens = mapScreens({
         navMethod: Stack,
         screenArray: appNavigatorOrganisation,
     });
 
-    const { item: whatsNewItem, dismiss: dismissWhatsNew } = useWhatsNew();
+    useEffect(() => {
+        setClientActive(true);
+        return () => setClientActive(false);
+    }, [setClientActive]);
 
     return (
-        <>
-            <Stack.Navigator
-                screenOptions={{ headerShown: false, animation: "fade" }}
-            >
-                {screens}
-            </Stack.Navigator>
-
-            <WhatsNewModalView item={whatsNewItem} dismiss={dismissWhatsNew} />
-        </>
+        <Stack.Navigator screenOptions={STACK_SCREEN_OPTIONS}>
+            {screens}
+        </Stack.Navigator>
     );
 }

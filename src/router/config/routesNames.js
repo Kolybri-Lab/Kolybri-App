@@ -39,9 +39,8 @@ export const routesNames = {
             data_and_confidentiality: "data_and_confidentiality_setting",
         },
         app_settings: {
-            appearance: "theme_setting",
-            interactions: "interactions_setting",
-            display: "display_setting",
+            preferences: "preferences_setting",
+            customization: "customization_setting",
             notifications: "notifications_setting",
         },
         about_settings: {
@@ -98,7 +97,10 @@ export const linking = {
                     [routesNames.settings.home]: "settings",
                     [routesNames.settings.about_settings.release_notes]:
                         "settings/release-notes",
-                    [routesNames.settings.app_settings.appearance]: "settings/theme",
+                    [routesNames.settings.app_settings.preferences]:
+                        "settings/preferences",
+                    [routesNames.settings.app_settings.customization]:
+                        "settings/customization",
                     [routesNames.settings.app_settings.notifications]:
                         "settings/notifications",
                     [routesNames.settings.about_settings.about]: "settings/about",
