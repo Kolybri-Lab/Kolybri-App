@@ -18,6 +18,7 @@ import KolybriSvg from "assets/svg/logos/kolybri.svg";
 import BoxMascotSvg from "assets/svg/kolybri/box.svg";
 import ErrorMascotSvg from "assets/svg/kolybri/error.svg";
 import NotificationModalSvg from "assets/svg/kolybri/notification-modal.svg";
+import UpdateModalSvg from "assets/svg/kolybri/update-modal.svg";
 
 import AccountSvg from "assets/svg/icons/account.svg";
 import AtSvg from "assets/svg/icons/at.svg";
@@ -145,6 +146,7 @@ export const Kolybri = createSvg(KolybriSvg);
 export const BoxMascot = createSvg(BoxMascotSvg, { defaultSize: 280 });
 export const ErrorMascot = createSvg(ErrorMascotSvg, { defaultSize: 280 });
 export const NotificationMascot = createSvg(NotificationModalSvg, { defaultSize: 110 });
+export const UpdateMascot = createSvg(UpdateModalSvg, { defaultSize: 110 });
 
 // Navigation (keep <Filter>/<FeDropShadow> in ./navigation)
 export const GradesIcon = createSvg(GradesSvg, { getColor: tabActive });

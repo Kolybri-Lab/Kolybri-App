@@ -1,9 +1,6 @@
-import { SystemPopupCard } from "@/components/modal/SystemAnnouncementPopup";
-import { useTheme } from "@/hooks/useThemeStore";
-import { withAlpha } from "@/themes/color";
+import { MascotPopupCard } from "@/components/modal/SystemAnnouncementPopup";
+import { UpdateMascot } from "@/components/svg";
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react-native";
-import { StyleSheet, View } from "react-native";
 import {
     OFFICIAL_CHANGELOG_URL,
     findReleaseInChangelog,
@@ -30,7 +27,6 @@ async function fetchChangelogRelease(
 }
 
 export function ClassicUpdateCard() {
-    const { colors } = useTheme();
     const isModalVisible = useUpdateStore((s) => s.isModalVisible);
     const availableUpdate = useUpdateStore((s) => s.availableUpdate);
     const simulatedRelease = useUpdateStore((s) => s.simulatedRelease);
@@ -57,22 +53,8 @@ export function ClassicUpdateCard() {
     const showError = status === "error" && Boolean(errorMessage);
 
     return (
-        <SystemPopupCard
-            icon={
-                <View
-                    style={[
-                        styles.iconContainer,
-                        {
-                            backgroundColor: withAlpha(
-                                colors.brand.primary,
-                                0.14
-                            ),
-                        },
-                    ]}
-                >
-                    <RefreshCw size={24} color={colors.brand.primary} />
-                </View>
-            }
+        <MascotPopupCard
+            mascot={<UpdateMascot size={280} />}
             title="Mise à jour prête"
             badge={
                 availableUpdate.version
@@ -90,13 +72,3 @@ export function ClassicUpdateCard() {
         />
     );
 }
-
-const styles = StyleSheet.create({
-    iconContainer: {
-        width: 56,
-        height: 56,
-        borderRadius: 28,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-});

@@ -386,16 +386,19 @@ export function SharePopup({
     return <View style={styles.shareBackdrop}>{card}</View>;
 }
 
-function MascotPopupCard(
-    props: Omit<SystemPopupCardProps, "containerStyle" | "topVisual">
-) {
+export function MascotPopupCard({
+    mascot,
+    ...props
+}: Omit<SystemPopupCardProps, "containerStyle" | "topVisual"> & {
+    mascot?: ReactNode;
+}) {
     return (
         <SystemPopupCard
             {...props}
             containerStyle={styles.mascotContainer}
             topVisual={
                 <PeekingVisual size={MASCOT_SIZE} clipRatio={MASCOT_CLIP_RATIO}>
-                    <NotificationMascot size={MASCOT_SIZE} />
+                    {mascot ?? <NotificationMascot size={MASCOT_SIZE} />}
                 </PeekingVisual>
             }
         />

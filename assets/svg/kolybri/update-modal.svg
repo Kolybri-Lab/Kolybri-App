@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <clipPath id="update-arrow-clip">
+      <path d="M 100 0 L 300 0 L 300 114 L 258 114 L 200 140 L 142 114 L 100 114 Z" />
+    </clipPath>
+    <clipPath id="box-left-clip">
+      <path d="M 142 114 L 200 140 L 200 208 L 148 184.7 Q 142 182 142 175 Z" />
+    </clipPath>
+    <clipPath id="box-right-clip">
+      <path d="M 200 140 L 258 114 L 258 175 Q 258 182 252 184.7 L 200 208 Z" />
+    </clipPath>
+  </defs>
+
+  <g id="update-group" transform="translate(200 132) scale(0.72) translate(-200 -122)">
+    <g id="update-effects">
+      <g stroke-linecap="round">
+        <path d="M 118 76 L 101 60" fill="none" stroke="#9BC8FD" stroke-width="10" />
+        <path d="M 102 108 L 80 102" fill="none" stroke="#3A92FD" stroke-width="7.5" opacity="0.65" />
+        <path d="M 282 76 L 299 60" fill="none" stroke="#9BC8FD" stroke-width="10" />
+        <path d="M 298 112 L 320 106" fill="none" stroke="#3A92FD" stroke-width="7.5" opacity="0.65" />
+        <path d="M 154 50 L 146 32" fill="none" stroke="#FBBF24" stroke-width="8" opacity="0.85" />
+      </g>
+
+      <path d="M 272 24 Q 272 41 289 41 Q 272 41 272 58 Q 272 41 255 41 Q 272 41 272 24 Z" fill="#FBBF24" />
+      <path d="M 100 152 Q 100 163 111 163 Q 100 163 100 174 Q 100 163 89 163 Q 100 163 100 152 Z" fill="#9BC8FD" />
+      <path d="M 298 148 Q 312 140 310 156 Q 308 170 322 164" fill="none" stroke="#FBBF24" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+
+      <circle cx="122" cy="40" r="6" fill="#9BC8FD" opacity="0.8" />
+      <circle cx="72" cy="130" r="5" fill="#FBBF24" opacity="0.9" />
+      <circle cx="242" cy="30" r="4.5" fill="#3A92FD" opacity="0.7" />
+      <circle cx="326" cy="84" r="5.5" fill="#FBBF24" opacity="0.85" />
+      <circle cx="288" cy="186" r="5" fill="#9BC8FD" opacity="0.75" />
+      <rect x="78" y="72" width="12" height="12" rx="4" fill="#3A92FD" opacity="0.25" transform="rotate(22 84 78)" />
+    </g>
+
+    <g id="box-back">
+      <path d="M 142 114 L 200 88 L 185 75.5 Q 180.5 72 175.5 74.2 L 125 96.8 Q 120 99 124.5 102.5 Z" fill="#FBBF24" />
+      <path d="M 200 88 L 258 114 L 275.5 102.5 Q 280 99 275 96.8 L 224.5 74.2 Q 219.5 72 215 75.5 Z" fill="#D97706" />
+      <path d="M 142 114 L 200 88 L 258 114 L 200 140 Z" fill="#92400E" />
+      <path d="M 200 88 L 258 114 L 200 140 Z" fill="#78350F" opacity="0.5" />
+    </g>
+
+    <g id="update-restart-icon" clip-path="url(#update-arrow-clip)">
+      <path d="M 178.3 85.9 A 24 24 0 0 1 221.7 85.9" fill="none" stroke="#3A92FD" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 210 83 L 222 86 L 225 74" fill="none" stroke="#3A92FD" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 221.7 106.1 A 24 24 0 0 1 178.3 106.1" fill="none" stroke="#3A92FD" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 190 109 L 178 106 L 175 118" fill="none" stroke="#3A92FD" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 186 78 A 24 24 0 0 1 206 72" fill="none" stroke="#9BC8FD" stroke-width="3.5" stroke-linecap="round" opacity="0.7" />
+    </g>
+
+    <g id="box-front">
+      <path d="M 142 114 L 200 140 L 200 208 L 148 184.7 Q 142 182 142 175 Z" fill="#FBBF24" />
+      <path d="M 200 140 L 258 114 L 258 175 Q 258 182 252 184.7 L 200 208 Z" fill="#D97706" />
+
+      <g id="box-gears">
+        <g clip-path="url(#box-left-clip)">
+          <g transform="translate(173 166) matrix(0.91 0.41 0 1 0 0)">
+            <circle r="13.5" fill="#D97706" />
+            <g stroke="#D97706" stroke-width="6.5" stroke-linecap="round">
+              <line x1="0" y1="-16" x2="0" y2="16" />
+              <line x1="-16" y1="0" x2="16" y2="0" />
+              <line x1="-11.3" y1="-11.3" x2="11.3" y2="11.3" />
+              <line x1="11.3" y1="-11.3" x2="-11.3" y2="11.3" />
+            </g>
+            <circle r="5.5" fill="#FBBF24" />
+          </g>
+        </g>
+
+        <g clip-path="url(#box-right-clip)">
+          <g transform="translate(221 163) matrix(0.91 -0.41 0 1 0 0)">
+            <circle r="10.5" fill="#92400E" />
+            <g stroke="#92400E" stroke-width="5.2" stroke-linecap="round">
+              <line x1="0" y1="-12.5" x2="0" y2="12.5" />
+              <line x1="-12.5" y1="0" x2="12.5" y2="0" />
+              <line x1="-8.8" y1="-8.8" x2="8.8" y2="8.8" />
+              <line x1="8.8" y1="-8.8" x2="-8.8" y2="8.8" />
+            </g>
+            <circle r="4.2" fill="#D97706" />
+          </g>
+
+          <g transform="translate(242 175) matrix(0.91 -0.41 0 1 0 0) rotate(22.5)">
+            <circle r="7.5" fill="#92400E" />
+            <g stroke="#92400E" stroke-width="4" stroke-linecap="round">
+              <line x1="0" y1="-9.2" x2="0" y2="9.2" />
+              <line x1="-9.2" y1="0" x2="9.2" y2="0" />
+              <line x1="-6.5" y1="-6.5" x2="6.5" y2="6.5" />
+              <line x1="6.5" y1="-6.5" x2="-6.5" y2="6.5" />
+            </g>
+            <circle r="3" fill="#D97706" />
+          </g>
+        </g>
+      </g>
+
+      <path d="M 142 114 L 200 140 L 187 156 Q 183 160.5 177.5 158 L 128 136 Q 122.5 133.5 126.5 129 Z" fill="#FCD34D" />
+      <path d="M 200 140 L 258 114 L 273.5 129 Q 277.5 133.5 272 136 L 222.5 158 Q 217 160.5 213 156 Z" fill="#FBBF24" />
+      <path d="M 144 126 L 172 138.5" fill="none" stroke="#FEF08A" stroke-width="5.5" stroke-linecap="round" opacity="0.85" />
+    </g>
+  </g>
+
+  <g id="piouman" transform="translate(200 292) scale(0.86) translate(-200 -200)">
+    <g id="piouman-wings" fill="#9BC8FD">
+      <path d="M 144 174 C 118 150 88 122 66 130 C 48 138 62 177 98 204 C 118 218 132 220 144 214 Z" />
+      <path d="M 256 174 C 282 150 312 122 334 130 C 352 138 338 177 302 204 C 282 218 268 220 256 214 Z" />
+    </g>
+
+    <rect id="piouman-body" x="137" y="109" width="126" height="182" rx="54" fill="#3A92FD" />
+
+    <g id="piouman-face">
+      <path d="M 183 166.5 L 189 159.5 L 195 166.5" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 205 166.5 L 211 159.5 L 217 166.5" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 194.5 175.5 L 205.5 175.5 L 200 183.5 Z" fill="#034392" stroke="#034392" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  </g>
+</svg>
