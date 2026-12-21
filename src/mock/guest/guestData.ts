@@ -26,6 +26,10 @@ interface GuestOverrides {
     homeworksEmpty: boolean;
     activeTestCourse: boolean;
     hiddenCurrentCourse: boolean;
+    gradesError: boolean;
+    timetableError: boolean;
+    homeworksError: boolean;
+    messagingError: boolean;
 }
 
 let guestOverrides: GuestOverrides = {
@@ -34,6 +38,10 @@ let guestOverrides: GuestOverrides = {
     homeworksEmpty: false,
     activeTestCourse: false,
     hiddenCurrentCourse: false,
+    gradesError: false,
+    timetableError: false,
+    homeworksError: false,
+    messagingError: false,
 };
 
 export const getGuestOverrides = () => guestOverrides;
@@ -218,6 +226,20 @@ export const resetGuestNotificationsSimulations = () => {
     };
 };
 
+export const setGuestFeatureError = (
+    feature: "grades" | "timetable" | "homeworks" | "messaging" | "all",
+    enabled: boolean
+) => {
+    if (feature === "all") {
+        guestOverrides.gradesError = enabled;
+        guestOverrides.timetableError = enabled;
+        guestOverrides.homeworksError = enabled;
+        guestOverrides.messagingError = enabled;
+        return;
+    }
+    guestOverrides[`${feature}Error`] = enabled;
+};
+
 export const resetAllGuestTests = () => {
     guestOverrides = {
         timetableEmpty: false,
@@ -225,6 +247,10 @@ export const resetAllGuestTests = () => {
         homeworksEmpty: false,
         activeTestCourse: false,
         hiddenCurrentCourse: false,
+        gradesError: false,
+        timetableError: false,
+        homeworksError: false,
+        messagingError: false,
     };
     resetGuestNotificationsSimulations();
 };
@@ -236,6 +262,9 @@ export const getGuestData = (url: string, body?: any): any => {
     const requestedPage = pageMatch ? Number(pageMatch[1]) : 0;
 
     if (url.includes("/notes.awp")) {
+        if (guestOverrides.gradesError) {
+            throw { isNetworkError: true, message: "Erreur simulée (Notes)" };
+        }
         if (guestOverrides.gradesEmpty) {
             return {
                 code: 200,
@@ -269,6 +298,12 @@ export const getGuestData = (url: string, body?: any): any => {
     }
 
     if (url.includes("/emploidutemps.awp")) {
+        if (guestOverrides.timetableError) {
+            throw {
+                isNetworkError: true,
+                message: "Erreur simulée (Emploi du temps)",
+            };
+        }
         return getShiftedTimetable(body?.dateDebut);
     }
 
@@ -277,9 +312,15 @@ export const getGuestData = (url: string, body?: any): any => {
     }
     const dateMatch = url.match(dateRegex);
     if (url.includes("/cahierdetexte/") && dateMatch) {
+        if (guestOverrides.homeworksError) {
+            throw { isNetworkError: true, message: "Erreur simulée (Devoirs)" };
+        }
         return getGuestHomeworksForDate(dateMatch[0]);
     }
     if (url.includes("/cahierdetexte.awp")) {
+        if (guestOverrides.homeworksError) {
+            throw { isNetworkError: true, message: "Erreur simulée (Devoirs)" };
+        }
         if (guestOverrides.homeworksEmpty) {
             return {
                 code: 200,
@@ -310,6 +351,12 @@ export const getGuestData = (url: string, body?: any): any => {
     }
 
     if (url.includes("/messages.awp")) {
+        if (guestOverrides.messagingError) {
+            throw {
+                isNetworkError: true,
+                message: "Erreur simulée (Messagerie)",
+            };
+        }
         if (
             url.includes("typeRecuperation=classeur") &&
             url.includes("idClasseur=564")

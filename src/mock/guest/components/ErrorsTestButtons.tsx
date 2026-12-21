@@ -3,9 +3,12 @@ import { useAppStatusTestStore } from "@/components/feedback/AppStatusBadge";
 import { useErrorStore } from "@/hooks/useErrorStore";
 import { useSignIn } from "@/hooks/useSignIn";
 import { useTheme } from "@/hooks/useThemeStore";
+import { queryClient } from "@/provider/QueryProvider";
+import { queryKeys } from "@/services/query/queryKeys";
 import { withAlpha } from "@/themes/color";
 import React, { useState } from "react";
 import { TouchableOpacity, View } from "react-native";
+import { setGuestFeatureError } from "../guestData";
 
 export default function ErrorsTestButtons() {
     const { colors } = useTheme();
@@ -251,11 +254,76 @@ export default function ErrorsTestButtons() {
                 </Text>
             </TouchableOpacity>
 
+            <Text size={13} color={colors.text.secondary} style={{ marginTop: 6 }}>
+                🛑 ERREURS DES ÉCRANS (ErrorMascot)
+            </Text>
+
+            {[
+                {
+                    label: "💥 Toutes les features (Accueil + onglets)",
+                    feature: "all",
+                    keys: [
+                        queryKeys.gradesRoot,
+                        queryKeys.timetableRoot,
+                        queryKeys.homeworksRoot,
+                        queryKeys.messagingRoot,
+                    ],
+                },
+                {
+                    label: "📝 Notes : Simuler erreur",
+                    feature: "grades",
+                    keys: [queryKeys.gradesRoot],
+                },
+                {
+                    label: "📅 Emploi du temps : Simuler erreur",
+                    feature: "timetable",
+                    keys: [queryKeys.timetableRoot],
+                },
+                {
+                    label: "📚 Devoirs : Simuler erreur",
+                    feature: "homeworks",
+                    keys: [queryKeys.homeworksRoot],
+                },
+                {
+                    label: "💬 Messagerie : Simuler erreur",
+                    feature: "messaging",
+                    keys: [queryKeys.messagingRoot],
+                },
+            ].map((btn) => (
+                <TouchableOpacity
+                    key={btn.feature}
+                    onPress={() => {
+                        setGuestFeatureError(btn.feature as any, true);
+                        btn.keys.forEach((queryKey) =>
+                            queryClient.resetQueries({ queryKey })
+                        );
+                    }}
+                    style={{
+                        padding: 10,
+                        borderRadius: 8,
+                        backgroundColor: withAlpha(colors.state.warning, 0.15),
+                    }}
+                >
+                    <Text size={13} color={colors.state.warning}>
+                        {btn.label}
+                    </Text>
+                </TouchableOpacity>
+            ))}
+
             {/* RÉSOLUTION & EFFACEMENT DES ERREURS UNIQUEMENT */}
             <TouchableOpacity
                 onPress={() => {
                     setStatusOverride(null);
                     useErrorStore.getState().clearAll();
+                    setGuestFeatureError("all", false);
+                    [
+                        queryKeys.gradesRoot,
+                        queryKeys.timetableRoot,
+                        queryKeys.homeworksRoot,
+                        queryKeys.messagingRoot,
+                    ].forEach((queryKey) =>
+                        queryClient.resetQueries({ queryKey })
+                    );
                 }}
                 style={{
                     padding: 10,
