@@ -25,6 +25,7 @@ import {
     Palette,
     SlidersHorizontal,
 } from "lucide-react-native";
+import { useEffect } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -89,6 +90,16 @@ export default function SettingsScreen({}) {
         (state) => state.restartToApplyUpdate
     );
     const markUpToDate = useUpdateStore((state) => state.markUpToDate);
+
+    useEffect(() => {
+        if (updateStatus !== "up-to-date") return;
+        const timer = setTimeout(() => {
+            if (useUpdateStore.getState().status === "up-to-date") {
+                useUpdateStore.setState({ status: "idle" });
+            }
+        }, 4000);
+        return () => clearTimeout(timer);
+    }, [updateStatus]);
     const isProdUpdates = isProductionUpdatesChannel(
         Updates.isEnabled,
         Updates.channel
@@ -235,6 +246,7 @@ export default function SettingsScreen({}) {
             subtitle,
             height: subtitle ? 64 : 54,
             icon,
+            right: null,
             onPress: () => {
                 if (isProdUpdates) {
                     checkForProdUpdate({ manual: true });
