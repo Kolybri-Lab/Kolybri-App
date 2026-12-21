@@ -67,7 +67,7 @@ interface AccountSettings {
 
 interface AppSettings {
     appearance: {};
-    display: { showStatusBadge: boolean };
+    display: { showStatusBadge: boolean; showProfilePhoto: boolean };
     interactions: { playAnimations: boolean; hapticsFeedback: boolean };
     notifications: NotificationSettings;
 }
@@ -110,7 +110,7 @@ const DEFAULT_NOTIFICATIONS: NotificationSettings = {
 const DEFAULT_SETTINGS: SettingsStoreState = {
     account: {},
     dataAndConfidentiality: {},
-    display: { showStatusBadge: true },
+    display: { showStatusBadge: true, showProfilePhoto: true },
     appearance: {/* theme definition is handled by theme store */},
     interactions: { hapticsFeedback: true, playAnimations: true },
     notifications: DEFAULT_NOTIFICATIONS,

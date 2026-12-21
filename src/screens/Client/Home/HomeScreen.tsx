@@ -8,6 +8,7 @@ import LastGrades from "@/features/home/components/LastGrades";
 import getGreetingMessage from "@/features/home/utils/getGreetingMessage";
 import { useHomeworks } from "@/features/homeworks";
 import { useTimetable } from "@/features/timetable";
+import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { GuestTestButtons } from "@/mock/guest/components";
@@ -72,6 +73,9 @@ export default function HomeScreen() {
     }, [queryClient]);
 
     const localPhotoUri = profile?.localPhotoUri;
+    const showProfilePhoto = useSettingsStore(
+        (state) => state.display.showProfilePhoto
+    );
 
     const getProfileImageSource = useCallback(
         (): ImageSourcePropType =>
@@ -124,7 +128,7 @@ export default function HomeScreen() {
                                 )
                             }
                         >
-                            {localPhotoUri == undefined ? (
+                            {!showProfilePhoto || localPhotoUri == undefined ? (
                                 <Text
                                     preset="heading.section"
                                     size={26}

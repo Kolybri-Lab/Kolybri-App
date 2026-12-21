@@ -10,6 +10,7 @@ import {
     SafetyShield,
     Star,
 } from "@/components/svg";
+import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useSignIn } from "@/hooks/useSignIn";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
@@ -79,6 +80,9 @@ export default function SettingsScreen({}) {
     const navigation = useNavigation();
     const profile = useUserStore((state) => state.profile);
     const token = useUserStore((state) => state.token);
+    const showProfilePhoto = useSettingsStore(
+        (state) => state.display.showProfilePhoto
+    );
     const updateStatus = useUpdateStore((state) => state.status);
     const availableUpdate = useUpdateStore((state) => state.availableUpdate);
     const updateErrorMessage = useUpdateStore((state) => state.errorMessage);
@@ -361,7 +365,7 @@ export default function SettingsScreen({}) {
                                 overflow: "hidden",
                             }}
                         >
-                            {!profile?.localPhotoUri ? (
+                            {!showProfilePhoto || !profile?.localPhotoUri ? (
                                 <Text
                                     preset="heading.page"
                                     size={22}

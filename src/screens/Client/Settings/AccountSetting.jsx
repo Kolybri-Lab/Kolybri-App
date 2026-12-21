@@ -1,10 +1,11 @@
-import { Text, TextInput } from "@/components";
+import { Switch, Text, TextInput } from "@/components";
 import { At, Phone } from "@/components/svg";
+import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { withAlpha } from "@/themes/color";
 import dynamicBorderRadius from "@/utils/borderRadius";
-import { Check } from "lucide-react-native";
+import { Check, Image as ImageIcon } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";
@@ -19,6 +20,10 @@ export default function AccountScreen({ route }) {
     const label = route?.params?.label || "Compte";
     const profile = useUserStore((state) => state.profile);
     const setProfile = useUserStore((state) => state.setProfile);
+    const showProfilePhoto = useSettingsStore(
+        (state) => state.display.showProfilePhoto
+    );
+    const updateDisplay = useSettingsStore((state) => state.updateDisplay);
     const nameInputRef = useRef(null);
     const surnameInputRef = useRef(null);
     const { colors } = useTheme();
@@ -211,7 +216,57 @@ export default function AccountScreen({ route }) {
                     </Pressable>
                 </View>
 
-                <View style={{ gap: 8 }}>
+                    <Pressable
+                        onPress={() =>
+                            updateDisplay({
+                                showProfilePhoto: !showProfilePhoto,
+                            })
+                        }
+                        style={{
+                            backgroundColor: colors.surface.default,
+                            paddingHorizontal: 16,
+                            minHeight: 62,
+                            borderRadius: RADIUS_EXT,
+                            flexDirection: "row",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 12,
+                        }}
+                    >
+                        <View
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                gap: 12,
+                                flex: 1,
+                            }}
+                        >
+                            <ImageIcon
+                                size={18}
+                                color={colors.text.primary}
+                                opacity={0.7}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text preset="body.md" weight="medium">
+                                    Afficher la photo de profil
+                                </Text>
+                                <Text
+                                    preset="body.sm"
+                                    color={colors.text.secondary}
+                                >
+                                    Affiche vos initiales si désactivé
+                                </Text>
+                            </View>
+                        </View>
+                        <Switch
+                            value={showProfilePhoto}
+                            onValueChange={(nextValue) =>
+                                updateDisplay({ showProfilePhoto: nextValue })
+                            }
+                        />
+                    </Pressable>
+
+                    <View style={{ gap: 8 }}>
                     <Text
                         preset="label2"
                         color={withAlpha(colors.text.primary, 0.7)}
