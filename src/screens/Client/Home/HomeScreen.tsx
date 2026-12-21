@@ -3,6 +3,7 @@ import { BoxMascot, ErrorMascot } from "@/components/svg";
 import { useGrades } from "@/features/grades";
 import ActiveCourseCard from "@/features/home/components/ActiveCourseCard";
 import GeneralAveragePreview from "@/features/home/components/GeneralAveragePreview";
+import HomeMascot from "@/features/home/components/HomeMascot";
 import HomeworksPreview from "@/features/home/components/HomeworksPreview";
 import LastGrades from "@/features/home/components/LastGrades";
 import getGreetingMessage from "@/features/home/utils/getGreetingMessage";
@@ -90,99 +91,109 @@ export default function HomeScreen() {
 
     return (
         <ScreenStackView>
-            <View style={{ paddingHorizontal: 20 }}>
-                <ScrollView
-                    showsVerticalScrollIndicator={false}
-                    scrollEventThrottle={16}
-                    refreshControl={
-                        <RefreshControl
-                            progressViewOffset={insets.top}
-                            refreshing={isRefreshing}
-                            onRefresh={handleRefresh}
-                        />
-                    }
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                scrollEventThrottle={16}
+                contentContainerStyle={{ paddingHorizontal: 20 }}
+                refreshControl={
+                    <RefreshControl
+                        progressViewOffset={insets.top}
+                        refreshing={isRefreshing}
+                        onRefresh={handleRefresh}
+                    />
+                }
+            >
+                <SafeAreaView
+                    style={{
+                        marginTop: 10,
+                    }}
                 >
-                    <SafeAreaView
+                    <HomeMascot
+                        size={370}
                         style={{
+                            position: "absolute",
+                            top: -60,
+                            right: -142,
+                        }}
+                    />
+
+                    <Pressable
+                        style={{
+                            overflow: "hidden",
+                            borderRadius: 16,
+                            marginBottom: 18,
+                            //opacity: showsPhoto ? 0.85 : 1,
+                            borderColor: withAlpha(colors.brand.primary, 0.35),
+                            borderWidth: 1.5,
+                            width: 46,
+                            height: 46,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            backgroundColor: showsPhoto
+                                ? colors.surface.default
+                                : withAlpha(colors.brand.primary, 0.14),
+                        }}
+                        onPress={() =>
+                            navigation.navigate(
+                                routesNames.navigators.settings,
+                                {
+                                    screen: routesNames.settings.home,
+                                }
+                            )
+                        }
+                    >
+                        {!showsPhoto ? (
+                            <Text
+                                preset="heading.page"
+                                size={17}
+                                weight="bold"
+                                color={colors.brand.primary}
+                            >
+                                {initials}
+                            </Text>
+                        ) : (
+                            <Image
+                                source={getProfileImageSource()}
+                                style={{
+                                    width: 46,
+                                    height: 46,
+                                    transform: [{ scale: 1.2 }],
+                                }}
+                            />
+                        )}
+                    </Pressable>
+
+                    <View
+                        pointerEvents="none"
+                        style={{
+                            flexDirection: "row",
+                            justifyContent: "space-between",
+                            alignItems: "flex-start",
                             marginTop: 10,
                         }}
                     >
-                        <Pressable
-                            style={{
-                                overflow: "hidden",
-                                borderRadius: 16,
-                                marginBottom: 18,
-                                //opacity: showsPhoto ? 0.85 : 1,
-                                borderColor: withAlpha(colors.brand.primary, 0.35),
-                                borderWidth: 1.5,
-                                width: 46,
-                                height: 46,
-                                alignItems: "center",
-                                justifyContent: "center",
-                                backgroundColor: showsPhoto
-                                    ? colors.surface.default
-                                    : withAlpha(colors.brand.primary, 0.14),
-                            }}
-                            onPress={() =>
-                                navigation.navigate(
-                                    routesNames.navigators.settings,
-                                    {
-                                        screen: routesNames.settings.home,
-                                    }
-                                )
-                            }
-                        >
-                            {!showsPhoto ? (
-                                <Text
-                                    preset="heading.page"
-                                    size={17}
-                                    weight="bold"
-                                    color={colors.brand.primary}
-                                >
-                                    {initials}
-                                </Text>
-                            ) : (
-                                <Image
-                                    source={getProfileImageSource()}
-                                    style={{
-                                        width: 46,
-                                        height: 46,
-                                        transform: [{ scale: 1.2 }],
-                                    }}
-                                />
-                            )}
-                        </Pressable>
-
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                justifyContent: "space-between",
-                                alignItems: "flex-start",
-                                marginTop: 10,
-                            }}
-                        >
-                            <View style={{ flex: 1, marginRight: 10 }}>
-                                <Text
-                                    preset="heading.hero"
-                                    size={26}
-                                    weight="medium"
-                                    color={withAlpha(colors.text.primary, 0.4)}
-                                    style={{ lineHeight: 25 }}
-                                >
-                                    {greetingMessage}
-                                </Text>
-                                <Text
-                                    preset="heading.hero"
-                                    size={38}
-                                    family="petrona"
-                                    weight="semibold"
-                                    style={{ letterSpacing: 0.3 }}
-                                >
-                                    {name} 👋
-                                </Text>
-                            </View>
+                        <View style={{ flex: 1, marginRight: 10 }}>
+                            <Text
+                                preset="heading.hero"
+                                size={26}
+                                weight="medium"
+                                color={withAlpha(colors.text.primary, 0.4)}
+                                style={{ lineHeight: 25 }}
+                            >
+                                {greetingMessage}
+                            </Text>
+                            <Text
+                                preset="heading.hero"
+                                size={38}
+                                family="petrona"
+                                weight="semibold"
+                                style={{ letterSpacing: 0.3 }}
+                            >
+                                {name}
+                            </Text>
                         </View>
-                    </SafeAreaView>
+                    </View>
+                </SafeAreaView>
                     {homeStatus === "loading" ? (
                         // Demi-screen loading placeholder (TODO: remplacer par animation dédiée)
                         <View
@@ -297,8 +308,7 @@ export default function HomeScreen() {
                     )}
                     {token === "guest_token" && <GuestTestButtonsView />}
                     <View style={{ height: 25 }} />
-                </ScrollView>
-            </View>
+            </ScrollView>
         </ScreenStackView>
     );
 }

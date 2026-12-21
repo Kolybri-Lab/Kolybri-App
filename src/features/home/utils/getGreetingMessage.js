@@ -1,23 +1,23 @@
 const GREETINGS = [
     {
         max: 5,
-        messages: ["Bonne nuit,", "Encore réveillé,", "Il se fait tard,"],
+        messages: ["Bonne nuit,", "Toujours là,", "Il est tard,"],
     },
     {
         max: 12,
-        messages: ["Bonjour,", "Belle journée,", "Bien dormi,"],
+        messages: ["Bonjour,", "Salut,", "Hello,"],
     },
     {
         max: 18,
-        messages: ["Bon après-midi,", "Courage,"],
+        messages: ["Bon aprem,", "Courage,"],
     },
     {
         max: 22,
-        messages: ["Bonsoir,", "Bonne fin de journée,", "Détends-toi un peu,"],
+        messages: ["Bonsoir,", "Bonne soirée,", "Détends-toi,"],
     },
     {
         max: 24,
-        messages: ["Bonne nuit,", "Il est temps de te reposer,", "Dors bien,"],
+        messages: ["Bonne nuit,", "Repose-toi,", "Dors bien,"],
     },
 ];
 
