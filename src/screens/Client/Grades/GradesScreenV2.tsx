@@ -351,7 +351,7 @@ const HeroSummaryCard = memo(function HeroSummaryCard({
                     <View
                         style={[
                             styles.heroSplitMascotBox,
-                            { width: hasSims ? 82 : 112 },
+                            { width: hasSims ? 92 : 122 },
                         ]}
                     >
                         <KolybriFrontTier2_1Lottie
@@ -2265,16 +2265,16 @@ const styles = StyleSheet.create({
         flexShrink: 0,
     },
     heroSplitMascotBox: {
-        width: 96,
-        height: 112,
+        width: 122,
+        height: 116,
         alignItems: "center",
         justifyContent: "center",
         overflow: "visible",
         flexShrink: 0,
     },
     heroSplitMascot: {
-        width: 112,
-        height: 112,
+        width: 132,
+        height: 132,
         transform: [{ scale: 1.7 }],
     },
     heroScoreRow: {
