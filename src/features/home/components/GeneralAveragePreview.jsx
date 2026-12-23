@@ -1,35 +1,22 @@
 import { Text } from "@/components";
-import Period from "@/features/grades/models/Period";
-import { formatGradeText } from "@/features/grades/utils/helpers";
+import { formatGrade } from "@/features/grades";
 import { useCurrentTime } from "@/hooks/useCurrentTime";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { useNavigation } from "@react-navigation/native";
-import { useMemo } from "react";
 import { TouchableOpacity, View } from "react-native";
 
-export default function GeneralAveragePreview({ gradesData }) {
+export default function GeneralAveragePreview({ period, hasRecentGrades }) {
     const { colors } = useTheme();
     const navigation = useNavigation();
     const currentTime = useCurrentTime();
     const haptic = useHaptic("light");
-    const activePeriodData = gradesData?.activePeriod?.periodCode
-        ? gradesData[gradesData.activePeriod.periodCode]
-        : null;
 
-    const generalAverage = useMemo(() => {
-        if (!activePeriodData) return null;
-        try {
-            return new Period(activePeriodData).makeGeneralAverage();
-        } catch {
-            return null;
-        }
-    }, [activePeriodData]);
-
-    if (!gradesData?.activePeriod || !activePeriodData) {
+    if (!period) {
         return null;
     }
+
     return (
         <TouchableOpacity
             onPress={() => {
@@ -41,7 +28,7 @@ export default function GeneralAveragePreview({ gradesData }) {
             style={{
                 width: "100%",
                 backgroundColor: colors.surface.default,
-                ...((gradesData?.lastGrades?.length ?? 0) >= 1
+                ...(hasRecentGrades
                     ? {
                           borderTopLeftRadius: 16,
                           borderTopRightRadius: 16,
@@ -56,7 +43,7 @@ export default function GeneralAveragePreview({ gradesData }) {
                 paddingVertical: 15,
             }}
         >
-            <View style={{}}>
+            <View>
                 <Text preset="cardTitle.lg">
                     {"Moyenne Générale".toUpperCase()}
                 </Text>
@@ -68,7 +55,7 @@ export default function GeneralAveragePreview({ gradesData }) {
                     }}
                 >
                     <Text preset="meta.md" color={colors.text.secondary}>
-                        {gradesData.activePeriod.periodName}
+                        {period.label}
                     </Text>
                     <View
                         style={{
@@ -88,9 +75,8 @@ export default function GeneralAveragePreview({ gradesData }) {
                 style={{ marginTop: 3 }}
                 color={colors.brand.primary}
             >
-                {formatGradeText(generalAverage)}
+                {formatGrade(period.realGeneralAverage)}
             </Text>
         </TouchableOpacity>
     );
 }
-

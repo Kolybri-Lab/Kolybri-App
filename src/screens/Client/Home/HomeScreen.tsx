@@ -46,6 +46,14 @@ export default function HomeScreen() {
 
     const name = profile?.name ?? "";
     const { data: gradesData, state: gradesState } = useGrades(token);
+    const activePeriod = gradesData?.defaultPeriodCode
+        ? gradesData.periodsByCode[gradesData.defaultPeriodCode] ??
+          gradesData.periods[0] ??
+          null
+        : gradesData?.periods[0] ?? null;
+    const recentGrades = activePeriod
+        ? activePeriod.allGradesChronological.slice(0, 10)
+        : [];
     const { data: homeworksData, state: homeworksState } = useHomeworks(token);
     const { state: timetableState } = useTimetable(token);
     const queryClient = useQueryClient();
@@ -287,15 +295,16 @@ export default function HomeScreen() {
                             {timetableState.status === "ready" && (
                                 <ActiveCourseCardView />
                             )}
-                            {gradesState.status === "ready" && (
+                            {gradesState.status === "ready" && activePeriod && (
                                 <View style={{ gap: 3 }}>
                                     <GeneralAveragePreviewView
-                                        gradesData={gradesData}
+                                        period={activePeriod}
+                                        hasRecentGrades={
+                                            recentGrades.length > 0
+                                        }
                                     />
-                                    {(gradesData?.lastGrades?.length ?? 0) >= 1 && (
-                                        <LastGradesView
-                                            lastGradesObject={gradesData?.lastGrades}
-                                        />
+                                    {recentGrades.length >= 1 && (
+                                        <LastGradesView grades={recentGrades} />
                                     )}
                                 </View>
                             )}

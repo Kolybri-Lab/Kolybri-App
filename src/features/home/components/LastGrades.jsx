@@ -1,5 +1,5 @@
 import { Text } from "@/components";
-import { formatGradeText } from "@/features/grades/utils/helpers";
+import { formatGrade } from "@/features/grades";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
@@ -9,54 +9,55 @@ import { FlatList, TouchableOpacity, View } from "react-native";
 
 const RADIUS_IN = 4;
 const RADIUS_OUT = 16;
-export default function LastGrades({ lastGradesObject }) {
+
+export default function LastGrades({ grades }) {
     const navigation = useNavigation();
     const haptic = useHaptic("light");
 
-    const count = Array.isArray(lastGradesObject) ? lastGradesObject.length : 0;
+    const count = Array.isArray(grades) ? grades.length : 0;
     if (count === 0) {
         return null;
     }
 
     return (
         <FlatList
-            data={lastGradesObject}
+            data={grades}
             horizontal
             showsHorizontalScrollIndicator={false}
             style={{ height: 70 }}
-            keyExtractor={(item) => item.libelle}
+            keyExtractor={(item) => `${item.id}-${item.libelle}`}
             contentContainerStyle={{ gap: 3 }}
             renderItem={({ item, index }) => (
                 <TouchableOpacity
                     onPress={() => {
-                        {
-                            haptic();
-                            navigation.navigate(routesNames.client.grades.group, {
-                                screen: routesNames.client.grades.details,
-                                params: {
-                                    gradeData: item,
-                                    disciplineData: item.disciplineData,
+                        haptic();
+                        navigation.navigate(routesNames.client.grades.group, {
+                            screen: routesNames.client.grades.details,
+                            params: {
+                                gradeData: {
+                                    id: item.id,
+                                    libelle: item.libelle,
+                                    date: item.date,
+                                    codes: {
+                                        period: item.periodCode,
+                                        discipline: item.disciplineCode,
+                                    },
                                 },
-                            });
-                        }
+                            },
+                        });
                     }}
                 >
-                    <GradeCard
-                        disciplineColor={item.disciplineColor}
-                        disciplineName={item.disciplineName}
-                        data={item.data}
-                        index={index}
-                        count={count}
-                    />
+                    <GradeCard grade={item} index={index} count={count} />
                 </TouchableOpacity>
             )}
         />
     );
 }
-const GradeCard = ({ disciplineColor, disciplineName, data, index, count }) => {
+
+const GradeCard = ({ grade, index, count }) => {
     const { colors } = useTheme();
 
-    if (!disciplineName || !data) return null;
+    if (!grade?.disciplineName) return null;
 
     let borderBottomRadius = {};
     if (index === 0 && count > 1) {
@@ -80,12 +81,15 @@ const GradeCard = ({ disciplineColor, disciplineName, data, index, count }) => {
             borderBottomRightRadius: RADIUS_IN,
         };
     }
+
+    const accent = grade.disciplineColor || colors.brand.primary;
+    const hasNumeric = grade.numericValue !== null;
+
     return (
         <View
             style={[
                 {
                     backgroundColor: colors.surface.default,
-                    // borderRadius: 4,
                     borderTopRightRadius: RADIUS_IN,
                     borderTopLeftRadius: RADIUS_IN,
                     width: 120,
@@ -101,10 +105,10 @@ const GradeCard = ({ disciplineColor, disciplineName, data, index, count }) => {
                 preset="cardTitle.sm"
                 align="left"
                 oneLine
-                color={disciplineColor}
+                color={accent}
                 maxFontSizeMultiplier={1.15}
             >
-                {disciplineName.toUpperCase()}
+                {grade.disciplineName.toUpperCase()}
             </Text>
 
             <View
@@ -116,27 +120,39 @@ const GradeCard = ({ disciplineColor, disciplineName, data, index, count }) => {
                     marginLeft: 5,
                 }}
             >
-                <Text
-                    preset="metric.md"
-                    color={withAlpha(disciplineColor, 0.9)}
-                    maxFontSizeMultiplier={1.15}
-                >
-                    {formatGradeText(data.grade)}
+                {hasNumeric ? (
+                    <>
+                        <Text
+                            preset="metric.md"
+                            color={withAlpha(accent, 0.9)}
+                            maxFontSizeMultiplier={1.15}
+                        >
+                            {formatGrade(grade.numericValue)}
+                            <Text
+                                preset="meta.sm"
+                                color={colors.text.secondary}
+                                maxFontSizeMultiplier={1.15}
+                            >
+                                /{formatGrade(grade.outOf, "auto")}
+                            </Text>
+                        </Text>
+                        <Text
+                            preset="meta.sm"
+                            color={colors.text.secondary}
+                            maxFontSizeMultiplier={1.15}
+                        >
+                            ({formatGrade(grade.coef, "auto")})
+                        </Text>
+                    </>
+                ) : (
                     <Text
-                        preset="meta.sm"
+                        preset="badge.sm"
                         color={colors.text.secondary}
                         maxFontSizeMultiplier={1.15}
                     >
-                        /{data.outOf}
+                        {grade.statusShort ?? "—"}
                     </Text>
-                </Text>
-                <Text
-                    preset="meta.sm"
-                    color={colors.text.secondary}
-                    maxFontSizeMultiplier={1.15}
-                >
-                    ({data.coef})
-                </Text>
+                )}
             </View>
         </View>
     );

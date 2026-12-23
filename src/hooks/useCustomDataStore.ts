@@ -40,7 +40,12 @@ function isValidSimulatedGrade(item: unknown): item is SimulatedGrade {
         Number.isFinite(item.outOf) &&
         item.outOf > 0 &&
         typeof item.coef === "number" &&
-        Number.isFinite(item.coef)
+        Number.isFinite(item.coef) &&
+        (item.subDisciplineCode === undefined ||
+            typeof item.subDisciplineCode === "string") &&
+        (item.classAverage === undefined ||
+            (typeof item.classAverage === "number" &&
+                Number.isFinite(item.classAverage)))
     );
 }
 

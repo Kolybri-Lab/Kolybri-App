@@ -1,4 +1,3 @@
-import type { ApiGrade } from "@/features/grades/types";
 import type {
     ApiHomeworksOverviewResponse,
     ApiHomeworkSummary,
@@ -8,17 +7,29 @@ import type { ApiTimetableEntry } from "@/features/timetable/types";
 
 const MAX_STORED_MESSAGE_IDS = 300;
 
-export function getGradeKey(grade: ApiGrade): string {
+export type SnapshotGrade = {
+    id?: number | null;
+    codePeriode?: string;
+    codeMatiere?: string;
+    date?: string;
+    devoir?: string;
+    valeur?: string | number | null;
+    noteSur?: string | number | null;
+    coef?: string | number | null;
+    nonSignificatif?: boolean;
+};
+
+export function getGradeKey(grade: SnapshotGrade): string {
     if (grade.id != null) return String(grade.id);
-    return `${grade.codePeriode}|${grade.codeMatiere}|${grade.date}|${grade.devoir}`;
+    return `${grade.codePeriode ?? ""}|${grade.codeMatiere ?? ""}|${grade.date ?? ""}|${grade.devoir ?? ""}`;
 }
 
-export function getGradeSignature(grade: ApiGrade): string {
+export function getGradeSignature(grade: SnapshotGrade): string {
     return `${grade.valeur ?? ""}|${grade.noteSur ?? ""}|${grade.coef ?? ""}|${Boolean(grade.nonSignificatif)}|${grade.devoir ?? ""}`;
 }
 
 export function buildGradesSnapshot(
-    notes: ApiGrade[]
+    notes: SnapshotGrade[]
 ): Record<string, string> {
     const map: Record<string, string> = {};
     for (const note of notes) {

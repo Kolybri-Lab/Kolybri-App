@@ -6,7 +6,7 @@ import {
     TimetableIcon,
 } from "@/components/svg";
 import createScreen from "@/router/helpers/createScreen";
-import GradesScreen from "@/screens/Client/Grades/GradesScreenV2";
+import GradesScreen from "@/screens/Client/Grades/GradesScreen";
 import HomeScreen from "@/screens/Client/Home/HomeScreen";
 import HomeworksScreen from "@/screens/Client/Homeworks/HomeworksScreen";
 import MessagingScreen from "@/screens/Client/Messaging/MessagingScreen";
