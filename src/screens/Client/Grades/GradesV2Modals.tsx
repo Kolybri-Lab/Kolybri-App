@@ -19,7 +19,6 @@ import {
     type GradeV2,
     type LegacyGradeParams,
     type PeriodV2,
-    previewSimulationImpact,
     type SimulatedGradeV2,
     useGradesV2,
 } from "@/features/grades/v2/gradesV2";
@@ -597,14 +596,17 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                 ) : null}
             </View>
 
-            {/* Quick Metric Tiles */}
-            <View style={styles.metricTilesRow}>
-                <View
-                    style={[
-                        styles.metricTile,
-                        { backgroundColor: colors.surface.muted },
-                    ]}
-                >
+            {/* Quick Metric Strip (flat columns with hairline dividers) */}
+            <View
+                style={[
+                    styles.metricTilesRow,
+                    {
+                        borderTopColor: colors.border.subtle,
+                        borderBottomColor: colors.border.subtle,
+                    },
+                ]}
+            >
+                <View style={styles.metricTile}>
                     <Text
                         preset="meta.sm"
                         size={11}
@@ -623,10 +625,12 @@ export const GradeDetailBody = memo(function GradeDetailBody({
 
                 <View
                     style={[
-                        styles.metricTile,
-                        { backgroundColor: colors.surface.muted },
+                        styles.metricDivider,
+                        { backgroundColor: colors.border.subtle },
                     ]}
-                >
+                />
+
+                <View style={styles.metricTile}>
                     <Text
                         preset="meta.sm"
                         size={11}
@@ -654,10 +658,12 @@ export const GradeDetailBody = memo(function GradeDetailBody({
 
                 <View
                     style={[
-                        styles.metricTile,
-                        { backgroundColor: colors.surface.muted },
+                        styles.metricDivider,
+                        { backgroundColor: colors.border.subtle },
                     ]}
-                >
+                />
+
+                <View style={styles.metricTile}>
                     <Text
                         preset="meta.sm"
                         size={11}
@@ -680,14 +686,9 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                 </View>
             </View>
 
-            {/* Class Positioning */}
+            {/* Class Positioning (flat directly on modal surface) */}
             {hasClassStats ? (
-                <View
-                    style={[
-                        styles.detailCard,
-                        { backgroundColor: colors.surface.muted },
-                    ]}
-                >
+                <View style={styles.detailSection}>
                     <Text
                         preset="meta.sm"
                         size={12}
@@ -718,10 +719,7 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                 key={badgeId}
                                 style={[
                                     styles.badgePill,
-                                    {
-                                        backgroundColor: colors.surface.muted,
-                                        borderColor: colors.border.subtle,
-                                    },
+                                    { backgroundColor: colors.surface.muted },
                                 ]}
                             >
                                 {renderGradeBadgeIcon(badgeId, 18)}
@@ -739,11 +737,11 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                 </View>
             ) : null}
 
-            {/* Context & Metadata */}
+            {/* Context & Metadata (flat rows with subtle top divider) */}
             <View
                 style={[
-                    styles.detailCard,
-                    { backgroundColor: colors.surface.muted },
+                    styles.detailMetaSection,
+                    { borderTopColor: colors.border.subtle },
                 ]}
             >
                 <DetailMetaRow
@@ -860,9 +858,14 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                 ) : null}
             </View>
 
-            {/* Competencies */}
+            {/* Competencies (flat hairline-divided list) */}
             {grade.skills.length > 0 ? (
-                <View style={styles.skillsSection}>
+                <View
+                    style={[
+                        styles.skillsSection,
+                        { borderTopColor: colors.border.subtle },
+                    ]}
+                >
                     <Text
                         preset="meta.sm"
                         size={12}
@@ -873,12 +876,16 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                         COMPÉTENCES ÉVALUÉES ({grade.skills.length})
                     </Text>
                     <View style={styles.skillsList}>
-                        {grade.skills.map((skill) => (
+                        {grade.skills.map((skill, sIdx) => (
                             <View
                                 key={skill.id}
                                 style={[
                                     styles.skillCard,
-                                    { backgroundColor: colors.surface.muted },
+                                    sIdx < grade.skills.length - 1 && {
+                                        borderBottomWidth:
+                                            StyleSheet.hairlineWidth,
+                                        borderBottomColor: colors.border.subtle,
+                                    },
                                 ]}
                             >
                                 <View style={styles.skillTopRow}>
@@ -1338,36 +1345,6 @@ export function SimulateGradeModalV2({
 
     const canSubmit = validationError === null;
 
-    const impact = useMemo(
-        () =>
-            previewSimulationImpact(
-                period,
-                otherPeriodSims,
-                canSubmit && selectedDiscipline
-                    ? {
-                          disciplineCode: selectedDiscipline.code,
-                          subDisciplineCode: subCode || undefined,
-                          periodCode: period.code,
-                          grade: parsedGrade!,
-                          outOf: parsedOutOf!,
-                          coef: parsedCoef!,
-                      }
-                    : null,
-                targetScale
-            ),
-        [
-            period,
-            otherPeriodSims,
-            canSubmit,
-            selectedDiscipline,
-            subCode,
-            parsedGrade,
-            parsedOutOf,
-            parsedCoef,
-            targetScale,
-        ]
-    );
-
     const handleSubmit = () => {
         if (!canSubmit || !selectedDiscipline) return;
         const simCount = otherPeriodSims.length + 1;
@@ -1401,15 +1378,6 @@ export function SimulateGradeModalV2({
     };
 
     if (!visible) return null;
-
-    const getDeltaColor = (delta: number | null) =>
-        delta === null
-            ? colors.brand.primary
-            : delta > 0
-              ? colors.state.success
-              : delta < 0
-                ? colors.state.warning
-                : colors.text.secondary;
 
     return (
         <Modal
@@ -1467,104 +1435,6 @@ export function SimulateGradeModalV2({
                                 />
                             </Pressable>
                         ) : null}
-                    </View>
-
-                    {/* Pinned Live Impact Preview */}
-                    <View
-                        style={[
-                            styles.impactBanner,
-                            {
-                                backgroundColor: canSubmit
-                                    ? withAlpha(
-                                          getDeltaColor(impact.generalDelta),
-                                          isDark ? 0.14 : 0.09
-                                      )
-                                    : colors.surface.muted,
-                                borderColor: canSubmit
-                                    ? withAlpha(
-                                          getDeltaColor(impact.generalDelta),
-                                          isDark ? 0.3 : 0.22
-                                      )
-                                    : colors.border.subtle,
-                            },
-                        ]}
-                    >
-                        <View style={styles.impactCol}>
-                            <Text
-                                preset="meta.sm"
-                                size={11}
-                                color={colors.text.secondary}
-                            >
-                                Matière
-                            </Text>
-                            <Text
-                                preset="metric.sm"
-                                weight="bold"
-                                color={
-                                    canSubmit
-                                        ? getDeltaColor(impact.disciplineDelta)
-                                        : colors.text.secondary
-                                }
-                                oneLine
-                                maxFontSizeMultiplier={1.15}
-                            >
-                                {canSubmit
-                                    ? `${formatGradeV2(impact.disciplineReal)} → ${formatGradeV2(impact.disciplineSimulated)}`
-                                    : "—"}
-                            </Text>
-                            {canSubmit && impact.disciplineDelta !== null ? (
-                                <Text
-                                    preset="meta.sm"
-                                    size={11}
-                                    weight="semibold"
-                                    color={getDeltaColor(
-                                        impact.disciplineDelta
-                                    )}
-                                >
-                                    {formatDeltaV2(impact.disciplineDelta)}
-                                </Text>
-                            ) : null}
-                        </View>
-                        <View
-                            style={[
-                                styles.impactDivider,
-                                { backgroundColor: colors.border.subtle },
-                            ]}
-                        />
-                        <View style={styles.impactCol}>
-                            <Text
-                                preset="meta.sm"
-                                size={11}
-                                color={colors.text.secondary}
-                            >
-                                Générale
-                            </Text>
-                            <Text
-                                preset="metric.sm"
-                                weight="bold"
-                                color={
-                                    canSubmit
-                                        ? getDeltaColor(impact.generalDelta)
-                                        : colors.text.secondary
-                                }
-                                oneLine
-                                maxFontSizeMultiplier={1.15}
-                            >
-                                {canSubmit
-                                    ? `${formatGradeV2(impact.generalReal)} → ${formatGradeV2(impact.generalSimulated)}`
-                                    : "—"}
-                            </Text>
-                            {canSubmit && impact.generalDelta !== null ? (
-                                <Text
-                                    preset="meta.sm"
-                                    size={11}
-                                    weight="semibold"
-                                    color={getDeltaColor(impact.generalDelta)}
-                                >
-                                    {formatDeltaV2(impact.generalDelta)}
-                                </Text>
-                            ) : null}
-                        </View>
                     </View>
 
                     {/* Form */}
@@ -2081,18 +1951,29 @@ const styles = StyleSheet.create({
         paddingVertical: 3,
         borderRadius: 999,
     },
-    metricTilesRow: { flexDirection: "row", gap: 8 },
+    metricTilesRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        paddingVertical: 10,
+    },
     metricTile: {
         flex: 1,
-        borderRadius: 12,
-        paddingVertical: 9,
         paddingHorizontal: 6,
         alignItems: "center",
         gap: 2,
     },
-    detailCard: {
-        borderRadius: 14,
-        padding: 12,
+    metricDivider: {
+        width: StyleSheet.hairlineWidth,
+        height: 28,
+    },
+    detailSection: {
+        gap: 8,
+    },
+    detailMetaSection: {
+        borderTopWidth: StyleSheet.hairlineWidth,
+        paddingTop: 12,
         gap: 8,
     },
     detailCardHeading: { marginBottom: 2 },
@@ -2108,8 +1989,7 @@ const styles = StyleSheet.create({
         gap: 6,
         paddingHorizontal: 10,
         paddingVertical: 6,
-        borderRadius: 10,
-        borderWidth: 1,
+        borderRadius: 999,
     },
     metaRow: {
         flexDirection: "row",
@@ -2119,12 +1999,12 @@ const styles = StyleSheet.create({
     },
     metaRowLabel: { flexShrink: 0 },
     commentBlock: {
-        borderTopWidth: 1,
+        borderTopWidth: StyleSheet.hairlineWidth,
         paddingTop: 8,
         gap: 3,
     },
     attachmentsRow: {
-        borderTopWidth: 1,
+        borderTopWidth: StyleSheet.hairlineWidth,
         paddingTop: 8,
         flexDirection: "row",
         flexWrap: "wrap",
@@ -2138,12 +2018,15 @@ const styles = StyleSheet.create({
         paddingVertical: 5,
         borderRadius: 8,
     },
-    skillsSection: { gap: 8 },
-    skillsEyebrow: { letterSpacing: 0.5, paddingHorizontal: 2 },
-    skillsList: { gap: 6 },
+    skillsSection: {
+        borderTopWidth: StyleSheet.hairlineWidth,
+        paddingTop: 12,
+        gap: 6,
+    },
+    skillsEyebrow: { letterSpacing: 0.5 },
+    skillsList: { gap: 0 },
     skillCard: {
-        borderRadius: 12,
-        padding: 11,
+        paddingVertical: 9,
         gap: 4,
     },
     skillTopRow: {
@@ -2249,16 +2132,6 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "space-between",
     },
-    impactBanner: {
-        flexDirection: "row",
-        alignItems: "center",
-        borderRadius: 14,
-        borderWidth: 1,
-        paddingVertical: 10,
-        paddingHorizontal: 12,
-    },
-    impactCol: { flex: 1, alignItems: "center", gap: 1 },
-    impactDivider: { width: 1, height: 34, marginHorizontal: 8 },
     simScroll: { flexShrink: 1 },
     simScrollContent: { gap: 13, paddingBottom: 4 },
     fieldGroup: { gap: 6 },

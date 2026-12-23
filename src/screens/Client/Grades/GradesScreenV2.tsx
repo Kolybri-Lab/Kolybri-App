@@ -35,10 +35,11 @@ import {
     RotateCcw,
     WifiOff,
 } from "lucide-react-native";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
+    type LayoutChangeEvent,
     Pressable,
     RefreshControl,
     ScrollView,
@@ -46,14 +47,19 @@ import {
     View,
 } from "react-native";
 import Animated, {
+    Easing,
+    Extrapolation,
     FadeIn,
     FadeOut,
-    LinearTransition,
+    interpolate,
     useAnimatedStyle,
     useSharedValue,
+    withDelay,
     withSpring,
+    withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 import {
     GradeDetailModalV2,
     GradeDetailsV2Screen,
@@ -468,11 +474,8 @@ const GradeRowV2 = memo(function GradeRowV2({
                 styles.gradeRow,
                 {
                     backgroundColor: isStreakUp
-                        ? withAlpha(AMBER_HEX, isDark ? 0.11 : 0.08)
-                        : colors.surface.muted,
-                    borderColor: isStreakUp
-                        ? withAlpha(AMBER_HEX, isDark ? 0.28 : 0.22)
-                        : colors.border.subtle,
+                        ? withAlpha(AMBER_HEX, isDark ? 0.16 : 0.12)
+                        : colors.surface.default,
                     opacity: pressed ? 0.72 : 1,
                 },
             ]}
@@ -494,7 +497,7 @@ const GradeRowV2 = memo(function GradeRowV2({
                         <View
                             style={[
                                 styles.microChip,
-                                { backgroundColor: colors.surface.default },
+                                { backgroundColor: colors.surface.muted },
                             ]}
                         >
                             <Text
@@ -725,6 +728,78 @@ const SimulatedGradeRowV2 = memo(function SimulatedGradeRowV2({
 /*                              DisciplineCardV2                              */
 /* -------------------------------------------------------------------------- */
 
+const DISC_EXPAND_DURATION_MS = 320;
+const DISC_COLLAPSE_DURATION_MS = 230;
+const DISC_RESIZE_DURATION_MS = 220;
+const DISC_EXPAND_EASING = Easing.bezier(0.22, 1, 0.36, 1);
+const DISC_COLLAPSE_EASING = Easing.bezier(0.4, 0, 0.2, 1);
+
+const NOTE_STAGGER_STEP_MS = 28;
+const NOTE_MAX_STAGGER_ITEMS = 10;
+const NOTE_ENTER_OFFSET_MS = 24;
+const NOTE_ENTER_DURATION_MS = 190;
+const NOTE_EXIT_DURATION_MS = 130;
+const NOTE_ENTER_EASING = Easing.out(Easing.cubic);
+const NOTE_EXIT_EASING = Easing.in(Easing.cubic);
+
+const StaggerTileV2 = memo(function StaggerTileV2({
+    index,
+    isExpanded,
+    initiallyVisible = false,
+    children,
+}: {
+    index: number;
+    isExpanded: boolean;
+    initiallyVisible?: boolean;
+    children: ReactNode;
+}) {
+    const progress = useSharedValue(initiallyVisible ? 1 : 0);
+
+    useEffect(() => {
+        if (isExpanded) {
+            const delay =
+                NOTE_ENTER_OFFSET_MS +
+                Math.min(index, NOTE_MAX_STAGGER_ITEMS) * NOTE_STAGGER_STEP_MS;
+            progress.value = withDelay(
+                delay,
+                withTiming(1, {
+                    duration: NOTE_ENTER_DURATION_MS,
+                    easing: NOTE_ENTER_EASING,
+                })
+            );
+        } else {
+            progress.value = withTiming(0, {
+                duration: NOTE_EXIT_DURATION_MS,
+                easing: NOTE_EXIT_EASING,
+            });
+        }
+    }, [isExpanded, index, progress]);
+
+    const animatedStyle = useAnimatedStyle(() => ({
+        opacity: progress.value,
+        transform: [
+            {
+                translateY: interpolate(
+                    progress.value,
+                    [0, 1],
+                    [10, 0],
+                    Extrapolation.CLAMP
+                ),
+            },
+            {
+                scale: interpolate(
+                    progress.value,
+                    [0, 1],
+                    [0.975, 1],
+                    Extrapolation.CLAMP
+                ),
+            },
+        ],
+    }));
+
+    return <Animated.View style={animatedStyle}>{children}</Animated.View>;
+});
+
 const DisciplineCardV2 = memo(function DisciplineCardV2({
     discipline,
     index,
@@ -758,6 +833,118 @@ const DisciplineCardV2 = memo(function DisciplineCardV2({
 }) {
     const { colors, isDark } = useTheme();
     const haptic = useHaptic("light");
+
+    const [shouldRenderContent, setShouldRenderContent] = useState(isExpanded);
+    const initiallyExpandedRef = useRef(isExpanded);
+    const expandProgress = useSharedValue(isExpanded ? 1 : 0);
+    const extrasHeight = useSharedValue(0);
+    const stackHeight = useSharedValue(0);
+    const pressScale = useSharedValue(1);
+
+    useEffect(() => {
+        if (isExpanded) {
+            setShouldRenderContent(true);
+            expandProgress.value = withTiming(1, {
+                duration: DISC_EXPAND_DURATION_MS,
+                easing: DISC_EXPAND_EASING,
+            });
+        } else {
+            initiallyExpandedRef.current = false;
+            expandProgress.value = withTiming(
+                0,
+                {
+                    duration: DISC_COLLAPSE_DURATION_MS,
+                    easing: DISC_COLLAPSE_EASING,
+                },
+                (finished) => {
+                    if (finished) {
+                        scheduleOnRN(setShouldRenderContent, false);
+                    }
+                }
+            );
+        }
+    }, [isExpanded, expandProgress]);
+
+    const handleExtrasLayout = useCallback(
+        (event: LayoutChangeEvent) => {
+            const nextH = Math.ceil(event.nativeEvent.layout.height);
+            if (nextH <= 0) return;
+            if (extrasHeight.value === 0) {
+                extrasHeight.value = nextH;
+            } else if (isExpanded && Math.abs(nextH - extrasHeight.value) > 1) {
+                extrasHeight.value = withTiming(nextH, {
+                    duration: DISC_RESIZE_DURATION_MS,
+                    easing: DISC_EXPAND_EASING,
+                });
+            }
+        },
+        [isExpanded, extrasHeight]
+    );
+
+    const handleStackLayout = useCallback(
+        (event: LayoutChangeEvent) => {
+            const nextH = Math.ceil(event.nativeEvent.layout.height);
+            if (nextH <= 0) return;
+            if (stackHeight.value === 0) {
+                stackHeight.value = nextH;
+            } else if (isExpanded && Math.abs(nextH - stackHeight.value) > 1) {
+                stackHeight.value = withTiming(nextH, {
+                    duration: DISC_RESIZE_DURATION_MS,
+                    easing: DISC_EXPAND_EASING,
+                });
+            }
+        },
+        [isExpanded, stackHeight]
+    );
+
+    const topSurfaceAnimStyle = useAnimatedStyle(() => {
+        const bottomRadius = interpolate(
+            expandProgress.value,
+            [0, 1],
+            [18, RADIUS_INT],
+            Extrapolation.CLAMP
+        );
+        return {
+            borderBottomLeftRadius: bottomRadius,
+            borderBottomRightRadius: bottomRadius,
+            transform: [{ scale: pressScale.value }],
+        };
+    });
+
+    const extrasContainerAnimStyle = useAnimatedStyle(() => ({
+        height: extrasHeight.value * expandProgress.value,
+        opacity: interpolate(
+            expandProgress.value,
+            [0, 0.12, 0.78, 1],
+            [0, 0, 1, 1],
+            Extrapolation.CLAMP
+        ),
+        overflow: "hidden",
+    }));
+
+    const extrasContentAnimStyle = useAnimatedStyle(() => ({
+        transform: [
+            {
+                translateY: interpolate(
+                    expandProgress.value,
+                    [0, 1],
+                    [-8, 0],
+                    Extrapolation.CLAMP
+                ),
+            },
+        ],
+    }));
+
+    const stackContainerAnimStyle = useAnimatedStyle(() => ({
+        height: stackHeight.value * expandProgress.value,
+        marginTop: interpolate(
+            expandProgress.value,
+            [0, 0.25, 1],
+            [0, 3, 3],
+            Extrapolation.CLAMP
+        ),
+        overflow: "hidden",
+    }));
 
     const hasGrades = discipline.grades.length > 0;
     const hasAverage = discipline.realAverage !== null;
@@ -814,7 +1001,6 @@ const DisciplineCardV2 = memo(function DisciplineCardV2({
 
     const showStatsMeta =
         discipline.coef !== 1 ||
-        statsSource.workforce > 0 ||
         statsSource.rank !== null ||
         hasStatsSim;
 
@@ -826,28 +1012,45 @@ const DisciplineCardV2 = memo(function DisciplineCardV2({
               : `${discipline.teachers[0]} +${discipline.teachers.length - 1}`;
     const gradesCountText = String(discipline.grades.length);
 
+    const hasHeaderExtras =
+        discipline.subDisciplines.length > 0 ||
+        hasStatsSpread ||
+        showStatsMeta;
+
+    let staggerIdx = 0;
+
     return (
-        <Animated.View
-            layout={LinearTransition.duration(220)}
-            style={[
-                styles.discCard,
-                { backgroundColor: colors.surface.default },
-            ]}
-        >
-            {/* DayViewCards layout on clean surface.default */}
-            <Pressable
-                onPress={() => {
-                    haptic();
-                    onToggle(discipline.code);
-                }}
-                style={({ pressed }) => [
-                    styles.discHeaderCard,
-                    {
-                        backgroundColor: colors.surface.default,
-                        opacity: pressed ? 0.82 : 1,
-                    },
+        <View style={styles.discCard}>
+            {/* Top Surface: header + (when expanded) sub-filters & class positioning */}
+            <Animated.View
+                style={[
+                    styles.discTopSurface,
+                    { backgroundColor: colors.surface.default },
+                    topSurfaceAnimStyle,
                 ]}
             >
+                <Pressable
+                    onPress={() => {
+                        haptic();
+                        onToggle(discipline.code);
+                    }}
+                    onPressIn={() => {
+                        pressScale.value = withSpring(0.985, {
+                            damping: 20,
+                            stiffness: 380,
+                        });
+                    }}
+                    onPressOut={() => {
+                        pressScale.value = withSpring(1, {
+                            damping: 18,
+                            stiffness: 320,
+                        });
+                    }}
+                    style={({ pressed }) => [
+                        styles.discHeaderCard,
+                        { opacity: pressed ? 0.86 : 1 },
+                    ]}
+                >
                 {/* Left column: title row + meta row */}
                 <View style={styles.discLeftCol}>
                     <View style={styles.discTitleRow}>
@@ -964,19 +1167,17 @@ const DisciplineCardV2 = memo(function DisciplineCardV2({
                 </View>
             </Pressable>
 
-            {/* Expanded Accordion Body (kept intact on clean surface.default) */}
-            {isExpanded ? (
-                <Animated.View
-                    entering={FadeIn.duration(180)}
-                    exiting={FadeOut.duration(120)}
-                    style={[
-                        styles.discExpandedBody,
-                        {
-                            backgroundColor: colors.surface.default,
-                            borderTopColor: colors.border.subtle,
-                        },
-                    ]}
-                >
+            {/* Expanded Header Extras (stay attached inside top surface) */}
+            {shouldRenderContent && hasHeaderExtras ? (
+                <Animated.View style={extrasContainerAnimStyle}>
+                    <Animated.View
+                        onLayout={handleExtrasLayout}
+                        style={[
+                            styles.discHeaderExtras,
+                            styles.discMeasuredInner,
+                            extrasContentAnimStyle,
+                        ]}
+                    >
                     {/* Sub-discipline Quick Filters */}
                     {discipline.subDisciplines.length > 0 ? (
                         <ScrollView
@@ -1066,14 +1267,9 @@ const DisciplineCardV2 = memo(function DisciplineCardV2({
                         </ScrollView>
                     ) : null}
 
-                    {/* Stats Strip */}
+                    {/* Stats Strip (inside top header surface) */}
                     {hasStatsSpread || showStatsMeta ? (
-                        <View
-                            style={[
-                                styles.discStatsStrip,
-                                { backgroundColor: colors.surface.muted },
-                            ]}
-                        >
+                        <View style={styles.discStatsStrip}>
                             {hasStatsSpread ? (
                                 <RangeBar
                                     min={statsSource.minAverage}
@@ -1092,68 +1288,29 @@ const DisciplineCardV2 = memo(function DisciplineCardV2({
                             ) : null}
                             {showStatsMeta ? (
                                 <View style={styles.statsMetaRow}>
-                                    {discipline.coef !== 1 ? (
-                                        <View
-                                            style={[
-                                                styles.statsMetaChip,
-                                                {
-                                                    backgroundColor:
-                                                        colors.surface.default,
-                                                },
-                                            ]}
-                                        >
+                                    {(() => {
+                                        const parts: string[] = [];
+                                        if (discipline.coef !== 1) {
+                                            parts.push(
+                                                `Coef ${formatGradeV2(discipline.coef, "auto")}`
+                                            );
+                                        }
+                                        if (statsSource.rank !== null) {
+                                            parts.push(
+                                                `Rang ${statsSource.rank}/${statsSource.workforce}`
+                                            );
+                                        }
+                                        if (parts.length === 0) return null;
+                                        return (
                                             <Text
                                                 preset="meta.sm"
                                                 size={11}
                                                 color={colors.text.secondary}
                                             >
-                                                Coef{" "}
-                                                {formatGradeV2(
-                                                    discipline.coef,
-                                                    "auto"
-                                                )}
+                                                {parts.join(" · ")}
                                             </Text>
-                                        </View>
-                                    ) : null}
-                                    {statsSource.workforce > 0 ? (
-                                        <View
-                                            style={[
-                                                styles.statsMetaChip,
-                                                {
-                                                    backgroundColor:
-                                                        colors.surface.default,
-                                                },
-                                            ]}
-                                        >
-                                            <Text
-                                                preset="meta.sm"
-                                                size={11}
-                                                color={colors.text.secondary}
-                                            >
-                                                Effectif {statsSource.workforce}
-                                            </Text>
-                                        </View>
-                                    ) : null}
-                                    {statsSource.rank !== null ? (
-                                        <View
-                                            style={[
-                                                styles.statsMetaChip,
-                                                {
-                                                    backgroundColor:
-                                                        colors.surface.default,
-                                                },
-                                            ]}
-                                        >
-                                            <Text
-                                                preset="meta.sm"
-                                                size={11}
-                                                color={colors.text.secondary}
-                                            >
-                                                Rang {statsSource.rank}/
-                                                {statsSource.workforce}
-                                            </Text>
-                                        </View>
-                                    ) : null}
+                                        );
+                                    })()}
                                     {hasStatsSim ? (
                                         <View
                                             style={[
@@ -1185,144 +1342,188 @@ const DisciplineCardV2 = memo(function DisciplineCardV2({
                             ) : null}
                         </View>
                     ) : null}
+                    </Animated.View>
+                </Animated.View>
+            ) : null}
+            </Animated.View>
 
-                    {/* Teacher / Class Appreciations */}
-                    {discipline.appreciations.map((app, aIdx) => (
-                        <View
-                            key={`${app.label}-${aIdx}`}
-                            style={[
-                                styles.appreciationBox,
-                                {
-                                    backgroundColor: colors.surface.muted,
-                                    borderLeftColor: discipline.color,
-                                },
-                            ]}
-                        >
-                            <Text
-                                preset="meta.sm"
-                                size={11}
-                                weight="semibold"
-                                color={colors.text.secondary}
+            {/* Detached sibling tiles directly on background.app (depth 1, gap 3) */}
+            {shouldRenderContent ? (
+                <Animated.View style={stackContainerAnimStyle}>
+                    <View
+                        onLayout={handleStackLayout}
+                        style={[styles.discDetachedStack, styles.discMeasuredInner]}
+                    >
+                        {/* Teacher / Class Appreciations */}
+                        {discipline.appreciations.map((app, aIdx) => (
+                            <StaggerTileV2
+                                key={`${app.label}-${aIdx}`}
+                                index={staggerIdx++}
+                                isExpanded={isExpanded}
+                                initiallyVisible={initiallyExpandedRef.current}
                             >
-                                {app.label}
-                            </Text>
-                            <Text preset="body.sm">{app.text}</Text>
-                        </View>
-                    ))}
-                    {discipline.classAppreciation ? (
-                        <View
-                            style={[
-                                styles.appreciationBox,
-                                {
-                                    backgroundColor: colors.surface.muted,
-                                    borderLeftColor: colors.text.secondary,
-                                },
-                            ]}
-                        >
-                            <Text
-                                preset="meta.sm"
-                                size={11}
-                                weight="semibold"
-                                color={colors.text.secondary}
+                                <View
+                                    style={[
+                                        styles.appreciationBox,
+                                        {
+                                            backgroundColor: colors.surface.default,
+                                            borderLeftColor: discipline.color,
+                                        },
+                                    ]}
+                                >
+                                    <Text
+                                        preset="meta.sm"
+                                        size={11}
+                                        weight="semibold"
+                                        color={colors.text.secondary}
+                                    >
+                                        {app.label}
+                                    </Text>
+                                    <Text preset="body.sm">{app.text}</Text>
+                                </View>
+                            </StaggerTileV2>
+                        ))}
+                        {discipline.classAppreciation ? (
+                            <StaggerTileV2
+                                key="class-appreciation"
+                                index={staggerIdx++}
+                                isExpanded={isExpanded}
+                                initiallyVisible={initiallyExpandedRef.current}
                             >
-                                Appréciation de classe
-                            </Text>
-                            <Text preset="body.sm">
-                                {discipline.classAppreciation}
-                            </Text>
-                        </View>
-                    ) : null}
+                                <View
+                                    style={[
+                                        styles.appreciationBox,
+                                        {
+                                            backgroundColor: colors.surface.default,
+                                            borderLeftColor: colors.text.secondary,
+                                        },
+                                    ]}
+                                >
+                                    <Text
+                                        preset="meta.sm"
+                                        size={11}
+                                        weight="semibold"
+                                        color={colors.text.secondary}
+                                    >
+                                        Appréciation de classe
+                                    </Text>
+                                    <Text preset="body.sm">
+                                        {discipline.classAppreciation}
+                                    </Text>
+                                </View>
+                            </StaggerTileV2>
+                        ) : null}
 
-                    {/* Real Grades */}
-                    {displayedGrades.length > 0 ? (
-                        <View style={styles.gradesList}>
-                            {displayedGrades.map((grade) => (
-                                <GradeRowV2
+                        {/* Real Grades (each detached by gap: 3) */}
+                        {displayedGrades.length > 0 ? (
+                            displayedGrades.map((grade) => (
+                                <StaggerTileV2
                                     key={grade.id}
-                                    grade={grade}
-                                    showSubDiscipline={!activeSubCode}
-                                    onPress={(g) =>
-                                        onOpenGrade(g, discipline.realAverage)
-                                    }
-                                />
-                            ))}
-                        </View>
-                    ) : (
-                        <View
-                            style={[
-                                styles.emptyDiscRow,
-                                { backgroundColor: colors.surface.muted },
-                            ]}
-                        >
-                            <Text
-                                preset="body.sm"
-                                color={colors.text.secondary}
-                                align="center"
+                                    index={staggerIdx++}
+                                    isExpanded={isExpanded}
+                                    initiallyVisible={initiallyExpandedRef.current}
+                                >
+                                    <GradeRowV2
+                                        grade={grade}
+                                        showSubDiscipline={!activeSubCode}
+                                        onPress={(g) =>
+                                            onOpenGrade(g, discipline.realAverage)
+                                        }
+                                    />
+                                </StaggerTileV2>
+                            ))
+                        ) : (
+                            <StaggerTileV2
+                                key="empty-disc-row"
+                                index={staggerIdx++}
+                                isExpanded={isExpanded}
+                                initiallyVisible={initiallyExpandedRef.current}
                             >
-                                Aucune note enregistrée
-                            </Text>
-                        </View>
-                    )}
+                                <View
+                                    style={[
+                                        styles.emptyDiscRow,
+                                        { backgroundColor: colors.surface.default },
+                                    ]}
+                                >
+                                    <Text
+                                        preset="body.sm"
+                                        color={colors.text.secondary}
+                                        align="center"
+                                    >
+                                        Aucune note enregistrée
+                                    </Text>
+                                </View>
+                            </StaggerTileV2>
+                        )}
 
-                    {/* Coexisting Simulated Grades */}
-                    {displayedSims.length > 0 ? (
-                        <View style={styles.gradesList}>
-                            {displayedSims.map((sim) => (
+                        {/* Coexisting Simulated Grades */}
+                        {displayedSims.map((sim) => (
+                            <StaggerTileV2
+                                key={sim.id}
+                                index={staggerIdx++}
+                                isExpanded={isExpanded}
+                                initiallyVisible={initiallyExpandedRef.current}
+                            >
                                 <SimulatedGradeRowV2
-                                    key={sim.id}
                                     sim={sim}
                                     subDisciplineLabel={
                                         sim.subDisciplineCode
-                                            ? subLabelMap[
-                                                  sim.subDisciplineCode
-                                              ] ?? sim.subDisciplineCode
+                                            ? subLabelMap[sim.subDisciplineCode] ??
+                                              sim.subDisciplineCode
                                             : null
                                     }
                                     onEdit={onEditSim}
                                 />
-                            ))}
-                        </View>
-                    ) : null}
+                            </StaggerTileV2>
+                        ))}
 
-                    {/* Add Simulation CTA */}
-                    <Pressable
-                        onPress={() => {
-                            haptic();
-                            onOpenSimulate(discipline.code, activeSubCode);
-                        }}
-                        style={({ pressed }) => [
-                            styles.addSimBtn,
-                            {
-                                backgroundColor: withAlpha(
-                                    colors.brand.primary,
-                                    isDark ? 0.14 : 0.09
-                                ),
-                                borderColor: withAlpha(
-                                    colors.brand.primary,
-                                    isDark ? 0.28 : 0.2
-                                ),
-                                opacity: pressed ? 0.72 : 1,
-                            },
-                        ]}
-                    >
-                        <Plus
-                            size={15}
-                            color={colors.brand.primary}
-                            strokeWidth={2.5}
-                        />
-                        <Text
-                            preset="control.sm"
-                            color={colors.brand.primary}
-                            maxFontSizeMultiplier={1.15}
+                        {/* Add Simulation CTA (bottom cap of the detached stack) */}
+                        <StaggerTileV2
+                            key="add-sim-cta"
+                            index={staggerIdx++}
+                            isExpanded={isExpanded}
+                            initiallyVisible={initiallyExpandedRef.current}
                         >
-                            {activeSub
-                                ? `Simuler en ${activeSub.libelle}`
-                                : "Simuler une note"}
-                        </Text>
-                    </Pressable>
+                            <Pressable
+                                onPress={() => {
+                                    haptic();
+                                    onOpenSimulate(discipline.code, activeSubCode);
+                                }}
+                                style={({ pressed }) => [
+                                    styles.addSimBtn,
+                                    {
+                                        backgroundColor: withAlpha(
+                                            colors.brand.primary,
+                                            isDark ? 0.16 : 0.1
+                                        ),
+                                        borderColor: withAlpha(
+                                            colors.brand.primary,
+                                            isDark ? 0.3 : 0.22
+                                        ),
+                                        opacity: pressed ? 0.72 : 1,
+                                    },
+                                ]}
+                            >
+                                <Plus
+                                    size={15}
+                                    color={colors.brand.primary}
+                                    strokeWidth={2.5}
+                                />
+                                <Text
+                                    preset="control.sm"
+                                    color={colors.brand.primary}
+                                    maxFontSizeMultiplier={1.15}
+                                >
+                                    {activeSub
+                                        ? `Simuler en ${activeSub.libelle}`
+                                        : "Simuler une note"}
+                                </Text>
+                            </Pressable>
+                        </StaggerTileV2>
+                    </View>
                 </Animated.View>
             ) : null}
-        </Animated.View>
+        </View>
     );
 });
 
@@ -2379,8 +2580,18 @@ const styles = StyleSheet.create({
     cardsStack: { gap: 3 },
     discCardsStack: { gap: 8 },
 
-    // Discipline Card (clean surface.default, DayViewCards rhythm)
-    discCard: { borderRadius: 18, overflow: "hidden" },
+    // Discipline Card (splits subtly when expanded: top header+stats | animated gap 3 | bottom notes)
+    discCard: {},
+    discMeasuredInner: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+    },
+    discTopSurface: {
+        borderRadius: 18,
+        overflow: "hidden",
+    },
     discHeaderCard: {
         paddingLeft: 18,
         paddingRight: 14,
@@ -2445,13 +2656,15 @@ const styles = StyleSheet.create({
         flexShrink: 1,
     },
 
-    // Expanded Body
-    discExpandedBody: {
-        borderTopWidth: 1,
-        paddingHorizontal: 14,
-        paddingTop: 12,
+    // Expanded header extras (inside top surface) + detached notes surface
+    discHeaderExtras: {
+        paddingHorizontal: 16,
+        paddingTop: 2,
         paddingBottom: 14,
         gap: 10,
+    },
+    discDetachedStack: {
+        gap: 3,
     },
     subFilterRow: { flexDirection: "row", gap: 6, paddingRight: 4 },
     subFilterChip: {
@@ -2461,39 +2674,40 @@ const styles = StyleSheet.create({
         borderWidth: 1,
     },
     discStatsStrip: {
-        borderRadius: 12,
-        padding: 12,
         gap: 8,
     },
-    statsMetaRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    statsMetaRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: 8,
+    },
     statsMetaChip: {
         paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 8,
+        paddingVertical: 2,
+        borderRadius: 999,
     },
     appreciationBox: {
-        borderRadius: 12,
+        borderRadius: RADIUS_INT,
         borderLeftWidth: 3,
-        paddingHorizontal: 12,
-        paddingVertical: 9,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
         gap: 2,
     },
-    gradesList: { gap: 6 },
     emptyDiscRow: {
-        borderRadius: 12,
+        borderRadius: RADIUS_INT,
         paddingVertical: 14,
-        paddingHorizontal: 12,
+        paddingHorizontal: 16,
     },
 
-    // Grade Row
+    // Grade Row (detached depth-1 tile, gap 3)
     gradeRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        borderRadius: 12,
-        borderWidth: 1,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
+        borderRadius: RADIUS_INT,
+        paddingHorizontal: 16,
+        paddingVertical: 11,
     },
     gradeRowLeft: { flex: 1, minWidth: 0, gap: 2 },
     gradeMetaRow: {
@@ -2525,16 +2739,16 @@ const styles = StyleSheet.create({
         borderWidth: 1,
     },
 
-    // Simulated Grade Row
+    // Simulated Grade Row (matches detached tile radius)
     simRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        borderRadius: 12,
+        borderRadius: RADIUS_INT,
         borderWidth: 1,
         borderStyle: "dashed",
-        paddingHorizontal: 12,
-        paddingVertical: 9,
+        paddingHorizontal: 15,
+        paddingVertical: 10,
     },
     simTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     simBadge: {
@@ -2559,9 +2773,12 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         gap: 6,
-        borderRadius: 12,
+        borderTopLeftRadius: RADIUS_INT,
+        borderTopRightRadius: RADIUS_INT,
+        borderBottomLeftRadius: 18,
+        borderBottomRightRadius: 18,
         borderWidth: 1,
-        paddingVertical: 10,
+        paddingVertical: 11,
     },
 
     // Recent Feed
