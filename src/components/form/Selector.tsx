@@ -287,7 +287,7 @@ function Selector<T extends SelectorOption = SelectorOption>(props: SelectorProp
                             styles.trigger,
                             {
                                 backgroundColor: colors.surface.default,
-                                borderRadius: type === "dropdown" ? DROPDOWN_RADIUS : 50,
+                                borderRadius: 50,
                                 opacity: pressed ? 0.7 : 1,
                             },
                         ]}
