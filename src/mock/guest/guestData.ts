@@ -329,15 +329,12 @@ export const getGuestData = (url: string, body?: any): any => {
                 data: {},
             };
         }
+        const mergedData: Record<string, any[]> = {
+            ...getShiftedMockHomeworksData(),
+        };
         const injectedDates = Object.keys(
             guestNotificationSimulations.injectedHomeworks
         );
-        if (injectedDates.length === 0) {
-            return mockHomeworks;
-        }
-        const mergedData: Record<string, any[]> = {
-            ...(mockHomeworks.data || {}),
-        };
         for (const date of injectedDates) {
             mergedData[date] = [
                 ...(mergedData[date] || []),
@@ -412,6 +409,29 @@ export const getGuestData = (url: string, body?: any): any => {
     return null;
 };
 
+const formatLocalIsoDate = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+};
+
+const getShiftedMockHomeworksData = (): Record<string, any[]> => {
+    const rawData = (mockHomeworks?.data as Record<string, any[]> | undefined) || {};
+    const sortedDates = Object.keys(rawData).sort();
+    const shifted: Record<string, any[]> = {};
+    const baseDate = new Date();
+    baseDate.setHours(12, 0, 0, 0);
+
+    sortedDates.forEach((origDate, idx) => {
+        const target = new Date(baseDate);
+        target.setDate(baseDate.getDate() + idx);
+        shifted[formatLocalIsoDate(target)] = rawData[origDate];
+    });
+
+    return shifted;
+};
+
 const getGuestHomeworksForDate = (date: string) => {
     if (guestOverrides.homeworksEmpty) {
         return {
@@ -422,8 +442,7 @@ const getGuestHomeworksForDate = (date: string) => {
         };
     }
 
-    const dayHomeworks =
-        (mockHomeworks?.data as Record<string, any> | undefined)?.[date] || [];
+    const dayHomeworks = getShiftedMockHomeworksData()[date] || [];
 
     const matieres = dayHomeworks.map((hw: any) => ({
         entityCode: "1",
