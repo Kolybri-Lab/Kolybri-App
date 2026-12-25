@@ -37,6 +37,8 @@ export type Theme = {
         state: {
             success: string;
             warning: string;
+            streak: string;
+            streakText: string;
         };
     };
     components: {
