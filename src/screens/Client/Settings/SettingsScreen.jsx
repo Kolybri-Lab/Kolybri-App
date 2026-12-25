@@ -436,6 +436,7 @@ export default function SettingsScreen({}) {
                 <View style={{ flex: 1, gap: 2 }}>
                     <Text
                         preset="meta.md"
+                        emphasized
                         style={{ marginTop: 26 }}
                         color={colors.text.primary}
                     >
@@ -444,6 +445,7 @@ export default function SettingsScreen({}) {
                     <SettingsSection options={accountOptions} />
                     <Text
                         preset="meta.md"
+                        emphasized
                         style={{ marginTop: 26 }}
                         color={colors.text.primary}
                     >
@@ -452,6 +454,7 @@ export default function SettingsScreen({}) {
                     <SettingsSection options={appOptions} />
                     <Text
                         preset="meta.md"
+                        emphasized
                         style={{ marginTop: 26 }}
                         color={colors.text.primary}
                     >
