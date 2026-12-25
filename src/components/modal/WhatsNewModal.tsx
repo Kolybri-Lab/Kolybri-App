@@ -1,5 +1,6 @@
 import { useTheme } from "@/hooks/useThemeStore";
 import type { AnnouncementItem, WhatsNewItem } from "@/hooks/useWhatsNew";
+import { iconSize, spacing } from "@/themes/tokens";
 import { ClassicUpdateCard } from "@/updates/components/ClassicUpdateModal";
 import { isInternalUrl, openUrl } from "@/utils/url";
 import * as Application from "expo-application";
@@ -72,7 +73,7 @@ function AnnouncementPopup({
             primaryLabel={link?.label ?? "Fermer"}
             primaryIcon={
                 hasLink ? (
-                    <Link color={colors.text.onBrand} size={14} />
+                    <Link color={colors.text.onBrand} size={iconSize.sm} />
                 ) : undefined
             }
             onPrimaryPress={handlePrimaryPress}
@@ -143,6 +144,6 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        padding: 24,
+        padding: spacing.lg,
     },
 });

@@ -1,8 +1,10 @@
 import { useTheme } from "@/hooks/useThemeStore";
+import { motion, radius, spacing } from "@/themes/tokens";
 import { useEffect, useState } from "react";
-import { TouchableOpacity, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, {
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withTiming,
 } from "react-native-reanimated";
@@ -12,21 +14,34 @@ export default function Modal({ children, visible, handleClose }) {
     const [isRendered, setIsRendered] = useState(false);
     const translateY = useSharedValue(500);
     const opacity = useSharedValue(0);
+    const reducedMotion = useReducedMotion();
 
     const { colors } = useTheme();
 
     useEffect(() => {
         if (visible) {
             setIsRendered(true);
-            translateY.value = withTiming(0, { duration: 450 });
-            opacity.value = withTiming(1, { duration: 250 });
+            translateY.value = reducedMotion
+                ? 0
+                : withTiming(0, { duration: motion.duration.slow });
+            opacity.value = reducedMotion
+                ? 1
+                : withTiming(1, { duration: motion.duration.normal });
+        } else if (reducedMotion) {
+            translateY.value = 500;
+            opacity.value = 0;
+            setIsRendered(false);
         } else {
-            translateY.value = withTiming(500, { duration: 350 }, () => {
-                scheduleOnRN(setIsRendered, false);
-            });
-            opacity.value = withTiming(0, { duration: 250 });
+            translateY.value = withTiming(
+                500,
+                { duration: motion.duration.slow },
+                () => {
+                    scheduleOnRN(setIsRendered, false);
+                }
+            );
+            opacity.value = withTiming(0, { duration: motion.duration.normal });
         }
-    }, [visible]);
+    }, [visible, reducedMotion]);
 
     const modalStyle = useAnimatedStyle(() => ({
         transform: [{ translateY: translateY.value }],
@@ -40,7 +55,6 @@ export default function Modal({ children, visible, handleClose }) {
 
     return (
         <View
-            // pointerEvents="box-none"
             style={{
                 position: "absolute",
                 width: "100%",
@@ -59,11 +73,7 @@ export default function Modal({ children, visible, handleClose }) {
                     backdropStyle,
                 ]}
             >
-                <TouchableOpacity
-                    activeOpacity={1}
-                    onPress={handleClose}
-                    style={{ flex: 1 }}
-                />
+                <Pressable onPress={handleClose} style={{ flex: 1 }} />
             </Animated.View>
 
             {/* Sheet */}
@@ -74,11 +84,11 @@ export default function Modal({ children, visible, handleClose }) {
                         bottom: 0,
                         width: "100%",
                         backgroundColor: colors.surface.raised,
-                        borderTopLeftRadius: 42,
-                        borderTopRightRadius: 42,
-                        paddingHorizontal: 24,
-                        paddingTop: 16,
-                        paddingBottom: 40,
+                        borderTopLeftRadius: radius.modal,
+                        borderTopRightRadius: radius.modal,
+                        paddingHorizontal: spacing.lg,
+                        paddingTop: spacing.md,
+                        paddingBottom: spacing.xl,
                         minHeight: (1 / 3) * 100 + "%", // 1/3 of the screen
                         maxHeight: (4 / 6) * 100 + "%",
                     },
@@ -88,12 +98,12 @@ export default function Modal({ children, visible, handleClose }) {
                 {/* Drag handle */}
                 <View
                     style={{
-                        width: 50,
-                        height: 5,
+                        width: 48,
+                        height: 4,
                         backgroundColor: colors.surface.default,
-                        borderRadius: 3,
+                        borderRadius: radius.pill,
                         alignSelf: "center",
-                        marginBottom: 24,
+                        marginBottom: spacing.lg,
                     }}
                 />
 

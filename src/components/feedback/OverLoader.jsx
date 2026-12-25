@@ -1,4 +1,5 @@
 import { useTheme } from "@/hooks/useThemeStore";
+import { radius, spacing } from "@/themes/tokens";
 import { useEffect } from "react";
 import Animated, {
     interpolateColor,
@@ -85,8 +86,8 @@ export default function OverLoader({
                         loadingOpacityDynamicStyle,
                         {
                             backgroundColor: colors.surface.raised,
-                            borderRadius: 12,
-                            padding: 8,
+                            borderRadius: radius.input,
+                            padding: spacing.sm,
                             borderColor: colors.border.strong,
                             borderWidth: 1.1,
                         },

@@ -8,7 +8,8 @@ export default function Title({ children, ...props }) {
         <Text
             style={UiStyles.title}
             color={theme.colors.brand.primary}
-            preset="heading.page"
+            preset="headline.sm"
+            emphasized
             {...props}
         >
             {children}

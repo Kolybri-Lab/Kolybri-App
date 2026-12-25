@@ -1,4 +1,5 @@
 import { useTheme } from "@/hooks/useThemeStore";
+import { radius } from "@/themes/tokens";
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import Animated, {
@@ -71,7 +72,7 @@ export const ProgressBar = ({
             style={[
                 {
                     height: 20,
-                    borderRadius: 20,
+                    borderRadius: radius.pill,
                     overflow: "hidden",
                     backgroundColor: colors.surface.default,
                 },
@@ -83,7 +84,7 @@ export const ProgressBar = ({
                     {
                         width: "100%",
                         height: "100%",
-                        borderRadius: 20,
+                        borderRadius: radius.pill,
                         ...(isAuto ? null : { backgroundColor: color }),
                     },
                     fillStyle,

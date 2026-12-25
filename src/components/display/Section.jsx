@@ -1,7 +1,9 @@
+import { ExpressivePressable } from "@/components/ui";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import { radius, spacing } from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "../core";
 
 export default function Section({
@@ -9,10 +11,10 @@ export default function Section({
     onPress,
     index = 0,
     totalLength = 0,
-    radiusExt = 12,
+    radiusExt = radius.input,
     backgroundColor,
     textColor,
-    radiusInt = 5,
+    radiusInt = radius.tile,
     label,
     subtitle,
     icon,
@@ -21,34 +23,35 @@ export default function Section({
 }) {
     const { colors } = useTheme();
     return (
-        <Pressable
+        <ExpressivePressable
+            variant="card"
+            radiusMorph={false}
             onPress={onPress}
             disabled={disabled}
-            style={({ pressed }) => ({
-                backgroundColor:
-                    backgroundColor ?? colors.surface.default,
+            accessibilityRole="button"
+            style={{
+                backgroundColor: backgroundColor ?? colors.surface.default,
                 minHeight: height,
-                paddingHorizontal: 14,
-                paddingVertical: subtitle ? 8 : 0,
+                paddingHorizontal: spacing.md,
+                paddingVertical: subtitle ? spacing.smMd : 0,
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "space-between",
-                gap: 8,
-                opacity: pressed ? 0.6 : 1,
+                gap: spacing.sm,
                 ...dynamicBorderRadius(index, totalLength, radiusInt, radiusExt),
-            })}
+            }}
         >
             <View
                 style={{
                     flex: 1,
                     flexDirection: "row",
                     alignItems: "center",
-                    gap: 12,
+                    gap: spacing.smMd,
                 }}
             >
                 {icon}
-                <View style={{ flex: 1 }}>
-                    <Text preset="cardTitle.md" color={textColor}>
+                <View style={{ flex: 1, gap: spacing.xxs }}>
+                    <Text preset="title.md" color={textColor}>
                         {label}
                     </Text>
                     {subtitle ? (
@@ -65,7 +68,7 @@ export default function Section({
                 </View>
             </View>
             {children}
-        </Pressable>
+        </ExpressivePressable>
     );
 }
 

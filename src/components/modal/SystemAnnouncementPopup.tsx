@@ -1,3 +1,4 @@
+import { ExpressivePressable } from "@/components/ui";
 import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useWhatsNewStore } from "@/hooks/useWhatsNew";
@@ -6,10 +7,11 @@ import { registerBackgroundNotificationTask } from "@/services/notifications/bac
 import { requestNotificationPermissions } from "@/services/notifications/notificationService";
 import { runNotificationSync } from "@/services/notifications/notificationSyncManager";
 import { withAlpha } from "@/themes/color";
+import { useResponsive } from "@/themes/responsive";
+import { getTintAlpha, radius, spacing, touchTarget } from "@/themes/tokens";
 import Constants from "expo-constants";
 import { memo, useState, type ReactNode } from "react";
 import {
-    Pressable,
     ScrollView,
     Share,
     StyleSheet,
@@ -128,13 +130,12 @@ const ChangeRow = memo(function ChangeRow({
             <View
                 style={[styles.changeBadge, { backgroundColor: badgeStyle.bg }]}
             >
-                <Text preset="badge.sm" size={11} color={badgeStyle.text}>
+                <Text preset="label.sm" emphasized color={badgeStyle.text}>
                     {badgeStyle.label}
                 </Text>
             </View>
             <Text
                 preset="body.sm"
-                size={13}
                 color={secondaryText}
                 style={styles.flexOne}
             >
@@ -189,12 +190,14 @@ export function SystemPopupCard({
     onSecondaryPress,
     secondaryDisabled = false,
 }: SystemPopupCardProps) {
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const { modalMaxW } = useResponsive();
+    const tint = getTintAlpha(isDark);
     const hasChanges = Boolean(changes && changes.length > 0);
     const hasBodyContent = Boolean(subtitle || description || hasChanges);
 
     return (
-        <View style={[styles.container, containerStyle]}>
+        <View style={[styles.container, { maxWidth: modalMaxW }, containerStyle]}>
             {topVisual}
             <View
                 style={[
@@ -205,9 +208,8 @@ export function SystemPopupCard({
                 {icon ? <View style={styles.iconContainer}>{icon}</View> : null}
 
                 <Text
-                    preset="heading.section"
-                    size={18}
-                    weight="bold"
+                    preset="title.lg"
+                    emphasized
                     align="center"
                     style={styles.title}
                 >
@@ -221,14 +223,14 @@ export function SystemPopupCard({
                             {
                                 backgroundColor: withAlpha(
                                     colors.brand.primary,
-                                    0.12
+                                    tint.soft
                                 ),
                             },
                         ]}
                     >
                         <Text
-                            preset="meta.sm"
-                            weight="semibold"
+                            preset="label.md"
+                            emphasized
                             color={colors.brand.primary}
                         >
                             {badge}
@@ -240,7 +242,7 @@ export function SystemPopupCard({
                     <ScrollView
                         style={[
                             styles.bodyScroll,
-                            { marginBottom: errorMessage ? 12 : 24 },
+                            { marginBottom: errorMessage ? spacing.smMd : spacing.lg },
                         ]}
                         contentContainerStyle={[
                             styles.bodyContent,
@@ -249,7 +251,7 @@ export function SystemPopupCard({
                         showsVerticalScrollIndicator={false}
                     >
                         {subtitle ? (
-                            <Text preset="cardTitle.md" align="center">
+                            <Text preset="title.md" emphasized align="center">
                                 {subtitle}
                             </Text>
                         ) : null}
@@ -288,20 +290,24 @@ export function SystemPopupCard({
                     </Text>
                 ) : null}
 
-                <Pressable
+                <ExpressivePressable
+                    variant="button"
+                    rippleColor={colors.text.onBrand}
                     disabled={primaryDisabled}
-                    style={({ pressed }) => [
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: primaryDisabled }}
+                    style={[
                         styles.primaryButton,
                         {
                             backgroundColor: colors.brand.primary,
-                            marginBottom: onSecondaryPress ? 14 : 0,
-                            opacity: pressed || primaryDisabled ? 0.8 : 1,
+                            marginBottom: onSecondaryPress ? spacing.smMd : 0,
                         },
                     ]}
                     onPress={onPrimaryPress}
                 >
                     <Text
-                        preset="control.md"
+                        preset="label.lg"
+                        emphasized
                         color={colors.text.onBrand}
                         oneLine
                         style={styles.flexShrinkOne}
@@ -311,17 +317,25 @@ export function SystemPopupCard({
                     {primaryIcon ? (
                         <View style={styles.flexShrinkZero}>{primaryIcon}</View>
                     ) : null}
-                </Pressable>
+                </ExpressivePressable>
 
                 {onSecondaryPress ? (
-                    <Pressable
+                    <ExpressivePressable
+                        variant="chip"
+                        radiusMorph={false}
+                        accessibilityRole="button"
                         onPress={onSecondaryPress}
                         disabled={secondaryDisabled}
-                        hitSlop={8}
-                        style={{ opacity: secondaryDisabled ? 0.25 : 0.45 }}
+                        hitSlop={spacing.sm}
+                        style={styles.secondaryButton}
                     >
-                        <Text preset="control.sm">{secondaryLabel}</Text>
-                    </Pressable>
+                        <Text
+                            preset="label.lg"
+                            color={colors.text.secondary}
+                        >
+                            {secondaryLabel}
+                        </Text>
+                    </ExpressivePressable>
                 ) : null}
             </View>
             {bottomVisual}
@@ -473,13 +487,12 @@ const styles = StyleSheet.create({
     },
     container: {
         width: "100%",
-        maxWidth: 340,
         maxHeight: "88%",
         alignItems: "center",
     },
     card: {
-        borderRadius: 22,
-        padding: 24,
+        borderRadius: radius.modal,
+        padding: spacing.lg,
         width: "100%",
         alignItems: "center",
         flexShrink: 1,
@@ -488,16 +501,16 @@ const styles = StyleSheet.create({
     iconContainer: {
         justifyContent: "center",
         alignItems: "center",
-        marginBottom: 16,
+        marginBottom: spacing.md,
     },
     title: {
-        marginBottom: 8,
+        marginBottom: spacing.sm,
     },
     badge: {
-        paddingHorizontal: 10,
-        paddingVertical: 3,
-        borderRadius: 50,
-        marginBottom: 12,
+        paddingHorizontal: spacing.smMd,
+        paddingVertical: spacing.xxs,
+        borderRadius: radius.pill,
+        marginBottom: spacing.smMd,
     },
     bodyScroll: {
         width: "100%",
@@ -505,31 +518,37 @@ const styles = StyleSheet.create({
         maxHeight: 220,
     },
     bodyContent: {
-        gap: 10,
+        gap: spacing.sm,
     },
     changeRow: {
         flexDirection: "row",
         alignItems: "flex-start",
-        gap: 8,
+        gap: spacing.sm,
     },
     changeBadge: {
-        paddingVertical: 2,
-        paddingHorizontal: 6,
-        borderRadius: 6,
+        paddingVertical: spacing.xxs,
+        paddingHorizontal: spacing.sm,
+        borderRadius: radius.sm,
         marginTop: 1,
     },
     errorText: {
-        marginBottom: 16,
+        marginBottom: spacing.md,
     },
     primaryButton: {
-        paddingVertical: 13,
-        paddingHorizontal: 24,
-        borderRadius: 12,
+        minHeight: touchTarget.comfortable,
+        paddingVertical: spacing.smMd,
+        paddingHorizontal: spacing.lg,
+        borderRadius: radius.input,
         width: "100%",
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 8,
+        gap: spacing.sm,
+    },
+    secondaryButton: {
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.xs,
+        borderRadius: radius.pill,
     },
     flexOne: {
         flex: 1,
@@ -550,7 +569,7 @@ const styles = StyleSheet.create({
         backgroundColor: "rgba(0,0,0,0.5)",
         justifyContent: "center",
         alignItems: "center",
-        paddingHorizontal: 24,
+        paddingHorizontal: spacing.lg,
     },
     mascotContainer: {
         marginBottom: MASCOT_VISIBLE_HEIGHT / 2,

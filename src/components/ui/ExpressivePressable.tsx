@@ -66,6 +66,8 @@ export interface ExpressivePressableProps
     radiusMorph?: readonly [number, number] | false;
     /** Ripple/state-layer base color override (defaults to text.primary / M3 onSurface). */
     rippleColor?: string;
+    /** Disables the ripple / pressed opacity veil (e.g. bottom navigation tabs). */
+    disableRipple?: boolean;
     style?: StyleProp<ViewStyle>;
     children?: ReactNode;
 }
@@ -80,6 +82,7 @@ export function ExpressivePressable({
     haptic,
     radiusMorph,
     rippleColor,
+    disableRipple = false,
     disabled,
     onPress,
     onPressIn,
@@ -155,7 +158,7 @@ export function ExpressivePressable({
             ? 1
             : interpolate(pressed.value, [0, 1], [1, spec.pressedScale]);
         const opacity =
-            Platform.OS === "ios"
+            Platform.OS === "ios" && !disableRipple
                 ? interpolate(pressed.value, [0, 1], [1, spec.pressedOpacity])
                 : 1;
         if (!reducedMotion && resolvedMorph) {
@@ -183,7 +186,7 @@ export function ExpressivePressable({
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}
             android_ripple={
-                disabled
+                disabled || disableRipple
                     ? undefined
                     : {
                           color: rippleColor

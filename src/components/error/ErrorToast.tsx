@@ -1,7 +1,7 @@
 import React, { useMemo, useEffect, useState, useCallback } from "react";
 import {
     View,
-    TouchableOpacity,
+    Pressable,
     StyleSheet,
     Dimensions,
     DevSettings,
@@ -11,6 +11,7 @@ import Animated, {
     FadeIn,
     FadeOut,
     Easing,
+    useReducedMotion,
     useSharedValue,
     useAnimatedStyle,
     withTiming,
@@ -18,10 +19,18 @@ import Animated, {
 import { TriangleAlert, X, RefreshCw, ServerOff } from "lucide-react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { Text } from "@/components/core";
+import { ExpressivePressable } from "@/components/ui";
 import { useErrorStore } from "@/hooks/useErrorStore";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useTheme } from "@/hooks/useThemeStore";
-import { FONT_FAMILIES } from "@/themes/tokens";
+import {
+    FONT_FAMILIES,
+    iconSize,
+    motion,
+    radius,
+    spacing,
+    typography,
+} from "@/themes/tokens";
 import { AppError, EnrichedAppError } from "@/types/errors";
 import { getApiMessage } from "@/constants/api/codes";
 
@@ -76,8 +85,7 @@ export function ErrorToast({ onPressDismiss }: ErrorToastProps) {
     return (
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
             {expandedToastId && (
-                <TouchableOpacity
-                    activeOpacity={1}
+                <Pressable
                     onPress={() => setExpandedToastId(null)}
                     style={{
                         position: "absolute",
@@ -97,10 +105,10 @@ export function ErrorToast({ onPressDismiss }: ErrorToastProps) {
                 style={{
                     position: "absolute",
                     bottom: 100,
-                    left: 20,
-                    right: 20,
+                    left: spacing.mdLg,
+                    right: spacing.mdLg,
                     zIndex: 999,
-                    gap: 8,
+                    gap: spacing.sm,
                     justifyContent: "flex-end",
                 }}
             >
@@ -140,6 +148,7 @@ export const ToastItem = React.memo(function ToastItem({
     onDismiss: (id: string) => void;
 }) {
     const { colors } = useTheme();
+    const reducedMotion = useReducedMotion();
     const { id, durationMs, error } = enrichedError;
     const translateY = useSharedValue(0);
     const [hasBeenOpened, setHasBeenOpened] = useState(false);
@@ -148,11 +157,14 @@ export const ToastItem = React.memo(function ToastItem({
     useEffect(() => {
         if (isOpen) setHasBeenOpened(true);
         const centerOffset = -(SCREEN_HEIGHT / 2 - 100 - toastHeight / 2);
-        translateY.value = withTiming(isOpen ? centerOffset : 0, {
-            duration: 400,
-            easing: Easing.out(Easing.quad),
-        });
-    }, [isOpen, toastHeight]);
+        const target = isOpen ? centerOffset : 0;
+        translateY.value = reducedMotion
+            ? target
+            : withTiming(target, {
+                  duration: motion.duration.slow,
+                  easing: Easing.out(Easing.quad),
+              });
+    }, [isOpen, toastHeight, reducedMotion]);
 
     const containerStyle = useAnimatedStyle(() => ({
         transform: [{ translateY: translateY.value }],
@@ -188,9 +200,9 @@ export const ToastItem = React.memo(function ToastItem({
             layout={SMOOTH_LAYOUT}
             style={[
                 {
-                    borderRadius: 14,
+                    borderRadius: radius.md,
                     backgroundColor: colors.surface.default,
-                    marginBottom: 8,
+                    marginBottom: spacing.sm,
                     zIndex: isOpen ? 1000 : 999,
                     overflow: "hidden",
                     borderColor: colors.state.warning,
@@ -199,22 +211,26 @@ export const ToastItem = React.memo(function ToastItem({
                 containerStyle,
             ]}
         >
-            <TouchableOpacity
+            <ExpressivePressable
+                variant="card"
+                radiusMorph={false}
                 onPress={onToggleExpand}
-                activeOpacity={0.9}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: isOpen }}
                 style={{
                     flexDirection: "row",
                     alignItems: "center",
-                    height: 61,
-                    padding: 14,
+                    minHeight: 60,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.smMd,
                 }}
             >
                 <ErrorIcon type={error.type} />
-                <View style={{ flex: 1, marginHorizontal: 10 }}>
+                <View style={{ flex: 1, marginHorizontal: spacing.smMd, gap: spacing.xxs }}>
                     <AnimatedTitle
                         title={title}
                         isOpen={isOpen}
-                        startFontSize={14}
+                        startFontSize={typography["title.sm"].fontSize}
                         endFontSize={20}
                     />
                     <AnimatedIndication
@@ -229,7 +245,7 @@ export const ToastItem = React.memo(function ToastItem({
                     id={id}
                     onDismiss={onDismiss}
                 />
-            </TouchableOpacity>
+            </ExpressivePressable>
 
             <ToastExpandedContent
                 isOpen={isOpen}
@@ -308,7 +324,7 @@ export function AnimatedTitle({
     return (
         <Animated.Text
             numberOfLines={1}
-            maxFontSizeMultiplier={1.2}
+            maxFontSizeMultiplier={typography["title.sm"].maxFontScale}
             style={[
                 {
                     fontFamily: isOpen
@@ -346,11 +362,9 @@ export function AnimatedIndication({
             exiting={FadeOut.duration(150)}
         >
             <Text
-                preset="meta.sm"
-                size={11}
+                preset="label.sm"
                 color={colors.text.secondary}
                 oneLine
-                maxFontSizeMultiplier={1.2}
             >
                 {indication}
             </Text>
@@ -381,21 +395,39 @@ export function AnimatedButtons({
             style={{
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 10,
+                gap: spacing.sm,
             }}
         >
-            <TouchableOpacity
+            <ExpressivePressable
+                variant="icon"
+                radiusMorph={[radius.md, radius.sm]}
                 onPress={onRefresh ?? (() => console.log("Refresh"))}
-                hitSlop={10}
+                hitSlop={spacing.sm}
+                accessibilityRole="button"
+                accessibilityLabel="Actualiser"
+                style={{ padding: spacing.xs, borderRadius: radius.pill }}
             >
-                <RefreshCw color={colors.brand.primary} strokeWidth={3} />
-            </TouchableOpacity>
-            <TouchableOpacity
+                <RefreshCw
+                    size={iconSize.md}
+                    color={colors.brand.primary}
+                    strokeWidth={2.5}
+                />
+            </ExpressivePressable>
+            <ExpressivePressable
+                variant="icon"
+                radiusMorph={[radius.md, radius.sm]}
                 onPress={() => onDismiss && onDismiss(id)}
-                hitSlop={10}
+                hitSlop={spacing.sm}
+                accessibilityRole="button"
+                accessibilityLabel="Fermer l'erreur"
+                style={{ padding: spacing.xs, borderRadius: radius.pill }}
             >
-                <X color={colors.text.secondary} strokeWidth={3} />
-            </TouchableOpacity>
+                <X
+                    size={iconSize.md}
+                    color={colors.text.secondary}
+                    strokeWidth={2.5}
+                />
+            </ExpressivePressable>
         </Animated.View>
     );
 }
@@ -404,11 +436,11 @@ export function ErrorIcon({ type }: { type?: string }) {
     const { colors } = useTheme();
     if (type === "api-business") {
         return (
-            <ServerOff size={32} color={colors.state.warning} strokeWidth={2.5} />
+            <ServerOff size={iconSize.lg} color={colors.state.warning} strokeWidth={2.5} />
         );
     }
     return (
-        <TriangleAlert size={32} color={colors.state.warning} strokeWidth={2.5} />
+        <TriangleAlert size={iconSize.lg} color={colors.state.warning} strokeWidth={2.5} />
     );
 }
 
@@ -450,53 +482,59 @@ export function ActionButton({
                 flex: 1,
                 flexDirection: "row",
                 justifyContent: "space-between",
-                marginTop: 10,
-                paddingHorizontal: "4%",
+                gap: spacing.smMd,
+                marginTop: spacing.smMd,
             }}
         >
-            <TouchableOpacity
+            <ExpressivePressable
+                variant="button"
+                hitSlop={spacing.xs}
+                accessibilityRole="button"
                 onPress={() => onDismiss(id)}
                 style={{
-                    width: "45%",
-                    height: 27,
-                    borderRadius: 6,
+                    flex: 1,
+                    minHeight: 36,
+                    borderRadius: radius.input,
                     borderWidth: 1,
                     borderColor: colors.brand.primary,
                     justifyContent: "center",
                     alignItems: "center",
+                    paddingHorizontal: spacing.smMd,
                 }}
             >
                 <Text
-                    preset="control.sm"
-                    weight="medium"
+                    preset="label.lg"
                     color={colors.brand.primary}
                     oneLine
-                    maxFontSizeMultiplier={1.2}
                 >
                     Ignorer
                 </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </ExpressivePressable>
+            <ExpressivePressable
+                variant="button"
+                rippleColor={colors.text.onBrand}
+                hitSlop={spacing.xs}
+                accessibilityRole="button"
                 onPress={handleRetry}
                 style={{
-                    width: "45%",
-                    height: 27,
-                    borderRadius: 6,
+                    flex: 1,
+                    minHeight: 36,
+                    borderRadius: radius.input,
                     backgroundColor: colors.brand.primary,
                     justifyContent: "center",
                     alignItems: "center",
+                    paddingHorizontal: spacing.smMd,
                 }}
             >
                 <Text
-                    preset="control.sm"
-                    weight="medium"
+                    preset="label.lg"
+                    emphasized
                     color={colors.text.onBrand}
                     oneLine
-                    maxFontSizeMultiplier={1.2}
                 >
                     Réessayer
                 </Text>
-            </TouchableOpacity>
+            </ExpressivePressable>
         </View>
     );
 }
@@ -513,10 +551,11 @@ export function ErrorDescription({ type }: { type: string }) {
     return (
         <>
             <Text
-                preset="cardTitle.md"
+                preset="title.md"
+                emphasized
                 style={{
-                    marginBottom: 10,
-                    marginTop: 5,
+                    marginBottom: spacing.sm,
+                    marginTop: spacing.xs,
                 }}
             >
                 Ce n'est pas une erreur bloquante

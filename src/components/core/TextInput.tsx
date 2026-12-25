@@ -1,5 +1,5 @@
 import { useTheme } from "@/hooks/useThemeStore";
-import { resolveFontFamily } from "@/themes/tokens";
+import { resolveFontFamily, typography } from "@/themes/tokens";
 import { ComponentRef, forwardRef, useMemo } from "react";
 import {
     TextInput as RNTextInput,
@@ -18,7 +18,7 @@ const TextInput = forwardRef<ComponentRef<typeof RNTextInput>, TextInputProps>(f
     const baseStyle = useMemo<TextStyle>(
         () => ({
             fontFamily: resolveFontFamily("baloo", "medium"),
-            fontSize: 16,
+            fontSize: typography["body.lg"].fontSize,
             color: colors.text.primary,
             includeFontPadding: false,
         }),

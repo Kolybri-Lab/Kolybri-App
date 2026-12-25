@@ -55,6 +55,7 @@ Use `radius.*` (concentric rule inside nested containers: `R_inner = R_outer - p
 
 ## Migration Tracker
 - [x] `Grades` (reference implementation — 100% M3E compliant)
+- [x] Shared shell (`src/components/` — Phase 1)
 - [ ] `Timetable`
 - [ ] `Homeworks`
 - [ ] `Home`

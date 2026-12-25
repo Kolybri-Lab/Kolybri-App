@@ -1,13 +1,18 @@
 import { BackArrow } from "@/components/svg";
+import { ExpressivePressable } from "@/components/ui";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import { useResponsive } from "@/themes/responsive";
+import { getTintAlpha, iconSize, radius, spacing } from "@/themes/tokens";
 import { useNavigation } from "@react-navigation/native";
-import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function GoBackHeader({ onPress, fallbackRoute } = {}) {
     const navigation = useNavigation();
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const { headerBtnSize } = useResponsive();
+    const tint = getTintAlpha(isDark);
+
     const handleGoBack = () => {
         if (onPress) {
             onPress();
@@ -45,31 +50,26 @@ export default function GoBackHeader({ onPress, fallbackRoute } = {}) {
                 zIndex: 999,
             }}
         >
-            <Pressable
+            <ExpressivePressable
+                variant="icon"
+                radiusMorph={[headerBtnSize / 2, radius.input]}
                 onPress={handleGoBack}
-                hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
-                style={({ pressed }) => ({
-                    top: 8,
-                    opacity: pressed ? 0.5 : 1,
+                hitSlop={spacing.sm}
+                accessibilityRole="button"
+                accessibilityLabel="Retour"
+                style={{
+                    top: spacing.sm,
                     zIndex: 1000,
-                })}
+                    width: headerBtnSize,
+                    height: headerBtnSize,
+                    borderRadius: radius.pill,
+                    backgroundColor: withAlpha(colors.text.primary, tint.medium),
+                    alignItems: "center",
+                    justifyContent: "center",
+                }}
             >
-                <View
-                    style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 19,
-                        backgroundColor: withAlpha(
-                            colors.text.primary,
-                            0.25
-                        ),
-                        alignItems: "center",
-                        justifyContent: "center",
-                    }}
-                >
-                    <BackArrow size={26} />
-                </View>
-            </Pressable>
+                <BackArrow size={iconSize.lg} />
+            </ExpressivePressable>
         </SafeAreaView>
     );
 }
