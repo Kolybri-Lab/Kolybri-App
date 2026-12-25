@@ -3,10 +3,12 @@ import { formatGrade } from "@/features/grades/format";
 import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import { getTintAlpha, radius, spacing } from "@/themes/tokens";
 import { memo, useEffect } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Animated, {
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withSpring,
 } from "react-native-reanimated";
@@ -42,9 +44,11 @@ export const RangeBar = memo(function RangeBar({
     showCaption = true,
 }: RangeBarProps) {
     const { colors, isDark } = useTheme();
-    const playAnimations = useSettingsStore(
-        (s) => s.interactions.playAnimations
-    );
+    const tint = getTintAlpha(isDark);
+    const reducedMotion = useReducedMotion();
+    const playAnimations =
+        useSettingsStore((s) => s.interactions.playAnimations) &&
+        !reducedMotion;
     const safeScale = scale > 0 ? scale : 20;
 
     const trackWidth = useSharedValue(0);
@@ -128,7 +132,7 @@ export const RangeBar = memo(function RangeBar({
                         {
                             backgroundColor: isDark
                                 ? colors.surface.muted
-                                : withAlpha(colors.border.strong, 0.16),
+                                : withAlpha(colors.border.strong, tint.track),
                         },
                     ]}
                 />
@@ -140,7 +144,7 @@ export const RangeBar = memo(function RangeBar({
                             {
                                 backgroundColor: withAlpha(
                                     accentColor,
-                                    isDark ? 0.3 : 0.22
+                                    tint.band
                                 ),
                             },
                             bandStyle,
@@ -198,19 +202,10 @@ export const RangeBar = memo(function RangeBar({
             {showCaption ? (
                 <View style={styles.rangeCaptionRow}>
                     <View style={styles.rangeCaptionItem}>
-                        <Text
-                            preset="meta.sm"
-                            size={11}
-                            color={colors.text.secondary}
-                            maxFontSizeMultiplier={1.15}
-                        >
+                        <Text preset="label.sm" color={colors.text.secondary}>
                             Min
                         </Text>
-                        <Text
-                            preset="metric.xs"
-                            weight="bold"
-                            maxFontSizeMultiplier={1.15}
-                        >
+                        <Text preset="title.sm" emphasized>
                             {formatGrade(min)}
                         </Text>
                     </View>
@@ -220,19 +215,10 @@ export const RangeBar = memo(function RangeBar({
                             styles.rangeCaptionCenter,
                         ]}
                     >
-                        <Text
-                            preset="meta.sm"
-                            size={11}
-                            color={colors.text.secondary}
-                            maxFontSizeMultiplier={1.15}
-                        >
+                        <Text preset="label.sm" color={colors.text.secondary}>
                             Classe
                         </Text>
-                        <Text
-                            preset="metric.xs"
-                            weight="bold"
-                            maxFontSizeMultiplier={1.15}
-                        >
+                        <Text preset="title.sm" emphasized>
                             {formatGrade(classAvg)}
                         </Text>
                     </View>
@@ -242,19 +228,10 @@ export const RangeBar = memo(function RangeBar({
                             styles.rangeCaptionRight,
                         ]}
                     >
-                        <Text
-                            preset="meta.sm"
-                            size={11}
-                            color={colors.text.secondary}
-                            maxFontSizeMultiplier={1.15}
-                        >
+                        <Text preset="label.sm" color={colors.text.secondary}>
                             Max
                         </Text>
-                        <Text
-                            preset="metric.xs"
-                            weight="bold"
-                            maxFontSizeMultiplier={1.15}
-                        >
+                        <Text preset="title.sm" emphasized>
                             {formatGrade(max)}
                         </Text>
                     </View>
@@ -272,17 +249,12 @@ export const RangeBar = memo(function RangeBar({
                                     {
                                         backgroundColor: withAlpha(
                                             accentColor,
-                                            isDark ? 0.36 : 0.28
+                                            tint.band
                                         ),
                                     },
                                 ]}
                             />
-                            <Text
-                                preset="meta.sm"
-                                size={10}
-                                color={colors.text.secondary}
-                                maxFontSizeMultiplier={1.15}
-                            >
+                            <Text preset="label.sm" color={colors.text.secondary}>
                                 Plage classe
                             </Text>
                         </View>
@@ -295,12 +267,7 @@ export const RangeBar = memo(function RangeBar({
                                     { backgroundColor: colors.text.secondary },
                                 ]}
                             />
-                            <Text
-                                preset="meta.sm"
-                                size={10}
-                                color={colors.text.secondary}
-                                maxFontSizeMultiplier={1.15}
-                            >
+                            <Text preset="label.sm" color={colors.text.secondary}>
                                 Moy. classe
                             </Text>
                         </View>
@@ -313,12 +280,7 @@ export const RangeBar = memo(function RangeBar({
                                     { backgroundColor: accentColor },
                                 ]}
                             />
-                            <Text
-                                preset="meta.sm"
-                                size={10}
-                                color={colors.text.secondary}
-                                maxFontSizeMultiplier={1.15}
-                            >
+                            <Text preset="label.sm" color={colors.text.secondary}>
                                 Toi
                             </Text>
                         </View>
@@ -334,12 +296,7 @@ export const RangeBar = memo(function RangeBar({
                                     },
                                 ]}
                             />
-                            <Text
-                                preset="meta.sm"
-                                size={10}
-                                color={colors.text.secondary}
-                                maxFontSizeMultiplier={1.15}
-                            >
+                            <Text preset="label.sm" color={colors.text.secondary}>
                                 Simulée
                             </Text>
                         </View>
@@ -358,31 +315,31 @@ const styles = StyleSheet.create({
     },
     rangeBaseTrack: {
         height: 6,
-        borderRadius: 999,
+        borderRadius: radius.pill,
         width: "100%",
     },
     rangeSpreadBand: {
         position: "absolute",
         height: 6,
-        borderRadius: 999,
+        borderRadius: radius.pill,
     },
     rangeSimConnector: {
         position: "absolute",
         height: 2,
-        borderRadius: 1,
+        borderRadius: radius.tile,
     },
     rangeClassTick: {
         position: "absolute",
         width: TICK_WIDTH,
         height: 12,
-        borderRadius: 2,
+        borderRadius: radius.tile,
         left: 0,
     },
     rangeStudentDot: {
         position: "absolute",
         width: DOT_SIZE,
         height: DOT_SIZE,
-        borderRadius: DOT_SIZE / 2,
+        borderRadius: radius.pill,
         borderWidth: 2,
         left: 0,
     },
@@ -390,49 +347,49 @@ const styles = StyleSheet.create({
         position: "absolute",
         width: SIM_RING_SIZE,
         height: SIM_RING_SIZE,
-        borderRadius: SIM_RING_SIZE / 2,
+        borderRadius: radius.pill,
         borderWidth: 2,
         left: 0,
     },
     rangeCaptionRow: {
         flexDirection: "row",
         justifyContent: "space-between",
-        marginTop: 6,
+        marginTop: spacing.xs,
     },
-    rangeCaptionItem: { gap: 1 },
+    rangeCaptionItem: { gap: spacing.xxs },
     rangeCaptionCenter: { alignItems: "center" },
     rangeCaptionRight: { alignItems: "flex-end" },
     rangeLegendRow: {
         flexDirection: "row",
         flexWrap: "wrap",
         alignItems: "center",
-        gap: 10,
-        marginTop: 8,
+        gap: spacing.smMd,
+        marginTop: spacing.sm,
     },
     rangeLegendItem: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 4,
+        gap: spacing.xs,
     },
     rangeLegendBand: {
         width: 12,
-        height: 5,
-        borderRadius: 999,
+        height: 4,
+        borderRadius: radius.pill,
     },
     rangeLegendTick: {
-        width: 2.5,
-        height: 9,
-        borderRadius: 2,
+        width: 2,
+        height: 8,
+        borderRadius: radius.tile,
     },
     rangeLegendDot: {
         width: 8,
         height: 8,
-        borderRadius: 4,
+        borderRadius: radius.pill,
     },
     rangeLegendRing: {
         width: 8,
         height: 8,
-        borderRadius: 4,
+        borderRadius: radius.pill,
         borderWidth: 1.5,
     },
 });

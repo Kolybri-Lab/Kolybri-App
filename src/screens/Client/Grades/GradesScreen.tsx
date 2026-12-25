@@ -1,7 +1,9 @@
 import { Selector } from "@/components";
 import { Text } from "@/components/core";
 import { BoxMascot, ErrorMascot } from "@/components/svg";
+import { ContentFrame, ExpressivePressable } from "@/components/ui";
 import { DisciplineCard } from "@/features/grades/components/DisciplineCard";
+import { GradesSkeleton } from "@/features/grades/components/GradesSkeleton";
 import { HeroSummaryCard } from "@/features/grades/components/HeroSummaryCard";
 import {
     computePeriodSimulationStats,
@@ -18,11 +20,19 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
+import { useResponsive } from "@/themes/responsive";
+import {
+    getTintAlpha,
+    iconSize,
+    motion,
+    radius,
+    spacing,
+    touchTarget,
+} from "@/themes/tokens";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Lock, Plus, RotateCcw } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
     Alert,
     Pressable,
     RefreshControl,
@@ -30,7 +40,11 @@ import {
     StyleSheet,
     View,
 } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, {
+    FadeIn,
+    FadeOut,
+    useReducedMotion,
+} from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { GradeDetailModal } from "@/features/grades/components/GradeDetailModal";
 import { SimulateGradeModal } from "@/features/grades/components/SimulateGradeModal";
@@ -59,7 +73,10 @@ const NativeStack = createNativeStackNavigator();
 // GradesContent
 
 function GradesContent() {
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
+    const reducedMotion = useReducedMotion();
+    const { screenX, isCompact, headerBtnSize } = useResponsive();
     const insets = useSafeAreaInsets();
     const hapticLight = useHaptic("light");
     const token = useUserStore((s) => s.token);
@@ -192,19 +209,7 @@ function GradesContent() {
 
     // Fullscreen States
     if (state.status === "loading") {
-        return (
-            <View
-                style={[
-                    styles.centeredState,
-                    { backgroundColor: colors.background.app },
-                ]}
-            >
-                <ActivityIndicator size="large" color={colors.brand.primary} />
-                <Text preset="body.md" color={colors.text.secondary}>
-                    Chargement des notes...
-                </Text>
-            </View>
-        );
+        return <GradesSkeleton />;
     }
 
     if (state.status === "error") {
@@ -216,7 +221,7 @@ function GradesContent() {
                 ]}
             >
                 <ErrorMascot size={260} />
-                <Text preset="heading.section" weight="bold" align="center">
+                <Text preset="title.lg" emphasized align="center">
                     Impossible de charger les notes
                 </Text>
                 <Text
@@ -229,7 +234,11 @@ function GradesContent() {
                         : state.error?.message ||
                           "Une erreur est survenue lors du chargement des notes."}
                 </Text>
-                <Pressable
+                <ExpressivePressable
+                    variant="button"
+                    rippleColor={colors.text.onBrand}
+                    accessibilityRole="button"
+                    accessibilityLabel="Réessayer le chargement des notes"
                     onPress={() => {
                         void refetch();
                     }}
@@ -238,10 +247,14 @@ function GradesContent() {
                         { backgroundColor: colors.brand.primary },
                     ]}
                 >
-                    <Text preset="control.sm" color={colors.text.onBrand}>
+                    <Text
+                        preset="label.lg"
+                        emphasized
+                        color={colors.text.onBrand}
+                    >
                         Réessayer
                     </Text>
-                </Pressable>
+                </ExpressivePressable>
             </View>
         );
     }
@@ -265,7 +278,7 @@ function GradesContent() {
                 contentContainerStyle={styles.centeredScrollState}
             >
                 <BoxMascot size={260} />
-                <Text preset="heading.section" weight="bold" align="center">
+                <Text preset="title.lg" emphasized align="center">
                     Aucune note pour le moment
                 </Text>
                 <Text
@@ -287,120 +300,147 @@ function GradesContent() {
                 { backgroundColor: colors.background.app },
             ]}
         >
-            {/* Header Option A (TimetableContent DNA) */}
-            <View style={styles.headerRow}>
-                <View style={styles.headerSelectorWrap}>
-                    {periodOptions.length > 0 ? (
-                        <Selector<PeriodOption>
-                            type="dropdown"
-                            options={periodOptions}
-                            value={
-                                periodOptions.find(
-                                    (o) => o.value === activePeriod.code
-                                ) ?? periodOptions[0]
-                            }
-                            onSelect={handleSelectPeriod}
-                        />
-                    ) : null}
-                    {activePeriod.isClosed && !activePeriod.isAnnual ? (
-                        <View
-                            style={[
-                                styles.headerClosedBadge,
-                                { backgroundColor: colors.surface.default },
-                            ]}
-                        >
-                            <Lock size={11} color={colors.text.secondary} />
-                            <Text
-                                preset="meta.sm"
-                                size={11}
-                                weight="semibold"
-                                color={colors.text.secondary}
-                                maxFontSizeMultiplier={1.1}
-                                oneLine
-                            >
-                                Clôturée
-                            </Text>
-                        </View>
-                    ) : null}
-                </View>
-
-                <View style={styles.headerActions}>
-                    {periodSims.length > 0 ? (
-                        <Animated.View
-                            entering={FadeIn.duration(160)}
-                            exiting={FadeOut.duration(120)}
-                        >
-                            <Pressable
-                                onPress={handleResetPeriodSims}
-                                accessibilityRole="button"
-                                accessibilityLabel="Réinitialiser les simulations"
-                                style={({ pressed }) => [
-                                    styles.headerCircleBtn,
-                                    {
-                                        backgroundColor: colors.surface.default,
-                                        borderWidth: 1,
-                                        borderColor: withAlpha(
-                                            colors.state.warning,
-                                            0.28
-                                        ),
-                                        opacity: pressed ? 0.72 : 1,
-                                    },
+            <ContentFrame style={{ paddingHorizontal: screenX }}>
+                <View style={styles.headerRow}>
+                    <View style={styles.headerSelectorWrap}>
+                        {periodOptions.length > 0 ? (
+                            <Selector<PeriodOption>
+                                type="dropdown"
+                                options={periodOptions}
+                                value={
+                                    periodOptions.find(
+                                        (o) => o.value === activePeriod.code
+                                    ) ?? periodOptions[0]
+                                }
+                                onSelect={handleSelectPeriod}
+                            />
+                        ) : null}
+                        {activePeriod.isClosed && !activePeriod.isAnnual ? (
+                            <View
+                                style={[
+                                    styles.headerClosedBadge,
+                                    { backgroundColor: colors.surface.default },
                                 ]}
                             >
-                                <RotateCcw
-                                    size={18}
-                                    color={colors.state.warning}
+                                <Lock
+                                    size={iconSize.xs}
+                                    color={colors.text.secondary}
                                 />
-                                <View
-                                    style={[
-                                        styles.simCountBadge,
-                                        {
-                                            backgroundColor:
-                                                colors.brand.primary,
-                                        },
-                                    ]}
-                                >
+                                {!isCompact ? (
                                     <Text
-                                        preset="meta.sm"
-                                        size={10}
-                                        weight="bold"
-                                        color={colors.text.onBrand}
-                                        maxFontSizeMultiplier={1.1}
+                                        preset="label.sm"
+                                        emphasized
+                                        color={colors.text.secondary}
+                                        oneLine
                                     >
-                                        {periodSims.length}
+                                        Clôturée
                                     </Text>
-                                </View>
-                            </Pressable>
-                        </Animated.View>
-                    ) : null}
+                                ) : null}
+                            </View>
+                        ) : null}
+                    </View>
 
-                    <Pressable
-                        onPress={() => {
-                            hapticLight();
-                            handleOpenSimulate(null, "");
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel="Simuler une note"
-                        style={({ pressed }) => [
-                            styles.headerCircleBtn,
-                            {
-                                backgroundColor: colors.surface.default,
-                                opacity: pressed ? 0.72 : 1,
-                            },
-                        ]}
-                    >
-                        <Plus
-                            size={20}
-                            strokeWidth={2.5}
-                            color={colors.brand.primary}
-                        />
-                    </Pressable>
+                    <View style={styles.headerActions}>
+                        {periodSims.length > 0 ? (
+                            <Animated.View
+                                entering={
+                                    reducedMotion
+                                        ? undefined
+                                        : FadeIn.duration(motion.duration.fast)
+                                }
+                                exiting={
+                                    reducedMotion
+                                        ? undefined
+                                        : FadeOut.duration(motion.duration.fast)
+                                }
+                            >
+                                <View>
+                                    <ExpressivePressable
+                                        variant="icon"
+                                        radiusMorph={[
+                                            headerBtnSize / 2,
+                                            radius.input,
+                                        ]}
+                                        onPress={handleResetPeriodSims}
+                                        hitSlop={4}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Réinitialiser les simulations"
+                                        style={[
+                                            styles.headerCircleBtn,
+                                            {
+                                                width: headerBtnSize,
+                                                height: headerBtnSize,
+                                                backgroundColor:
+                                                    colors.surface.default,
+                                                borderWidth: 1,
+                                                borderColor: withAlpha(
+                                                    colors.state.warning,
+                                                    tint.border
+                                                ),
+                                            },
+                                        ]}
+                                    >
+                                        <RotateCcw
+                                            size={iconSize.sm}
+                                            color={colors.state.warning}
+                                        />
+                                    </ExpressivePressable>
+                                    <View
+                                        pointerEvents="none"
+                                        style={[
+                                            styles.simCountBadge,
+                                            {
+                                                backgroundColor:
+                                                    colors.brand.primary,
+                                            },
+                                        ]}
+                                    >
+                                        <Text
+                                            preset="label.sm"
+                                            emphasized
+                                            color={colors.text.onBrand}
+                                        >
+                                            {periodSims.length}
+                                        </Text>
+                                    </View>
+                                </View>
+                            </Animated.View>
+                        ) : null}
+
+                        <ExpressivePressable
+                            variant="icon"
+                            radiusMorph={[headerBtnSize / 2, radius.input]}
+                            hitSlop={4}
+                            onPress={() => {
+                                handleOpenSimulate(null, "");
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel="Simuler une note"
+                            style={[
+                                styles.headerCircleBtn,
+                                {
+                                    width: headerBtnSize,
+                                    height: headerBtnSize,
+                                    backgroundColor: colors.surface.default,
+                                },
+                            ]}
+                        >
+                            <Plus
+                                size={iconSize.md}
+                                strokeWidth={2.5}
+                                color={colors.brand.primary}
+                            />
+                        </ExpressivePressable>
+                    </View>
                 </View>
-            </View>
+            </ContentFrame>
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
+                contentContainerStyle={[
+                    styles.scrollContent,
+                    { paddingHorizontal: screenX },
+                ]}
                 refreshControl={
                     <RefreshControl
                         refreshing={isRefetching}
@@ -412,14 +452,15 @@ function GradesContent() {
                     />
                 }
             >
-                <HeroSummaryCard
-                    period={activePeriod}
-                    periodProjection={simStats.period}
-                    simulatedStreak={simStats.simulatedStreak}
-                    streakDelta={simStats.streakDelta}
-                />
+                <ContentFrame>
+                    <HeroSummaryCard
+                        period={activePeriod}
+                        periodProjection={simStats.period}
+                        simulatedStreak={simStats.simulatedStreak}
+                        streakDelta={simStats.streakDelta}
+                    />
 
-                <View style={styles.subjectsContainer}>
+                    <View style={styles.subjectsContainer}>
                         {activePeriod.groups.map((group, gIdx) => {
                             const groupProj = simStats.byGroup[group.id];
                             const hasGroupSim = Boolean(
@@ -437,34 +478,21 @@ function GradesContent() {
                                         ]}
                                     >
                                         <Text
-                                            preset="meta.sm"
-                                            size={12}
-                                            weight="bold"
+                                            preset="label.sm"
+                                            emphasized
+                                            uppercase
                                             color={colors.text.secondary}
                                             oneLine
-                                            style={styles.groupEyebrow}
+                                            style={styles.flexShrinkOne}
                                         >
-                                            {group.libelle.toUpperCase()}
+                                            {group.libelle}
                                         </Text>
                                         <View style={styles.groupAvgRow}>
                                             <Text
-                                                preset={
+                                                preset="label.sm"
+                                                emphasized={
                                                     group.isNamedGroup &&
                                                     group.realAverage !== null
-                                                        ? "meta.md"
-                                                        : "meta.sm"
-                                                }
-                                                size={
-                                                    group.isNamedGroup &&
-                                                    group.realAverage !== null
-                                                        ? undefined
-                                                        : 12
-                                                }
-                                                weight={
-                                                    group.isNamedGroup &&
-                                                    group.realAverage !== null
-                                                        ? "bold"
-                                                        : undefined
                                                 }
                                                 color={
                                                     group.isNamedGroup &&
@@ -472,7 +500,6 @@ function GradesContent() {
                                                         ? colors.text.primary
                                                         : colors.text.secondary
                                                 }
-                                                maxFontSizeMultiplier={1.15}
                                             >
                                                 {group.isNamedGroup &&
                                                 group.realAverage !== null
@@ -484,9 +511,8 @@ function GradesContent() {
                                             {group.isNamedGroup &&
                                             hasGroupSim ? (
                                                 <Text
-                                                    preset="meta.sm"
-                                                    size={11}
-                                                    weight="semibold"
+                                                    preset="label.sm"
+                                                    emphasized
                                                     color={
                                                         (groupProj?.delta ??
                                                             0) >= 0
@@ -545,17 +571,17 @@ function GradesContent() {
                         })}
                 </View>
 
-                {dateCalculLabel ? (
-                    <Text
-                        preset="meta.sm"
-                        size={11}
-                        color={colors.text.secondary}
-                        align="center"
-                        style={styles.dateCalculFooter}
-                    >
-                        Moyennes de classe calculées le {dateCalculLabel}
-                    </Text>
-                ) : null}
+                    {dateCalculLabel ? (
+                        <Text
+                            preset="label.sm"
+                            color={colors.text.secondary}
+                            align="center"
+                            style={styles.dateCalculFooter}
+                        >
+                            Moyennes de classe calculées le {dateCalculLabel}
+                        </Text>
+                    ) : null}
+                </ContentFrame>
             </ScrollView>
 
             {/* Conditionally Mounted Modals */}
@@ -610,62 +636,64 @@ export default function GradesScreen() {
 
 const styles = StyleSheet.create({
     screenRoot: { flex: 1 },
+    flexShrinkOne: { flexShrink: 1 },
     centeredState: {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: 24,
-        gap: 12,
+        paddingHorizontal: spacing.lg,
+        gap: spacing.smMd,
     },
     centeredScrollState: {
         flexGrow: 1,
         alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: 24,
-        gap: 12,
+        paddingHorizontal: spacing.lg,
+        gap: spacing.smMd,
     },
     retryBtn: {
-        paddingHorizontal: 20,
-        paddingVertical: 10,
-        borderRadius: 12,
-        marginTop: 4,
+        minHeight: touchTarget.min,
+        justifyContent: "center",
+        paddingHorizontal: spacing.mdLg,
+        paddingVertical: spacing.smMd,
+        borderRadius: radius.input,
+        marginTop: spacing.xs,
     },
 
     headerRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 8,
-        paddingHorizontal: 22,
-        marginTop: 20,
-        marginBottom: 22,
+        gap: spacing.sm,
+        marginTop: spacing.mdLg,
+        marginBottom: spacing.heroGap,
     },
     headerSelectorWrap: {
         flex: 1,
         minWidth: 0,
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
+        gap: spacing.sm,
     },
     headerClosedBadge: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 4,
-        paddingHorizontal: 9,
-        paddingVertical: 5,
-        borderRadius: 50,
+        gap: spacing.xs,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: radius.pill,
         flexShrink: 0,
     },
     headerActions: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
+        gap: spacing.sm,
         flexShrink: 0,
     },
     headerCircleBtn: {
         width: 40,
         height: 40,
-        borderRadius: 20,
+        borderRadius: radius.pill,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -675,33 +703,31 @@ const styles = StyleSheet.create({
         right: -2,
         minWidth: 16,
         height: 16,
-        borderRadius: 8,
-        paddingHorizontal: 3,
+        borderRadius: radius.pill,
+        paddingHorizontal: spacing.xs,
         alignItems: "center",
         justifyContent: "center",
     },
 
     scrollContent: {
-        paddingHorizontal: 22,
-        paddingBottom: 32,
+        paddingBottom: spacing.xl,
     },
     dateCalculFooter: {
-        marginTop: 18,
+        marginTop: spacing.sectionGap,
         opacity: 0.72,
     },
 
     // Groups & Cards
-    subjectsContainer: { gap: 4 },
-    groupBlock: { gap: 6 },
+    subjectsContainer: { gap: spacing.xs },
+    groupBlock: { gap: spacing.sm },
     groupHeader: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "baseline",
-        paddingHorizontal: 6,
-        marginTop: 18,
+        paddingHorizontal: spacing.sm,
+        marginTop: spacing.sectionGap,
     },
     groupHeaderFirst: { marginTop: 0 },
-    groupEyebrow: { letterSpacing: 0.5, flexShrink: 1 },
-    groupAvgRow: { flexDirection: "row", alignItems: "baseline", gap: 6 },
-    discCardsStack: { gap: 8 },
+    groupAvgRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
+    discCardsStack: { gap: spacing.cardGap },
 });

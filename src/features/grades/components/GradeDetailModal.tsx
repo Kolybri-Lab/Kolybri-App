@@ -1,27 +1,21 @@
 import { Text } from "@/components/core";
+import { AppModalCard, ExpressivePressable } from "@/components/ui";
 import { formatDelta, formatGrade, formatLongDateFr } from "@/features/grades/format";
 import { GRADE_BADGE_META, type Grade } from "@/features/grades/types";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import {
+    getTintAlpha,
+    iconSize,
+    radius,
+    spacing,
+    touchTarget,
+} from "@/themes/tokens";
 import { FileCheck2, FileText, Sparkles } from "lucide-react-native";
 import { memo } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { renderGradeBadgeIcon } from "./gradeBadgeIcons";
 import { RangeBar } from "./RangeBar";
-
-function getModalShadow(isDark: boolean) {
-    return {
-        boxShadow: [
-            {
-                offsetX: 0,
-                offsetY: 8,
-                blurRadius: 24,
-                spreadDistance: 0,
-                color: `hsla(0, 0%, 0%, ${isDark ? 0.45 : 0.16})`,
-            },
-        ],
-    };
-}
 
 interface GradeDetailBodyProps {
     grade: Grade;
@@ -33,6 +27,7 @@ export const GradeDetailBody = memo(function GradeDetailBody({
     disciplineAverage,
 }: GradeDetailBodyProps) {
     const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
     const hasNumeric = grade.numericValue !== null;
     const hasClassStats =
         grade.classMin !== null ||
@@ -78,8 +73,8 @@ export const GradeDetailBody = memo(function GradeDetailBody({
             {/* Hero Block */}
             <View style={styles.detailHero}>
                 <Text
-                    preset="heading.section"
-                    weight="bold"
+                    preset="title.lg"
+                    emphasized
                     align="center"
                     style={styles.detailTitle}
                 >
@@ -89,23 +84,21 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                 {hasNumeric ? (
                     <View style={styles.detailScoreRow}>
                         <Text
-                            preset="metric.xl"
-                            size={36}
+                            preset="display.sm"
+                            emphasized
                             color={
                                 grade.notSignificant
                                     ? colors.text.secondary
                                     : grade.disciplineColor
                             }
-                            maxFontSizeMultiplier={1.15}
                         >
                             {grade.notSignificant
                                 ? `(${formatGrade(grade.numericValue)})`
                                 : formatGrade(grade.numericValue)}
                         </Text>
                         <Text
-                            preset="metric.md"
+                            preset="title.lg"
                             color={colors.text.secondary}
-                            maxFontSizeMultiplier={1.15}
                         >
                             /{formatGrade(grade.outOf, "auto")}
                         </Text>
@@ -121,13 +114,14 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                         : grade.statusShort === "Abs"
                                           ? colors.state.warning
                                           : colors.text.secondary,
-                                    isDark ? 0.2 : 0.12
+                                    tint.soft
                                 ),
                             },
                         ]}
                     >
                         <Text
-                            preset="cardTitle.lg"
+                            preset="title.lg"
+                            emphasized
                             color={
                                 grade.onlySkills
                                     ? colors.brand.primary
@@ -151,16 +145,15 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                     {
                                         backgroundColor: withAlpha(
                                             chip.color,
-                                            isDark ? 0.16 : 0.11
+                                            tint.soft
                                         ),
                                     },
                                 ]}
                             >
                                 <Text
-                                    preset="badge.sm"
-                                    size={11}
+                                    preset="label.sm"
+                                    emphasized
                                     color={chip.color}
-                                    maxFontSizeMultiplier={1.15}
                                 >
                                     {chip.label}
                                 </Text>
@@ -181,18 +174,10 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                 ]}
             >
                 <View style={styles.metricTile}>
-                    <Text
-                        preset="meta.sm"
-                        size={11}
-                        color={colors.text.secondary}
-                    >
+                    <Text preset="label.sm" color={colors.text.secondary}>
                         Coefficient
                     </Text>
-                    <Text
-                        preset="metric.sm"
-                        weight="bold"
-                        maxFontSizeMultiplier={1.15}
-                    >
+                    <Text preset="title.md" emphasized>
                         {formatGrade(grade.coef, "auto")}
                     </Text>
                 </View>
@@ -205,16 +190,12 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                 />
 
                 <View style={styles.metricTile}>
-                    <Text
-                        preset="meta.sm"
-                        size={11}
-                        color={colors.text.secondary}
-                    >
+                    <Text preset="label.sm" color={colors.text.secondary}>
                         Écart classe
                     </Text>
                     <Text
-                        preset="metric.sm"
-                        weight="bold"
+                        preset="title.md"
+                        emphasized
                         color={
                             classDelta === null
                                 ? colors.text.secondary
@@ -224,7 +205,6 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                     ? colors.state.warning
                                     : colors.text.primary
                         }
-                        maxFontSizeMultiplier={1.15}
                     >
                         {classDelta !== null ? formatDelta(classDelta) : "—"}
                     </Text>
@@ -238,22 +218,17 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                 />
 
                 <View style={styles.metricTile}>
-                    <Text
-                        preset="meta.sm"
-                        size={11}
-                        color={colors.text.secondary}
-                    >
+                    <Text preset="label.sm" color={colors.text.secondary}>
                         Moy. matière
                     </Text>
                     <Text
-                        preset="metric.sm"
-                        weight="bold"
+                        preset="title.md"
+                        emphasized
                         color={
                             disciplineAverage !== null
                                 ? grade.disciplineColor
                                 : colors.text.secondary
                         }
-                        maxFontSizeMultiplier={1.15}
                     >
                         {formatGrade(disciplineAverage)}
                     </Text>
@@ -264,9 +239,9 @@ export const GradeDetailBody = memo(function GradeDetailBody({
             {hasClassStats ? (
                 <View style={styles.detailSection}>
                     <Text
-                        preset="meta.sm"
-                        size={12}
-                        weight="semibold"
+                        preset="label.sm"
+                        emphasized
+                        uppercase
                         color={colors.text.secondary}
                         style={styles.detailCardHeading}
                     >
@@ -296,13 +271,8 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                     { backgroundColor: colors.surface.muted },
                                 ]}
                             >
-                                {renderGradeBadgeIcon(badgeId, 18)}
-                                <Text
-                                    preset="meta.sm"
-                                    size={12}
-                                    weight="semibold"
-                                    maxFontSizeMultiplier={1.15}
-                                >
+                                {renderGradeBadgeIcon(badgeId, iconSize.sm)}
+                                <Text preset="label.md" emphasized>
                                     {meta.label}
                                 </Text>
                             </View>
@@ -351,9 +321,9 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                         ]}
                     >
                         <Text
-                            preset="meta.sm"
-                            size={11}
-                            weight="semibold"
+                            preset="label.sm"
+                            emphasized
+                            uppercase
                             color={colors.text.secondary}
                         >
                             Commentaire
@@ -378,18 +348,18 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                     {
                                         backgroundColor: withAlpha(
                                             colors.brand.primary,
-                                            isDark ? 0.16 : 0.1
+                                            tint.soft
                                         ),
                                     },
                                 ]}
                             >
                                 <Sparkles
-                                    size={13}
+                                    size={iconSize.xs}
                                     color={colors.brand.primary}
                                 />
                                 <Text
-                                    preset="badge.sm"
-                                    size={11}
+                                    preset="label.sm"
+                                    emphasized
                                     color={colors.brand.primary}
                                 >
                                     QCM : {grade.qcmTitle}
@@ -400,14 +370,14 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                             <View
                                 style={[
                                     styles.attachChip,
-                                    { backgroundColor: colors.surface.default },
+                                    { backgroundColor: colors.surface.muted },
                                 ]}
                             >
                                 <FileText
-                                    size={13}
+                                    size={iconSize.xs}
                                     color={colors.text.secondary}
                                 />
-                                <Text preset="badge.sm" size={11}>
+                                <Text preset="label.sm" emphasized>
                                     Sujet joint
                                 </Text>
                             </View>
@@ -416,14 +386,14 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                             <View
                                 style={[
                                     styles.attachChip,
-                                    { backgroundColor: colors.surface.default },
+                                    { backgroundColor: colors.surface.muted },
                                 ]}
                             >
                                 <FileCheck2
-                                    size={13}
+                                    size={iconSize.xs}
                                     color={colors.state.success}
                                 />
-                                <Text preset="badge.sm" size={11}>
+                                <Text preset="label.sm" emphasized>
                                     Corrigé joint
                                 </Text>
                             </View>
@@ -441,13 +411,12 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                     ]}
                 >
                     <Text
-                        preset="meta.sm"
-                        size={12}
-                        weight="bold"
+                        preset="label.sm"
+                        emphasized
+                        uppercase
                         color={colors.text.secondary}
-                        style={styles.skillsEyebrow}
                     >
-                        COMPÉTENCES ÉVALUÉES ({grade.skills.length})
+                        Compétences évaluées ({grade.skills.length})
                     </Text>
                     <View style={styles.skillsList}>
                         {grade.skills.map((skill, sIdx) => (
@@ -464,7 +433,8 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                             >
                                 <View style={styles.skillTopRow}>
                                     <Text
-                                        preset="cardTitle.sm"
+                                        preset="title.sm"
+                                        emphasized
                                         style={styles.flexOne}
                                     >
                                         {skill.name}
@@ -475,11 +445,11 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                             {
                                                 backgroundColor: withAlpha(
                                                     skill.levelColor,
-                                                    isDark ? 0.18 : 0.12
+                                                    tint.soft
                                                 ),
                                                 borderColor: withAlpha(
                                                     skill.levelColor,
-                                                    isDark ? 0.35 : 0.24
+                                                    tint.border
                                                 ),
                                             },
                                         ]}
@@ -494,11 +464,9 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                             ]}
                                         />
                                         <Text
-                                            preset="meta.sm"
-                                            size={11}
-                                            weight="semibold"
+                                            preset="label.sm"
+                                            emphasized
                                             color={colors.text.primary}
-                                            maxFontSizeMultiplier={1.15}
                                         >
                                             {skill.levelLabel}
                                         </Text>
@@ -526,8 +494,7 @@ function DetailMetaRow({ label, value }: { label: string; value: string }) {
     return (
         <View style={styles.metaRow}>
             <Text
-                preset="meta.sm"
-                size={12}
+                preset="body.sm"
                 color={colors.text.secondary}
                 style={styles.metaRowLabel}
             >
@@ -535,11 +502,46 @@ function DetailMetaRow({ label, value }: { label: string; value: string }) {
             </Text>
             <Text
                 preset="body.sm"
-                weight="semibold"
+                emphasized
                 align="right"
                 style={styles.flexOne}
             >
                 {value}
+            </Text>
+        </View>
+    );
+}
+
+export function SubjectPill({
+    label,
+    color,
+    centered = false,
+}: {
+    label: string;
+    color: string;
+    centered?: boolean;
+}) {
+    const { isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
+    return (
+        <View
+            style={[
+                styles.modalSubjectPill,
+                centered && styles.subjectPillCentered,
+                { backgroundColor: withAlpha(color, tint.soft) },
+            ]}
+        >
+            <View
+                style={[styles.subjectDotSmall, { backgroundColor: color }]}
+            />
+            <Text
+                preset="label.md"
+                emphasized
+                color={color}
+                oneLine
+                style={styles.flexShrinkOne}
+            >
+                {label}
             </Text>
         </View>
     );
@@ -556,7 +558,7 @@ export function GradeDetailModal({
     disciplineAverage,
     onClose,
 }: GradeDetailModalProps) {
-    const { colors, isDark } = useTheme();
+    const { colors } = useTheme();
     if (!grade) return null;
 
     const subjectLabel = grade.subDisciplineName
@@ -578,46 +580,13 @@ export function GradeDetailModal({
                 ]}
             >
                 <Pressable onPress={onClose} style={StyleSheet.absoluteFill} />
-                <View
-                    style={[
-                        styles.modalCard,
-                        {
-                            backgroundColor: colors.surface.default,
-                            borderColor: colors.border.subtle,
-                        },
-                        getModalShadow(isDark),
-                    ]}
-                >
+                <AppModalCard style={styles.modalCard}>
                     {/* Pinned Header */}
                     <View style={styles.modalHeader}>
-                        <View
-                            style={[
-                                styles.modalSubjectPill,
-                                {
-                                    backgroundColor: withAlpha(
-                                        grade.disciplineColor,
-                                        isDark ? 0.16 : 0.12
-                                    ),
-                                },
-                            ]}
-                        >
-                            <View
-                                style={[
-                                    styles.subjectDotSmall,
-                                    { backgroundColor: grade.disciplineColor },
-                                ]}
-                            />
-                            <Text
-                                preset="badge.sm"
-                                size={12}
-                                color={grade.disciplineColor}
-                                oneLine
-                                maxFontSizeMultiplier={1.15}
-                                style={styles.flexShrinkOne}
-                            >
-                                {subjectLabel}
-                            </Text>
-                        </View>
+                        <SubjectPill
+                            label={subjectLabel}
+                            color={grade.disciplineColor}
+                        />
                     </View>
 
                     {/* Scrollable Body */}
@@ -639,25 +608,27 @@ export function GradeDetailModal({
                             { borderTopColor: colors.border.subtle },
                         ]}
                     >
-                        <Pressable
+                        <ExpressivePressable
+                            variant="button"
+                            rippleColor={colors.text.onBrand}
+                            accessibilityRole="button"
+                            accessibilityLabel="Fermer le détail de la note"
                             onPress={onClose}
-                            style={({ pressed }) => [
+                            style={[
                                 styles.modalPrimaryBtn,
-                                {
-                                    backgroundColor: colors.brand.primary,
-                                    opacity: pressed ? 0.85 : 1,
-                                },
+                                { backgroundColor: colors.brand.primary },
                             ]}
                         >
                             <Text
-                                preset="control.md"
+                                preset="label.lg"
+                                emphasized
                                 color={colors.text.onBrand}
                             >
                                 Fermer
                             </Text>
-                        </Pressable>
+                        </ExpressivePressable>
                     </View>
-                </View>
+                </AppModalCard>
             </View>
         </Modal>
     );
@@ -666,173 +637,176 @@ export function GradeDetailModal({
 const styles = StyleSheet.create({
     flexOne: { flex: 1 },
     flexShrinkOne: { flexShrink: 1 },
-    subjectDotSmall: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
-    detailBody: { gap: 14 },
-    detailHero: { alignItems: "center", gap: 6 },
-    detailTitle: { paddingHorizontal: 4 },
+    subjectDotSmall: {
+        width: 8,
+        height: 8,
+        borderRadius: radius.pill,
+        flexShrink: 0,
+    },
+    detailBody: { gap: spacing.md },
+    detailHero: { alignItems: "center", gap: spacing.sm },
+    detailTitle: { paddingHorizontal: spacing.xs },
     detailScoreRow: {
         flexDirection: "row",
         alignItems: "baseline",
-        gap: 3,
+        gap: spacing.xs,
     },
     detailStatusHeroPill: {
-        paddingHorizontal: 16,
-        paddingVertical: 6,
-        borderRadius: 999,
-        marginVertical: 2,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        borderRadius: radius.pill,
+        marginVertical: spacing.xxs,
     },
     chipWrapCenter: {
         flexDirection: "row",
         flexWrap: "wrap",
         justifyContent: "center",
-        gap: 6,
-        marginTop: 2,
+        gap: spacing.sm,
+        marginTop: spacing.xxs,
     },
     metaChip: {
-        paddingHorizontal: 9,
-        paddingVertical: 3,
-        borderRadius: 999,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: radius.pill,
     },
     metricTilesRow: {
         flexDirection: "row",
         alignItems: "center",
         borderTopWidth: StyleSheet.hairlineWidth,
         borderBottomWidth: StyleSheet.hairlineWidth,
-        paddingVertical: 10,
+        paddingVertical: spacing.smMd,
     },
     metricTile: {
         flex: 1,
-        paddingHorizontal: 6,
+        paddingHorizontal: spacing.sm,
         alignItems: "center",
-        gap: 2,
+        gap: spacing.xxs,
     },
     metricDivider: {
         width: StyleSheet.hairlineWidth,
         height: 28,
     },
     detailSection: {
-        gap: 8,
+        gap: spacing.sm,
     },
     detailMetaSection: {
         borderTopWidth: StyleSheet.hairlineWidth,
-        paddingTop: 12,
-        gap: 8,
+        paddingTop: spacing.smMd,
+        gap: spacing.sm,
     },
-    detailCardHeading: { marginBottom: 2 },
+    detailCardHeading: { marginBottom: spacing.xxs },
     badgesWrap: {
         flexDirection: "row",
         flexWrap: "wrap",
         justifyContent: "center",
-        gap: 6,
+        gap: spacing.sm,
     },
     badgePill: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 999,
+        gap: spacing.sm,
+        paddingHorizontal: spacing.smMd,
+        paddingVertical: spacing.sm,
+        borderRadius: radius.pill,
     },
     metaRow: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "flex-start",
-        gap: 12,
+        gap: spacing.smMd,
     },
     metaRowLabel: { flexShrink: 0 },
     commentBlock: {
         borderTopWidth: StyleSheet.hairlineWidth,
-        paddingTop: 8,
-        gap: 3,
+        paddingTop: spacing.sm,
+        gap: spacing.xs,
     },
     attachmentsRow: {
         borderTopWidth: StyleSheet.hairlineWidth,
-        paddingTop: 8,
+        paddingTop: spacing.sm,
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 6,
+        gap: spacing.sm,
     },
     attachChip: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 5,
-        paddingHorizontal: 9,
-        paddingVertical: 5,
-        borderRadius: 8,
+        gap: spacing.xs,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: radius.sm,
     },
     skillsSection: {
         borderTopWidth: StyleSheet.hairlineWidth,
-        paddingTop: 12,
-        gap: 6,
+        paddingTop: spacing.smMd,
+        gap: spacing.sm,
     },
-    skillsEyebrow: { letterSpacing: 0.5 },
     skillsList: { gap: 0 },
     skillCard: {
-        paddingVertical: 9,
-        gap: 4,
+        paddingVertical: spacing.sm,
+        gap: spacing.xs,
     },
     skillTopRow: {
         flexDirection: "row",
         alignItems: "flex-start",
         justifyContent: "space-between",
-        gap: 8,
+        gap: spacing.sm,
     },
     skillLevelPill: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 5,
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 999,
+        gap: spacing.xs,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: radius.pill,
         borderWidth: 1,
         flexShrink: 0,
     },
-    skillLevelDot: { width: 7, height: 7, borderRadius: 3.5 },
+    skillLevelDot: { width: 8, height: 8, borderRadius: radius.pill },
     modalBackdrop: {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        padding: 20,
+        padding: spacing.mdLg,
     },
     modalCard: {
-        width: "100%",
-        maxWidth: 360,
         maxHeight: "86%",
-        borderRadius: 22,
-        borderWidth: 1,
-        overflow: "hidden",
     },
     modalHeader: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: 20,
-        paddingTop: 18,
-        paddingBottom: 10,
+        paddingHorizontal: spacing.mdLg,
+        paddingTop: spacing.mdLg,
+        paddingBottom: spacing.smMd,
     },
     modalSubjectPill: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 999,
+        gap: spacing.sm,
+        paddingHorizontal: spacing.smMd,
+        paddingVertical: spacing.xs,
+        borderRadius: radius.pill,
         flexShrink: 1,
+    },
+    subjectPillCentered: {
+        alignSelf: "center",
     },
     modalScroll: { flexShrink: 1 },
     modalScrollContent: {
-        paddingHorizontal: 20,
-        paddingBottom: 16,
+        paddingHorizontal: spacing.mdLg,
+        paddingBottom: spacing.md,
     },
     modalFooter: {
-        paddingHorizontal: 20,
-        paddingTop: 10,
-        paddingBottom: 18,
+        paddingHorizontal: spacing.mdLg,
+        paddingTop: spacing.smMd,
+        paddingBottom: spacing.mdLg,
         borderTopWidth: 1,
     },
     modalPrimaryBtn: {
-        borderRadius: 12,
-        paddingVertical: 12,
+        minHeight: touchTarget.min,
+        borderRadius: radius.input,
+        paddingVertical: spacing.smMd,
         alignItems: "center",
         justifyContent: "center",
     },

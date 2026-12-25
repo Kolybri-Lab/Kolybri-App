@@ -1,5 +1,11 @@
 import { Text } from "@/components/core";
 import { Person } from "@/components/svg";
+import {
+    ExpressivePressable,
+    Pill,
+    StaggerTile,
+    SubjectTitle,
+} from "@/components/ui";
 import SimpleFlamme from "@/features/grades/components/SimpleFlamme";
 import {
     type AverageProjection,
@@ -13,10 +19,19 @@ import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { RangeBar } from "./RangeBar";
 import { withAlpha } from "@/themes/color";
+import { useResponsive } from "@/themes/responsive";
+import {
+    getStateLayerColor,
+    getTintAlpha,
+    iconSize,
+    motion,
+    radius,
+    spacing,
+    touchTarget,
+} from "@/themes/tokens";
 import { FileText, Plus } from "lucide-react-native";
 import {
     memo,
-    type ReactNode,
     useCallback,
     useEffect,
     useMemo,
@@ -25,6 +40,7 @@ import {
 } from "react";
 import {
     type LayoutChangeEvent,
+    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -35,95 +51,20 @@ import Animated, {
     Extrapolation,
     interpolate,
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
-    withDelay,
     withSpring,
     withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import {
-    AMBER_HEX,
-    AMBER_TEXT_DARK,
-    AMBER_TEXT_LIGHT,
-    TILE_RADIUS,
-} from "./constants";
 import { GradeRow, SimulatedGradeRow } from "./GradeRows";
 
-const DISC_EXPAND_DURATION_MS = 320;
-const DISC_COLLAPSE_DURATION_MS = 230;
-const DISC_RESIZE_DURATION_MS = 220;
 const DISC_EXPAND_EASING = Easing.bezier(0.22, 1, 0.36, 1);
 const DISC_COLLAPSE_EASING = Easing.bezier(0.4, 0, 0.2, 1);
-
-const NOTE_STAGGER_STEP_MS = 28;
-const NOTE_MAX_STAGGER_ITEMS = 10;
-const NOTE_ENTER_OFFSET_MS = 24;
-const NOTE_ENTER_DURATION_MS = 190;
-const NOTE_EXIT_DURATION_MS = 130;
-const NOTE_ENTER_EASING = Easing.out(Easing.cubic);
-const NOTE_EXIT_EASING = Easing.in(Easing.cubic);
 
 function makeSubKey(parentCode: string, subCode: string): string {
     return `${parentCode}::${subCode}`;
 }
-
-const StaggerTile = memo(function StaggerTile({
-    index,
-    isExpanded,
-    initiallyVisible = false,
-    children,
-}: {
-    index: number;
-    isExpanded: boolean;
-    initiallyVisible?: boolean;
-    children: ReactNode;
-}) {
-    const progress = useSharedValue(initiallyVisible ? 1 : 0);
-
-    useEffect(() => {
-        if (isExpanded) {
-            const delay =
-                NOTE_ENTER_OFFSET_MS +
-                Math.min(index, NOTE_MAX_STAGGER_ITEMS) * NOTE_STAGGER_STEP_MS;
-            progress.value = withDelay(
-                delay,
-                withTiming(1, {
-                    duration: NOTE_ENTER_DURATION_MS,
-                    easing: NOTE_ENTER_EASING,
-                })
-            );
-        } else {
-            progress.value = withTiming(0, {
-                duration: NOTE_EXIT_DURATION_MS,
-                easing: NOTE_EXIT_EASING,
-            });
-        }
-    }, [isExpanded, index, progress]);
-
-    const animatedStyle = useAnimatedStyle(() => ({
-        opacity: progress.value,
-        transform: [
-            {
-                translateY: interpolate(
-                    progress.value,
-                    [0, 1],
-                    [10, 0],
-                    Extrapolation.CLAMP
-                ),
-            },
-            {
-                scale: interpolate(
-                    progress.value,
-                    [0, 1],
-                    [0.975, 1],
-                    Extrapolation.CLAMP
-                ),
-            },
-        ],
-    }));
-
-    return <Animated.View style={animatedStyle}>{children}</Animated.View>;
-});
 
 export interface DisciplineCardProps {
     discipline: Discipline;
@@ -155,6 +96,9 @@ export const DisciplineCard = memo(function DisciplineCard({
     onEditSim,
 }: DisciplineCardProps) {
     const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
+    const { cardPadH, cardPadV, avgChipMinW } = useResponsive();
+    const reducedMotion = useReducedMotion();
     const haptic = useHaptic("light");
 
     const [shouldRenderContent, setShouldRenderContent] = useState(isExpanded);
@@ -167,16 +111,23 @@ export const DisciplineCard = memo(function DisciplineCard({
     useEffect(() => {
         if (isExpanded) {
             setShouldRenderContent(true);
-            expandProgress.value = withTiming(1, {
-                duration: DISC_EXPAND_DURATION_MS,
-                easing: DISC_EXPAND_EASING,
-            });
+            expandProgress.value = reducedMotion
+                ? 1
+                : withTiming(1, {
+                      duration: motion.accordion.expandMs,
+                      easing: DISC_EXPAND_EASING,
+                  });
         } else {
             initiallyExpandedRef.current = false;
+            if (reducedMotion) {
+                expandProgress.value = 0;
+                setShouldRenderContent(false);
+                return;
+            }
             expandProgress.value = withTiming(
                 0,
                 {
-                    duration: DISC_COLLAPSE_DURATION_MS,
+                    duration: motion.accordion.collapseMs,
                     easing: DISC_COLLAPSE_EASING,
                 },
                 (finished) => {
@@ -186,7 +137,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                 }
             );
         }
-    }, [isExpanded, expandProgress]);
+    }, [isExpanded, expandProgress, reducedMotion]);
 
     const handleExtrasLayout = useCallback(
         (event: LayoutChangeEvent) => {
@@ -196,7 +147,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                 extrasHeight.value = nextH;
             } else if (isExpanded && Math.abs(nextH - extrasHeight.value) > 1) {
                 extrasHeight.value = withTiming(nextH, {
-                    duration: DISC_RESIZE_DURATION_MS,
+                    duration: motion.accordion.resizeMs,
                     easing: DISC_EXPAND_EASING,
                 });
             }
@@ -212,7 +163,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                 stackHeight.value = nextH;
             } else if (isExpanded && Math.abs(nextH - stackHeight.value) > 1) {
                 stackHeight.value = withTiming(nextH, {
-                    duration: DISC_RESIZE_DURATION_MS,
+                    duration: motion.accordion.resizeMs,
                     easing: DISC_EXPAND_EASING,
                 });
             }
@@ -224,7 +175,7 @@ export const DisciplineCard = memo(function DisciplineCard({
         const bottomRadius = interpolate(
             expandProgress.value,
             [0, 1],
-            [18, TILE_RADIUS],
+            [radius.card, radius.tile],
             Extrapolation.CLAMP
         );
         return {
@@ -263,7 +214,7 @@ export const DisciplineCard = memo(function DisciplineCard({
         marginTop: interpolate(
             expandProgress.value,
             [0, 0.25, 1],
-            [0, 3, 3],
+            [0, spacing.tileGap, spacing.tileGap],
             Extrapolation.CLAMP
         ),
         overflow: "hidden",
@@ -289,7 +240,7 @@ export const DisciplineCard = memo(function DisciplineCard({
         ? sims.filter((s) => s.subDisciplineCode === activeSub.code)
         : sims;
 
-    const amberText = isDark ? AMBER_TEXT_DARK : AMBER_TEXT_LIGHT;
+    const amberText = colors.state.streakText;
 
     const subLabelMap = useMemo(() => {
         const map: Record<string, string> = {};
@@ -339,78 +290,81 @@ export const DisciplineCard = memo(function DisciplineCard({
                 ]}
             >
                 <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: isExpanded }}
+                    accessibilityLabel={`${discipline.libelle}${hasAverage ? `, moyenne ${formatGrade(discipline.realAverage)}` : ""}`}
                     onPress={() => {
                         haptic();
                         onToggle(discipline.code);
                     }}
                     onPressIn={() => {
-                        pressScale.value = withSpring(0.985, {
-                            damping: 20,
-                            stiffness: 380,
-                        });
+                        if (!reducedMotion) {
+                            pressScale.value = withSpring(
+                                0.985,
+                                motion.spring.spatial
+                            );
+                        }
                     }}
                     onPressOut={() => {
-                        pressScale.value = withSpring(1, {
-                            damping: 18,
-                            stiffness: 320,
-                        });
+                        if (!reducedMotion) {
+                            pressScale.value = withSpring(
+                                1,
+                                motion.spring.spatialSettle
+                            );
+                        }
+                    }}
+                    android_ripple={{
+                        color: getStateLayerColor(isDark),
+                        foreground: true,
                     }}
                     style={({ pressed }) => [
                         styles.discHeaderCard,
-                        { opacity: pressed ? 0.86 : 1 },
+                        {
+                            paddingLeft: cardPadH,
+                            paddingRight: Math.max(
+                                spacing.sm,
+                                cardPadH - spacing.xs
+                            ),
+                            paddingVertical: cardPadV,
+                            opacity:
+                                Platform.OS === "ios" && pressed ? 0.92 : 1,
+                        },
                     ]}
                 >
                     <View style={styles.discLeftCol}>
                         <View style={styles.discTitleRow}>
-                            <Text
-                                preset="cardTitle.md"
-                                size={15}
-                                weight="bold"
-                                color={discipline.color}
-                                oneLine
-                                style={styles.discTitleText}
-                            >
+                            <SubjectTitle color={discipline.color}>
                                 {discipline.libelle}
-                            </Text>
+                            </SubjectTitle>
                             {discipline.option !== 0 ? (
-                                <View
-                                    style={[
-                                        styles.optionChip,
-                                        {
-                                            backgroundColor:
-                                                colors.surface.muted,
-                                        },
-                                    ]}
-                                >
+                                <Pill variant="neutral" size="xs">
                                     <Text
-                                        preset="badge.sm"
+                                        preset="label.sm"
+                                        emphasized
                                         color={colors.text.secondary}
                                     >
                                         Option
                                     </Text>
-                                </View>
+                                </Pill>
                             ) : null}
                             {discipline.streakCount > 0 ? (
-                                <View
-                                    style={[
-                                        styles.miniStreakPill,
-                                        {
-                                            backgroundColor: withAlpha(
-                                                AMBER_HEX,
-                                                isDark ? 0.16 : 0.12
-                                            ),
-                                        },
-                                    ]}
+                                <Pill
+                                    variant="tinted"
+                                    tone={colors.state.streak}
+                                    size="xs"
                                 >
-                                    <SimpleFlamme size={12} color="orange" />
+                                    <SimpleFlamme
+                                        size={iconSize.xs}
+                                        color="orange"
+                                    />
                                     <Text
-                                        preset="badge.sm"
+                                        preset="label.sm"
+                                        emphasized
                                         color={amberText}
-                                        maxFontSizeMultiplier={1.15}
                                     >
                                         {discipline.streakCount}
                                     </Text>
-                                </View>
+                                </Pill>
                             ) : null}
                         </View>
 
@@ -419,11 +373,10 @@ export const DisciplineCard = memo(function DisciplineCard({
                                 <View style={styles.discMetaItem}>
                                     <Person
                                         fill={colors.text.secondary}
-                                        size={13}
+                                        size={iconSize.xs}
                                     />
                                     <Text
-                                        preset="meta.sm"
-                                        size={13}
+                                        preset="body.sm"
                                         color={colors.text.secondary}
                                         oneLine
                                     >
@@ -434,12 +387,11 @@ export const DisciplineCard = memo(function DisciplineCard({
                             <View style={styles.discMetaItem}>
                                 <FileText
                                     color={colors.text.secondary}
-                                    size={12}
+                                    size={iconSize.xs}
                                     strokeWidth={2.2}
                                 />
                                 <Text
-                                    preset="meta.sm"
-                                    size={13}
+                                    preset="body.sm"
                                     color={colors.text.secondary}
                                     oneLine
                                 >
@@ -454,25 +406,24 @@ export const DisciplineCard = memo(function DisciplineCard({
                             style={[
                                 styles.discAvgChip,
                                 {
+                                    minWidth: avgChipMinW,
                                     backgroundColor: hasAverage
                                         ? withAlpha(
                                               discipline.color,
-                                              isDark ? 0.16 : 0.12
+                                              tint.soft
                                           )
                                         : colors.surface.muted,
                                 },
                             ]}
                         >
                             <Text
-                                preset="metric.md"
-                                size={17}
-                                weight="bold"
+                                preset="title.md"
+                                emphasized
                                 color={
                                     hasAverage
                                         ? discipline.color
                                         : colors.text.raised
                                 }
-                                maxFontSizeMultiplier={1.15}
                             >
                                 {formatGrade(discipline.realAverage)}
                             </Text>
@@ -487,6 +438,10 @@ export const DisciplineCard = memo(function DisciplineCard({
                             style={[
                                 styles.discHeaderExtras,
                                 styles.discMeasuredInner,
+                                {
+                                    paddingHorizontal: cardPadH,
+                                    paddingBottom: cardPadV,
+                                },
                                 extrasContentAnimStyle,
                             ]}
                         >
@@ -496,10 +451,15 @@ export const DisciplineCard = memo(function DisciplineCard({
                                     showsHorizontalScrollIndicator={false}
                                     contentContainerStyle={styles.subFilterRow}
                                 >
-                                    <Pressable
+                                    <ExpressivePressable
+                                        variant="chip"
                                         onPress={() => {
-                                            haptic();
                                             onSelectSub(discipline.code, "");
+                                        }}
+                                        hitSlop={4}
+                                        accessibilityRole="button"
+                                        accessibilityState={{
+                                            selected: !activeSubCode,
                                         }}
                                         style={[
                                             styles.subFilterChip,
@@ -507,43 +467,47 @@ export const DisciplineCard = memo(function DisciplineCard({
                                                 backgroundColor: !activeSubCode
                                                     ? withAlpha(
                                                           discipline.color,
-                                                          isDark ? 0.22 : 0.14
+                                                          tint.medium
                                                       )
                                                     : colors.surface.muted,
                                                 borderColor: !activeSubCode
                                                     ? withAlpha(
                                                           discipline.color,
-                                                          0.45
+                                                          tint.border
                                                       )
                                                     : colors.border.subtle,
                                             },
                                         ]}
                                     >
                                         <Text
-                                            preset="badge.sm"
-                                            size={12}
+                                            preset="label.md"
+                                            emphasized
                                             color={
                                                 !activeSubCode
                                                     ? discipline.color
                                                     : colors.text.secondary
                                             }
-                                            maxFontSizeMultiplier={1.15}
                                         >
                                             Toutes ({discipline.grades.length})
                                         </Text>
-                                    </Pressable>
+                                    </ExpressivePressable>
                                     {discipline.subDisciplines.map((sub) => {
                                         const isActive =
                                             activeSubCode === sub.code;
                                         return (
-                                            <Pressable
+                                            <ExpressivePressable
                                                 key={sub.code}
+                                                variant="chip"
                                                 onPress={() => {
-                                                    haptic();
                                                     onSelectSub(
                                                         discipline.code,
                                                         sub.code
                                                     );
+                                                }}
+                                                hitSlop={4}
+                                                accessibilityRole="button"
+                                                accessibilityState={{
+                                                    selected: isActive,
                                                 }}
                                                 style={[
                                                     styles.subFilterChip,
@@ -552,16 +516,14 @@ export const DisciplineCard = memo(function DisciplineCard({
                                                             isActive
                                                                 ? withAlpha(
                                                                       discipline.color,
-                                                                      isDark
-                                                                          ? 0.22
-                                                                          : 0.14
+                                                                      tint.medium
                                                                   )
                                                                 : colors.surface
                                                                       .muted,
                                                         borderColor: isActive
                                                             ? withAlpha(
                                                                   discipline.color,
-                                                                  0.45
+                                                                  tint.border
                                                               )
                                                             : colors.border
                                                                   .subtle,
@@ -569,22 +531,21 @@ export const DisciplineCard = memo(function DisciplineCard({
                                                 ]}
                                             >
                                                 <Text
-                                                    preset="badge.sm"
-                                                    size={12}
+                                                    preset="label.md"
+                                                    emphasized
                                                     color={
                                                         isActive
                                                             ? discipline.color
                                                             : colors.text
                                                                   .secondary
                                                     }
-                                                    maxFontSizeMultiplier={1.15}
                                                 >
                                                     {sub.libelle} ·{" "}
                                                     {formatGrade(
                                                         sub.realAverage
                                                     )}
                                                 </Text>
-                                            </Pressable>
+                                            </ExpressivePressable>
                                         );
                                     })}
                                 </ScrollView>
@@ -630,8 +591,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                                                 }
                                                 return (
                                                     <Text
-                                                        preset="meta.sm"
-                                                        size={11}
+                                                        preset="label.sm"
                                                         color={
                                                             colors.text
                                                                 .secondary
@@ -642,27 +602,15 @@ export const DisciplineCard = memo(function DisciplineCard({
                                                 );
                                             })()}
                                             {hasStatsSim ? (
-                                                <View
-                                                    style={[
-                                                        styles.statsMetaChip,
-                                                        {
-                                                            backgroundColor:
-                                                                withAlpha(
-                                                                    statsSimColor,
-                                                                    isDark
-                                                                        ? 0.18
-                                                                        : 0.12
-                                                                ),
-                                                        },
-                                                    ]}
+                                                <Pill
+                                                    variant="tinted"
+                                                    tone={statsSimColor}
+                                                    size="sm"
                                                 >
                                                     <Text
-                                                        preset="badge.sm"
-                                                        size={11}
+                                                        preset="label.sm"
+                                                        emphasized
                                                         color={statsSimColor}
-                                                        maxFontSizeMultiplier={
-                                                            1.15
-                                                        }
                                                     >
                                                         {statsProjection?.delta !==
                                                             null &&
@@ -671,7 +619,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                                                             ? `Sim. ${formatGrade(statsProjection.simulated)} (${formatDelta(statsProjection.delta)})`
                                                             : `Sim. ${formatGrade(statsProjection?.simulated)}`}
                                                     </Text>
-                                                </View>
+                                                </Pill>
                                             ) : null}
                                         </View>
                                     ) : null}
@@ -695,13 +643,15 @@ export const DisciplineCard = memo(function DisciplineCard({
                             <StaggerTile
                                 key={`${app.label}-${aIdx}`}
                                 index={staggerIdx++}
-                                isExpanded={isExpanded}
+                                isVisible={isExpanded}
                                 initiallyVisible={initiallyExpandedRef.current}
                             >
                                 <View
                                     style={[
                                         styles.appreciationBox,
                                         {
+                                            paddingHorizontal: cardPadH,
+                                            paddingVertical: cardPadV,
                                             backgroundColor:
                                                 colors.surface.default,
                                             borderLeftColor: discipline.color,
@@ -709,9 +659,8 @@ export const DisciplineCard = memo(function DisciplineCard({
                                     ]}
                                 >
                                     <Text
-                                        preset="meta.sm"
-                                        size={11}
-                                        weight="semibold"
+                                        preset="label.sm"
+                                        emphasized
                                         color={colors.text.secondary}
                                     >
                                         {app.label}
@@ -724,13 +673,15 @@ export const DisciplineCard = memo(function DisciplineCard({
                             <StaggerTile
                                 key="class-appreciation"
                                 index={staggerIdx++}
-                                isExpanded={isExpanded}
+                                isVisible={isExpanded}
                                 initiallyVisible={initiallyExpandedRef.current}
                             >
                                 <View
                                     style={[
                                         styles.appreciationBox,
                                         {
+                                            paddingHorizontal: cardPadH,
+                                            paddingVertical: cardPadV,
                                             backgroundColor:
                                                 colors.surface.default,
                                             borderLeftColor:
@@ -739,9 +690,8 @@ export const DisciplineCard = memo(function DisciplineCard({
                                     ]}
                                 >
                                     <Text
-                                        preset="meta.sm"
-                                        size={11}
-                                        weight="semibold"
+                                        preset="label.sm"
+                                        emphasized
                                         color={colors.text.secondary}
                                     >
                                         Appréciation de classe
@@ -758,7 +708,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                                 <StaggerTile
                                     key={grade.id}
                                     index={staggerIdx++}
-                                    isExpanded={isExpanded}
+                                    isVisible={isExpanded}
                                     initiallyVisible={
                                         initiallyExpandedRef.current
                                     }
@@ -779,13 +729,15 @@ export const DisciplineCard = memo(function DisciplineCard({
                             <StaggerTile
                                 key="empty-disc-row"
                                 index={staggerIdx++}
-                                isExpanded={isExpanded}
+                                isVisible={isExpanded}
                                 initiallyVisible={initiallyExpandedRef.current}
                             >
                                 <View
                                     style={[
                                         styles.emptyDiscRow,
                                         {
+                                            paddingHorizontal: cardPadH,
+                                            paddingVertical: cardPadV,
                                             backgroundColor:
                                                 colors.surface.default,
                                         },
@@ -806,7 +758,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                             <StaggerTile
                                 key={sim.id}
                                 index={staggerIdx++}
-                                isExpanded={isExpanded}
+                                isVisible={isExpanded}
                                 initiallyVisible={initiallyExpandedRef.current}
                             >
                                 <SimulatedGradeRow
@@ -826,47 +778,53 @@ export const DisciplineCard = memo(function DisciplineCard({
                         <StaggerTile
                             key="add-sim-cta"
                             index={staggerIdx++}
-                            isExpanded={isExpanded}
+                            isVisible={isExpanded}
                             initiallyVisible={initiallyExpandedRef.current}
                         >
-                            <Pressable
+                            <ExpressivePressable
+                                variant="button"
+                                radiusMorph={false}
+                                accessibilityRole="button"
+                                accessibilityLabel={
+                                    activeSub
+                                        ? `Simuler une note en ${activeSub.libelle}`
+                                        : "Simuler une note"
+                                }
                                 onPress={() => {
-                                    haptic();
                                     onOpenSimulate(
                                         discipline.code,
                                         activeSubCode
                                     );
                                 }}
-                                style={({ pressed }) => [
+                                style={[
                                     styles.addSimBtn,
                                     {
                                         backgroundColor: withAlpha(
                                             colors.brand.primary,
-                                            isDark ? 0.16 : 0.1
+                                            tint.soft
                                         ),
                                         borderColor: withAlpha(
                                             colors.brand.primary,
-                                            isDark ? 0.3 : 0.22
+                                            tint.border
                                         ),
-                                        opacity: pressed ? 0.72 : 1,
                                     },
                                 ]}
                             >
                                 <Plus
-                                    size={15}
+                                    size={iconSize.sm}
                                     color={colors.brand.primary}
                                     strokeWidth={2.5}
                                 />
                                 <Text
-                                    preset="control.sm"
+                                    preset="label.lg"
+                                    emphasized
                                     color={colors.brand.primary}
-                                    maxFontSizeMultiplier={1.15}
                                 >
                                     {activeSub
                                         ? `Simuler en ${activeSub.libelle}`
                                         : "Simuler une note"}
                                 </Text>
-                            </Pressable>
+                            </ExpressivePressable>
                         </StaggerTile>
                     </View>
                 </Animated.View>
@@ -883,124 +841,103 @@ const styles = StyleSheet.create({
         right: 0,
     },
     discTopSurface: {
-        borderRadius: 18,
+        borderRadius: radius.card,
         overflow: "hidden",
     },
     discHeaderCard: {
-        paddingLeft: 18,
-        paddingRight: 14,
-        paddingVertical: 14,
+        minHeight: touchTarget.comfortable,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.smMd,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 12,
+        gap: spacing.smMd,
     },
     discLeftCol: {
         flex: 1,
         minWidth: 0,
-        gap: 2,
+        gap: spacing.xxs,
     },
     discTitleRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: spacing.sm,
         minWidth: 0,
-    },
-    discTitleText: {
-        flexShrink: 1,
-        lineHeight: 20,
-    },
-    optionChip: {
-        paddingHorizontal: 8,
-        paddingVertical: 1,
-        borderRadius: 50,
-        flexShrink: 0,
-    },
-    miniStreakPill: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 3,
-        paddingHorizontal: 8,
-        paddingVertical: 1,
-        borderRadius: 50,
-        flexShrink: 0,
     },
     discAvgStack: {
         alignItems: "flex-end",
         justifyContent: "center",
-        gap: 4,
+        gap: spacing.xs,
         flexShrink: 0,
     },
     discAvgChip: {
-        minWidth: 60,
-        paddingHorizontal: 12,
-        paddingVertical: 5,
-        borderRadius: 50,
+        minWidth: 64,
+        paddingHorizontal: spacing.smMd,
+        paddingVertical: spacing.xs,
+        borderRadius: radius.pill,
         alignItems: "center",
     },
     discMetaRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
+        gap: spacing.smMd,
     },
     discMetaItem: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 3,
+        gap: spacing.xs,
         flexShrink: 1,
     },
     discHeaderExtras: {
-        paddingHorizontal: 16,
-        paddingTop: 2,
-        paddingBottom: 14,
-        gap: 10,
+        paddingHorizontal: spacing.md,
+        paddingTop: spacing.xs,
+        paddingBottom: spacing.md,
+        gap: spacing.smMd,
     },
     discDetachedStack: {
-        gap: 3,
+        gap: spacing.tileGap,
     },
-    subFilterRow: { flexDirection: "row", gap: 6, paddingRight: 4 },
+    subFilterRow: { flexDirection: "row", gap: spacing.sm, paddingRight: spacing.xs },
     subFilterChip: {
-        paddingHorizontal: 11,
-        paddingVertical: 6,
-        borderRadius: 999,
+        minHeight: 36,
+        justifyContent: "center",
+        paddingHorizontal: spacing.smMd,
+        paddingVertical: spacing.sm,
+        borderRadius: radius.pill,
         borderWidth: 1,
     },
     discStatsStrip: {
-        gap: 8,
+        gap: spacing.sm,
     },
     statsMetaRow: {
         flexDirection: "row",
         flexWrap: "wrap",
         alignItems: "center",
-        gap: 8,
-    },
-    statsMetaChip: {
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 999,
+        gap: spacing.sm,
     },
     appreciationBox: {
-        borderRadius: TILE_RADIUS,
+        borderRadius: radius.tile,
         borderLeftWidth: 3,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        gap: 2,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.smMd,
+        gap: spacing.xs,
     },
     emptyDiscRow: {
-        borderRadius: TILE_RADIUS,
-        paddingVertical: 14,
-        paddingHorizontal: 16,
+        borderRadius: radius.tile,
+        paddingVertical: spacing.md,
+        paddingHorizontal: spacing.md,
     },
     addSimBtn: {
+        minHeight: touchTarget.min,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 6,
-        borderTopLeftRadius: TILE_RADIUS,
-        borderTopRightRadius: TILE_RADIUS,
-        borderBottomLeftRadius: 18,
-        borderBottomRightRadius: 18,
+        gap: spacing.sm,
+        borderTopLeftRadius: radius.tile,
+        borderTopRightRadius: radius.tile,
+        borderBottomLeftRadius: radius.card,
+        borderBottomRightRadius: radius.card,
         borderWidth: 1,
-        paddingVertical: 11,
+        paddingVertical: spacing.smMd,
     },
 });

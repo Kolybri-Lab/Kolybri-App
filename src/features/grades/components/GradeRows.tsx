@@ -1,18 +1,25 @@
 import { Text } from "@/components/core";
+import { ExpressivePressable } from "@/components/ui";
 import {
     formatGrade,
     formatShortDateFr,
     type Grade,
     type SimulatedGrade,
 } from "@/features/grades";
-import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { renderGradeBadgeIcon } from "./gradeBadgeIcons";
 import { withAlpha } from "@/themes/color";
+import { useResponsive } from "@/themes/responsive";
+import {
+    getTintAlpha,
+    iconSize,
+    radius,
+    spacing,
+    touchTarget,
+} from "@/themes/tokens";
 import { FileText } from "lucide-react-native";
 import { memo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { AMBER_HEX, TILE_RADIUS } from "./constants";
+import { StyleSheet, View } from "react-native";
 
 export interface GradeRowProps {
     grade: Grade;
@@ -26,6 +33,8 @@ export const GradeRow = memo(function GradeRow({
     onPress,
 }: GradeRowProps) {
     const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
+    const { cardPadH, cardPadV } = useResponsive();
     const isStreakUp = grade.actionOnStreak === "up";
     const hasNumeric = grade.numericValue !== null;
     const isAbs = grade.statusShort === "Abs";
@@ -47,26 +56,29 @@ export const GradeRow = memo(function GradeRow({
     );
 
     return (
-        <Pressable
+        <ExpressivePressable
+            variant="card"
             onPress={() => onPress(grade)}
-            style={({ pressed }) => [
+            accessibilityRole="button"
+            accessibilityLabel={`${grade.libelle}, ${hasNumeric ? `${formatGrade(grade.numericValue)} sur ${formatGrade(grade.outOf, "auto")}` : grade.statusShort ?? "non noté"}`}
+            style={[
                 styles.gradeRow,
                 {
+                    paddingHorizontal: cardPadH,
+                    paddingVertical: cardPadV,
                     backgroundColor: isStreakUp
-                        ? withAlpha(AMBER_HEX, isDark ? 0.16 : 0.12)
+                        ? withAlpha(colors.state.streak, tint.soft)
                         : colors.surface.default,
-                    opacity: pressed ? 0.72 : 1,
                 },
             ]}
         >
             <View style={styles.gradeRowLeft}>
-                <Text preset="cardTitle.sm" oneLine>
+                <Text preset="title.sm" emphasized oneLine>
                     {grade.libelle}
                 </Text>
                 <View style={styles.gradeMetaRow}>
                     <Text
-                        preset="meta.sm"
-                        size={11}
+                        preset="label.sm"
                         color={colors.text.secondary}
                         oneLine
                     >
@@ -80,8 +92,8 @@ export const GradeRow = memo(function GradeRow({
                             ]}
                         >
                             <Text
-                                preset="meta.sm"
-                                size={10}
+                                preset="label.sm"
+                                emphasized
                                 color={colors.text.secondary}
                             >
                                 Non sig.
@@ -95,14 +107,14 @@ export const GradeRow = memo(function GradeRow({
                                 {
                                     backgroundColor: withAlpha(
                                         colors.state.success,
-                                        isDark ? 0.18 : 0.12
+                                        tint.soft
                                     ),
                                 },
                             ]}
                         >
                             <Text
-                                preset="meta.sm"
-                                size={10}
+                                preset="label.sm"
+                                emphasized
                                 color={colors.state.success}
                             >
                                 Bonus
@@ -110,7 +122,10 @@ export const GradeRow = memo(function GradeRow({
                         </View>
                     ) : null}
                     {grade.hasSubjectFile || grade.hasCorrectionFile ? (
-                        <FileText size={11} color={colors.text.secondary} />
+                        <FileText
+                            size={iconSize.xs}
+                            color={colors.text.secondary}
+                        />
                     ) : null}
                 </View>
             </View>
@@ -118,12 +133,13 @@ export const GradeRow = memo(function GradeRow({
             {visibleBadges.length > 0 ? (
                 <View style={styles.gradeBadgesRow}>
                     {visibleBadges.map((b) => (
-                        <View key={b}>{renderGradeBadgeIcon(b, 16)}</View>
+                        <View key={b}>
+                            {renderGradeBadgeIcon(b, iconSize.sm)}
+                        </View>
                     ))}
                     {extraBadgesCount > 0 ? (
                         <Text
-                            preset="meta.sm"
-                            size={10}
+                            preset="label.sm"
                             color={colors.text.secondary}
                         >
                             +{extraBadgesCount}
@@ -135,22 +151,20 @@ export const GradeRow = memo(function GradeRow({
             <View style={styles.gradeRowRight}>
                 {hasNumeric ? (
                     <Text
-                        preset="metric.sm"
-                        weight="bold"
+                        preset="title.md"
+                        emphasized
                         color={
                             grade.notSignificant
                                 ? colors.text.secondary
                                 : colors.text.primary
                         }
-                        maxFontSizeMultiplier={1.15}
                     >
                         {grade.notSignificant
                             ? `(${formatGrade(grade.numericValue)})`
                             : formatGrade(grade.numericValue)}
                         {grade.outOf !== 20 ? (
                             <Text
-                                preset="meta.sm"
-                                size={11}
+                                preset="label.sm"
                                 color={colors.text.secondary}
                             >
                                 /{formatGrade(grade.outOf, "auto")}
@@ -163,14 +177,11 @@ export const GradeRow = memo(function GradeRow({
                             styles.statusTagPill,
                             {
                                 backgroundColor: grade.onlySkills
-                                    ? withAlpha(
-                                          colors.brand.primary,
-                                          isDark ? 0.2 : 0.12
-                                      )
+                                    ? withAlpha(colors.brand.primary, tint.soft)
                                     : isAbs
                                       ? withAlpha(
                                             colors.state.warning,
-                                            isDark ? 0.18 : 0.12
+                                            tint.soft
                                         )
                                       : colors.surface.default,
                                 borderColor:
@@ -181,8 +192,8 @@ export const GradeRow = memo(function GradeRow({
                         ]}
                     >
                         <Text
-                            preset="badge.sm"
-                            size={11}
+                            preset="label.sm"
+                            emphasized
                             color={
                                 grade.onlySkills
                                     ? colors.brand.primary
@@ -190,14 +201,13 @@ export const GradeRow = memo(function GradeRow({
                                       ? colors.state.warning
                                       : colors.text.secondary
                             }
-                            maxFontSizeMultiplier={1.15}
                         >
                             {grade.statusShort ?? "—"}
                         </Text>
                     </View>
                 )}
             </View>
-        </Pressable>
+        </ExpressivePressable>
     );
 });
 
@@ -213,28 +223,24 @@ export const SimulatedGradeRow = memo(function SimulatedGradeRow({
     onEdit,
 }: SimulatedGradeRowProps) {
     const { colors, isDark } = useTheme();
-    const hapticLight = useHaptic("light");
+    const tint = getTintAlpha(isDark);
+    const { cardPadH, cardPadV } = useResponsive();
 
     return (
-        <Pressable
+        <ExpressivePressable
+            variant="card"
             onPress={() => {
-                hapticLight();
                 onEdit(sim);
             }}
             accessibilityRole="button"
             accessibilityLabel={`Modifier la simulation ${sim.libelle}`}
-            style={({ pressed }) => [
+            style={[
                 styles.simRow,
                 {
-                    backgroundColor: withAlpha(
-                        colors.brand.primary,
-                        isDark ? 0.12 : 0.07
-                    ),
-                    borderColor: withAlpha(
-                        colors.brand.primary,
-                        isDark ? 0.55 : 0.45
-                    ),
-                    opacity: pressed ? 0.72 : 1,
+                    paddingHorizontal: cardPadH,
+                    paddingVertical: cardPadV,
+                    backgroundColor: withAlpha(colors.brand.primary, tint.soft),
+                    borderColor: withAlpha(colors.brand.primary, tint.border),
                 },
             ]}
         >
@@ -247,22 +253,23 @@ export const SimulatedGradeRow = memo(function SimulatedGradeRow({
                         ]}
                     >
                         <Text
-                            preset="badge.sm"
-                            size={10}
+                            preset="label.sm"
+                            emphasized
                             color={colors.text.onBrand}
                         >
                             SIM
                         </Text>
                     </View>
                     <Text
-                        preset="cardTitle.sm"
+                        preset="title.sm"
+                        emphasized
                         oneLine
                         style={styles.flexShrinkOne}
                     >
                         {sim.libelle}
                     </Text>
                 </View>
-                <Text preset="meta.sm" size={11} color={colors.text.secondary}>
+                <Text preset="label.sm" color={colors.text.secondary}>
                     {[
                         subDisciplineLabel,
                         `Coef ${formatGrade(sim.coef, "auto")}`,
@@ -277,18 +284,16 @@ export const SimulatedGradeRow = memo(function SimulatedGradeRow({
 
             <View style={styles.simRight}>
                 <Text
-                    preset="metric.sm"
-                    weight="bold"
+                    preset="title.md"
+                    emphasized
                     color={colors.brand.primary}
                     align="right"
-                    maxFontSizeMultiplier={1.15}
                     style={styles.simScoreText}
                 >
                     {formatGrade(sim.grade)}
                     {sim.outOf !== 20 ? (
                         <Text
-                            preset="meta.sm"
-                            size={11}
+                            preset="label.sm"
                             color={colors.text.secondary}
                         >
                             /{formatGrade(sim.outOf, "auto")}
@@ -296,74 +301,79 @@ export const SimulatedGradeRow = memo(function SimulatedGradeRow({
                     ) : null}
                 </Text>
             </View>
-        </Pressable>
+        </ExpressivePressable>
     );
 });
 
 const styles = StyleSheet.create({
     flexShrinkOne: { flexShrink: 1 },
     gradeRow: {
+        minHeight: touchTarget.comfortable,
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
-        borderRadius: TILE_RADIUS,
-        paddingHorizontal: 16,
-        paddingVertical: 11,
+        gap: spacing.smMd,
+        borderRadius: radius.tile,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.smMd,
     },
-    gradeRowLeft: { flex: 1, minWidth: 0, gap: 2 },
+    gradeRowLeft: { flex: 1, minWidth: 0, gap: spacing.xxs },
     gradeMetaRow: {
         flexDirection: "row",
         alignItems: "center",
         flexWrap: "wrap",
-        gap: 5,
+        gap: spacing.xs,
     },
     microChip: {
-        paddingHorizontal: 6,
-        paddingVertical: 1,
-        borderRadius: 5,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xxs,
+        borderRadius: radius.tile,
     },
     gradeBadgesRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 4,
+        gap: spacing.xs,
         flexShrink: 0,
     },
     gradeRowRight: {
         alignItems: "flex-end",
         flexShrink: 0,
-        minWidth: 48,
+        minWidth: touchTarget.comfortable,
     },
     statusTagPill: {
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 999,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: radius.pill,
         borderWidth: 1,
     },
     simRow: {
+        minHeight: touchTarget.comfortable,
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
-        borderRadius: TILE_RADIUS,
+        gap: spacing.smMd,
+        borderRadius: radius.tile,
         borderWidth: 1,
         borderStyle: "dashed",
-        paddingHorizontal: 15,
-        paddingVertical: 10,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.smMd,
     },
-    simTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    simTitleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
+    },
     simBadge: {
-        paddingHorizontal: 5,
-        paddingVertical: 1,
-        borderRadius: 4,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xxs,
+        borderRadius: radius.tile,
         flexShrink: 0,
     },
     simRight: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: spacing.sm,
         flexShrink: 0,
     },
     simScoreText: {
-        minWidth: 44,
-        marginLeft: 2,
+        minWidth: touchTarget.min,
     },
 });

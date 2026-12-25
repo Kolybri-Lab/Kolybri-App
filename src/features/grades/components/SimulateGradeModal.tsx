@@ -1,4 +1,5 @@
 import { Text, TextInput } from "@/components/core";
+import { AppModalCard, ExpressivePressable } from "@/components/ui";
 import { formatGrade } from "@/features/grades/format";
 import type {
     Discipline,
@@ -9,6 +10,14 @@ import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import {
+    getTintAlpha,
+    iconSize,
+    radius,
+    spacing,
+    touchTarget,
+    typography,
+} from "@/themes/tokens";
 import { Trash2 } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -35,20 +44,6 @@ function parseInputDecimal(raw: string): number | null {
     return Number.isFinite(n) ? n : null;
 }
 
-function getModalShadow(isDark: boolean) {
-    return {
-        boxShadow: [
-            {
-                offsetX: 0,
-                offsetY: 8,
-                blurRadius: 24,
-                spreadDistance: 0,
-                color: `hsla(0, 0%, 0%, ${isDark ? 0.45 : 0.16})`,
-            },
-        ],
-    };
-}
-
 export interface SimulateGradeModalProps {
     visible: boolean;
     period: Period;
@@ -71,6 +66,7 @@ export function SimulateGradeModal({
     onClose,
 }: SimulateGradeModalProps) {
     const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
     const hapticSuccess = useHaptic("success");
     const hapticMedium = useHaptic("medium");
     const addSimulatedGrade = useCustomDataStore((s) => s.addSimulatedGrade);
@@ -232,45 +228,38 @@ export function SimulateGradeModal({
                 ]}
             >
                 <Pressable onPress={onClose} style={StyleSheet.absoluteFill} />
-                <View
-                    style={[
-                        styles.simCard,
-                        {
-                            backgroundColor: colors.surface.default,
-                            borderColor: colors.border.subtle,
-                        },
-                        getModalShadow(isDark),
-                    ]}
-                >
+                <AppModalCard style={styles.simCard}>
                     {/* Header */}
                     <View style={styles.simHeader}>
-                        <Text preset="heading.section" weight="bold">
+                        <Text preset="title.lg" emphasized>
                             {isEditing
                                 ? "Modifier la simulation"
                                 : "Simuler une note"}
                         </Text>
                         {isEditing ? (
-                            <Pressable
+                            <ExpressivePressable
+                                variant="icon"
+                                haptic="none"
+                                radiusMorph={[16, radius.sm]}
                                 onPress={handleDelete}
                                 hitSlop={8}
                                 accessibilityRole="button"
                                 accessibilityLabel={`Supprimer la simulation ${editingSim?.libelle ?? ""}`}
-                                style={({ pressed }) => [
+                                style={[
                                     styles.modalCloseBtn,
                                     {
                                         backgroundColor: withAlpha(
                                             colors.state.warning,
-                                            isDark ? 0.18 : 0.1
+                                            tint.soft
                                         ),
-                                        opacity: pressed ? 0.65 : 1,
                                     },
                                 ]}
                             >
                                 <Trash2
-                                    size={15}
+                                    size={iconSize.sm}
                                     color={colors.state.warning}
                                 />
-                            </Pressable>
+                            </ExpressivePressable>
                         ) : null}
                     </View>
 
@@ -283,7 +272,9 @@ export function SimulateGradeModal({
                     >
                         {/* Inline Discipline Chips (never nested Modal!) */}
                         <View style={styles.fieldGroup}>
-                            <Text preset="control.sm">Matière</Text>
+                            <Text preset="label.lg" emphasized>
+                                Matière
+                            </Text>
                             <ScrollView
                                 horizontal
                                 showsHorizontalScrollIndicator={false}
@@ -292,8 +283,14 @@ export function SimulateGradeModal({
                                 {disciplines.map((d) => {
                                     const active = d.code === discCode;
                                     return (
-                                        <Pressable
+                                        <ExpressivePressable
                                             key={d.code}
+                                            variant="chip"
+                                            hitSlop={4}
+                                            accessibilityRole="button"
+                                            accessibilityState={{
+                                                selected: active,
+                                            }}
                                             onPress={() => {
                                                 setDiscCode(d.code);
                                                 setSubCode("");
@@ -304,9 +301,7 @@ export function SimulateGradeModal({
                                                     backgroundColor: active
                                                         ? withAlpha(
                                                               d.color,
-                                                              isDark
-                                                                  ? 0.22
-                                                                  : 0.14
+                                                              tint.medium
                                                           )
                                                         : colors.surface.muted,
                                                     borderColor: active
@@ -322,19 +317,18 @@ export function SimulateGradeModal({
                                                 ]}
                                             />
                                             <Text
-                                                preset="badge.sm"
-                                                size={12}
+                                                preset="label.md"
+                                                emphasized
                                                 color={
                                                     active
                                                         ? d.color
                                                         : colors.text.primary
                                                 }
                                                 oneLine
-                                                maxFontSizeMultiplier={1.15}
                                             >
                                                 {d.libelle}
                                             </Text>
-                                        </Pressable>
+                                        </ExpressivePressable>
                                     );
                                 })}
                             </ScrollView>
@@ -344,7 +338,9 @@ export function SimulateGradeModal({
                         {selectedDiscipline &&
                         selectedDiscipline.subDisciplines.length > 0 ? (
                             <View style={styles.fieldGroup}>
-                                <Text preset="control.sm">Sous-matière</Text>
+                                <Text preset="label.lg" emphasized>
+                                    Sous-matière
+                                </Text>
                                 <View style={styles.chipsRowWrap}>
                                     {[
                                         { code: "", label: "Général" },
@@ -357,8 +353,14 @@ export function SimulateGradeModal({
                                     ].map((opt) => {
                                         const active = opt.code === subCode;
                                         return (
-                                            <Pressable
+                                            <ExpressivePressable
                                                 key={opt.code || "general"}
+                                                variant="chip"
+                                                hitSlop={4}
+                                                accessibilityRole="button"
+                                                accessibilityState={{
+                                                    selected: active,
+                                                }}
                                                 onPress={() =>
                                                     setSubCode(opt.code)
                                                 }
@@ -368,9 +370,7 @@ export function SimulateGradeModal({
                                                         backgroundColor: active
                                                             ? withAlpha(
                                                                   selectedDiscipline.color,
-                                                                  isDark
-                                                                      ? 0.22
-                                                                      : 0.14
+                                                                  tint.medium
                                                               )
                                                             : colors.surface
                                                                   .muted,
@@ -382,8 +382,8 @@ export function SimulateGradeModal({
                                                 ]}
                                             >
                                                 <Text
-                                                    preset="badge.sm"
-                                                    size={12}
+                                                    preset="label.md"
+                                                    emphasized
                                                     color={
                                                         active
                                                             ? selectedDiscipline.color
@@ -393,7 +393,7 @@ export function SimulateGradeModal({
                                                 >
                                                     {opt.label}
                                                 </Text>
-                                            </Pressable>
+                                            </ExpressivePressable>
                                         );
                                     })}
                                 </View>
@@ -402,7 +402,9 @@ export function SimulateGradeModal({
 
                         {/* Grade / Scale */}
                         <View style={styles.fieldGroup}>
-                            <Text preset="control.sm">Note et barème</Text>
+                            <Text preset="label.lg" emphasized>
+                                Note et barème
+                            </Text>
                             <View style={styles.scoreInputRow}>
                                 <TextInput
                                     value={gradeText}
@@ -427,7 +429,7 @@ export function SimulateGradeModal({
                                     ]}
                                 />
                                 <Text
-                                    preset="metric.md"
+                                    preset="title.lg"
                                     color={colors.text.secondary}
                                 >
                                     /
@@ -454,8 +456,15 @@ export function SimulateGradeModal({
                                 {OUT_OF_PRESETS.map((preset) => {
                                     const active = parsedOutOf === preset;
                                     return (
-                                        <Pressable
+                                        <ExpressivePressable
                                             key={preset}
+                                            variant="chip"
+                                            radiusMorph={[16, radius.sm]}
+                                            hitSlop={4}
+                                            accessibilityRole="button"
+                                            accessibilityState={{
+                                                selected: active,
+                                            }}
                                             onPress={() =>
                                                 setOutOfText(String(preset))
                                             }
@@ -469,8 +478,8 @@ export function SimulateGradeModal({
                                             ]}
                                         >
                                             <Text
-                                                preset="control.xs"
-                                                weight="semibold"
+                                                preset="label.md"
+                                                emphasized
                                                 color={
                                                     active
                                                         ? colors.text.onBrand
@@ -479,7 +488,7 @@ export function SimulateGradeModal({
                                             >
                                                 /{preset}
                                             </Text>
-                                        </Pressable>
+                                        </ExpressivePressable>
                                     );
                                 })}
                             </View>
@@ -487,7 +496,9 @@ export function SimulateGradeModal({
 
                         {/* Coef */}
                         <View style={styles.fieldGroup}>
-                            <Text preset="control.sm">Coefficient</Text>
+                            <Text preset="label.lg" emphasized>
+                                Coefficient
+                            </Text>
                             <TextInput
                                 value={coefText}
                                 onChangeText={(t) =>
@@ -507,8 +518,15 @@ export function SimulateGradeModal({
                                 {COEF_PRESETS.map((preset) => {
                                     const active = parsedCoef === preset;
                                     return (
-                                        <Pressable
+                                        <ExpressivePressable
                                             key={preset}
+                                            variant="chip"
+                                            radiusMorph={[16, radius.sm]}
+                                            hitSlop={4}
+                                            accessibilityRole="button"
+                                            accessibilityState={{
+                                                selected: active,
+                                            }}
                                             onPress={() =>
                                                 setCoefText(
                                                     String(preset).replace(
@@ -527,8 +545,8 @@ export function SimulateGradeModal({
                                             ]}
                                         >
                                             <Text
-                                                preset="control.xs"
-                                                weight="semibold"
+                                                preset="label.md"
+                                                emphasized
                                                 color={
                                                     active
                                                         ? colors.text.onBrand
@@ -537,7 +555,7 @@ export function SimulateGradeModal({
                                             >
                                                 ×{String(preset).replace(".", ",")}
                                             </Text>
-                                        </Pressable>
+                                        </ExpressivePressable>
                                     );
                                 })}
                             </View>
@@ -545,7 +563,7 @@ export function SimulateGradeModal({
 
                         {/* Optional Estimated Class Average */}
                         <View style={styles.fieldGroup}>
-                            <Text preset="control.sm">
+                            <Text preset="label.lg" emphasized>
                                 Moyenne de classe (optionnel)
                             </Text>
                             <View style={styles.scoreInputRow}>
@@ -583,7 +601,7 @@ export function SimulateGradeModal({
                                     ]}
                                 />
                                 <Text
-                                    preset="metric.sm"
+                                    preset="title.lg"
                                     color={colors.text.secondary}
                                 >
                                     /
@@ -596,7 +614,9 @@ export function SimulateGradeModal({
 
                         {/* Optional Title */}
                         <View style={styles.fieldGroup}>
-                            <Text preset="control.sm">Titre (optionnel)</Text>
+                            <Text preset="label.lg" emphasized>
+                                Titre (optionnel)
+                            </Text>
                             <TextInput
                                 value={titleText}
                                 onChangeText={setTitleText}
@@ -625,42 +645,41 @@ export function SimulateGradeModal({
 
                     {/* Footer Buttons */}
                     <View style={styles.simFooter}>
-                        <Pressable
+                        <ExpressivePressable
+                            variant="button"
+                            accessibilityRole="button"
                             onPress={onClose}
-                            style={({ pressed }) => [
+                            style={[
                                 styles.simBtnCancel,
-                                {
-                                    backgroundColor: colors.surface.muted,
-                                    opacity: pressed ? 0.75 : 1,
-                                },
+                                { backgroundColor: colors.surface.muted },
                             ]}
                         >
-                            <Text preset="control.md">Annuler</Text>
-                        </Pressable>
-                        <Pressable
+                            <Text preset="label.lg" emphasized>
+                                Annuler
+                            </Text>
+                        </ExpressivePressable>
+                        <ExpressivePressable
+                            variant="button"
+                            haptic="none"
+                            rippleColor={colors.text.onBrand}
+                            accessibilityRole="button"
                             disabled={!canSubmit}
                             onPress={handleSubmit}
-                            style={({ pressed }) => [
+                            style={[
                                 styles.simBtnSubmit,
-                                {
-                                    backgroundColor: colors.brand.primary,
-                                    opacity: !canSubmit
-                                        ? 0.45
-                                        : pressed
-                                          ? 0.85
-                                          : 1,
-                                },
+                                { backgroundColor: colors.brand.primary },
                             ]}
                         >
                             <Text
-                                preset="control.md"
+                                preset="label.lg"
+                                emphasized
                                 color={colors.text.onBrand}
                             >
                                 {isEditing ? "Enregistrer" : "Ajouter"}
                             </Text>
-                        </Pressable>
+                        </ExpressivePressable>
                     </View>
-                </View>
+                </AppModalCard>
             </KeyboardAvoidingView>
         </Modal>
     );
@@ -668,29 +687,29 @@ export function SimulateGradeModal({
 
 const styles = StyleSheet.create({
     flexOne: { flex: 1 },
-    subjectDotSmall: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
+    subjectDotSmall: {
+        width: 8,
+        height: 8,
+        borderRadius: radius.pill,
+        flexShrink: 0,
+    },
     modalBackdrop: {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        padding: 20,
+        padding: spacing.mdLg,
     },
     modalCloseBtn: {
         width: 32,
         height: 32,
-        borderRadius: 16,
+        borderRadius: radius.pill,
         alignItems: "center",
         justifyContent: "center",
         flexShrink: 0,
     },
     simCard: {
-        width: "100%",
-        maxWidth: 360,
-        maxHeight: "88%",
-        borderRadius: 22,
-        borderWidth: 1,
-        padding: 20,
-        gap: 12,
+        padding: spacing.mdLg,
+        gap: spacing.smMd,
     },
     simHeader: {
         flexDirection: "row",
@@ -698,49 +717,54 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
     },
     simScroll: { flexShrink: 1 },
-    simScrollContent: { gap: 13, paddingBottom: 4 },
-    fieldGroup: { gap: 6 },
-    chipsRow: { flexDirection: "row", gap: 6, paddingRight: 8 },
-    chipsRowWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    simScrollContent: { gap: spacing.smMd, paddingBottom: spacing.xs },
+    fieldGroup: { gap: spacing.sm },
+    chipsRow: { flexDirection: "row", gap: spacing.sm, paddingRight: spacing.sm },
+    chipsRowWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
     pickerChip: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
-        paddingHorizontal: 11,
-        paddingVertical: 7,
-        borderRadius: 999,
+        gap: spacing.sm,
+        paddingHorizontal: spacing.smMd,
+        paddingVertical: spacing.sm,
+        borderRadius: radius.pill,
         borderWidth: 1,
     },
     scoreInputRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
+        gap: spacing.smMd,
     },
     simInput: {
-        borderRadius: 12,
+        minHeight: touchTarget.min,
+        borderRadius: radius.input,
         borderWidth: 1,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        fontSize: 16,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.smMd,
+        fontSize: typography["body.lg"].fontSize,
     },
-    presetRow: { flexDirection: "row", gap: 6 },
+    presetRow: { flexDirection: "row", gap: spacing.sm },
     presetChip: {
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 999,
+        minHeight: 36,
+        justifyContent: "center",
+        paddingHorizontal: spacing.smMd,
+        paddingVertical: spacing.sm,
+        borderRadius: radius.pill,
     },
-    simFooter: { flexDirection: "row", gap: 10, marginTop: 2 },
+    simFooter: { flexDirection: "row", gap: spacing.smMd, marginTop: spacing.xs },
     simBtnCancel: {
         flex: 1,
-        borderRadius: 12,
-        paddingVertical: 12,
+        minHeight: touchTarget.min,
+        borderRadius: radius.input,
+        paddingVertical: spacing.smMd,
         alignItems: "center",
         justifyContent: "center",
     },
     simBtnSubmit: {
         flex: 1.4,
-        borderRadius: 12,
-        paddingVertical: 12,
+        minHeight: touchTarget.min,
+        borderRadius: radius.input,
+        paddingVertical: spacing.smMd,
         alignItems: "center",
         justifyContent: "center",
     },

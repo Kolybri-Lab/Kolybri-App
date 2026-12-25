@@ -1,3 +1,5 @@
+import { useTheme } from "@/hooks/useThemeStore";
+import { withAlpha } from "@/themes/color";
 import Svg, { ClipPath, Defs, G, Mask, Path, Rect } from "react-native-svg";
 import { SimpleFlammeProps } from "../types";
 
@@ -9,12 +11,18 @@ export default function SimpleFlamme({
     fill,
     ...props
 }: SimpleFlammeProps = {}) {
+    const { colors, isDark } = useTheme();
     const computedWidth = width || (size ? size : 51);
     const computedHeight = height || (size ? (size * 68) / 51 : 68);
 
-    // Intentional fixed palette for the flame illustration (white fills below are SVG mask/clip primitives)
-    const lightColor = color === "orange" ? "#F4BB86" : "#BDBDBD";
-    const darkColor = color === "orange" ? "#F28931" : "#919191";
+    const lightColor =
+        color === "orange"
+            ? isDark
+                ? colors.state.streakText
+                : withAlpha(colors.state.streak, 0.55)
+            : colors.text.raised;
+    const darkColor =
+        color === "orange" ? colors.state.streak : colors.text.secondary;
 
     return (
         <Svg
