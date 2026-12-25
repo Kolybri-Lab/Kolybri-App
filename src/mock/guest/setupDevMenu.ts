@@ -1,6 +1,7 @@
 import { useErrorStore } from "@/hooks/useErrorStore";
 import { useThemeStore } from "@/hooks/useThemeStore";
 import { queryClient } from "@/provider/QueryProvider";
+import { useDevViewportStore } from "@/themes/responsive";
 import { registerDevMenuItems } from "expo-dev-menu";
 import { resetAllGuestTests } from "./guestData";
 import { isLogsEnabled, toggleLogs } from "@/utils/logger";
@@ -68,6 +69,17 @@ export async function setupDevMenu() {
                     const active = toggleLogs();
                     console.log(
                         `[DevMenu] Logs ${active ? "activés (ON)" : "désactivés (OFF)"}`
+                    );
+                    setupDevMenu();
+                },
+            },
+            {
+                name: `7. Écran : ${useDevViewportStore.getState().getCurrent().label}`,
+                shouldCollapse: true,
+                callback: () => {
+                    const preset = useDevViewportStore.getState().cycle();
+                    console.log(
+                        `[DevMenu] Viewport simulé : ${preset.label}`
                     );
                     setupDevMenu();
                 },
