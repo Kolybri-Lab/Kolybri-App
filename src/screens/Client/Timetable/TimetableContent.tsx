@@ -186,7 +186,6 @@ export default function TimetableContent() {
     return (
         <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
             <ContentFrame style={{ flex: 1, paddingHorizontal: screenX }}>
-                {/* <ViewSelector onChange={setView} value={view} /> */}
                 <View
                     style={{
                         marginTop: spacing.mdLg,
