@@ -153,9 +153,15 @@ export default function ActiveCourseCard() {
     return (
         <View style={{ width: "100%", gap: spacing.tileGap }}>
             {inClass && (
-                <View style={{ gap: spacing.xs }}>
+                <View style={{ position: "relative" }}>
                     <View
+                        pointerEvents="none"
                         style={{
+                            position: "absolute",
+                            left: 0,
+                            right: 0,
+                            bottom: "100%",
+                            marginBottom: spacing.xs,
                             flexDirection: "row",
                             alignItems: "center",
                             gap: spacing.sm,
@@ -168,16 +174,19 @@ export default function ActiveCourseCard() {
                                 width: 6,
                                 height: 6,
                                 borderRadius: radius.pill,
+                                flexShrink: 0,
                             }}
                         />
                         <Text
                             preset="title.sm"
                             emphasized
                             uppercase
+                            oneLine
                             color={colors.brand.primary}
+                            style={{ flex: 1, minWidth: 0 }}
                         >
                             {isLastCourseOfTheDay
-                                ? "Dernier cours de la journée !"
+                                ? "Dernier cours !"
                                 : message}
                         </Text>
                     </View>
@@ -204,7 +213,6 @@ export default function ActiveCourseCard() {
                     }}
                 />
             )}
-            {!inClass && !nextCourseKnown && <AnyCourse />}
         </View>
     );
 }
@@ -419,49 +427,6 @@ const NextCourse = ({ course, inClass, onPress }) => {
                 </View>
             </View>
         </ExpressivePressable>
-    );
-};
-
-const AnyCourse = () => {
-    const { colors } = useTheme();
-    const { cardPadH, cardPadV } = useResponsive();
-
-    return (
-        <View
-            style={{
-                width: "100%",
-                minHeight: 88,
-                backgroundColor: colors.surface.default,
-                borderRadius: radius.card,
-                paddingVertical: cardPadV,
-                paddingHorizontal: cardPadH,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: spacing.smMd,
-            }}
-        >
-            <View
-                style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: radius.pill,
-                    backgroundColor: colors.brand.soft,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                }}
-            >
-                <Text preset="headline.sm">🎉</Text>
-            </View>
-            <View style={{ flex: 1, gap: spacing.xxs }}>
-                <Text preset="title.md" emphasized>
-                    Aucun cours pour le moment
-                </Text>
-                <Text preset="body.md" color={colors.text.secondary}>
-                    Profites-en pour souffler un peu 😌
-                </Text>
-            </View>
-        </View>
     );
 };
 
