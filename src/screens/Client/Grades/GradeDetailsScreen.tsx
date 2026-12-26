@@ -14,11 +14,13 @@ import { useResponsive } from "@/themes/responsive";
 import { radius, spacing } from "@/themes/tokens";
 import { type FC, useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 const TypedGoBackHeader = GoBackHeader as FC<{
     onPress?: () => void;
     fallbackRoute?: string;
+    title?: string;
+    subtitle?: string;
+    buttonBackgroundColor?: string;
 }>;
 
 export function GradeDetailsScreen({
@@ -43,19 +45,18 @@ export function GradeDetailsScreen({
         : "";
 
     return (
-        <SafeAreaView
-            edges={["top"]}
+        <View
             style={[
                 styles.detailsScreenRoot,
                 { backgroundColor: colors.background.app },
             ]}
         >
             <ContentFrame style={{ paddingHorizontal: screenX }}>
-                <View style={styles.detailsScreenHeader}>
-                    <TypedGoBackHeader
-                        fallbackRoute={routesNames.client.grades.content}
-                    />
-                </View>
+                <TypedGoBackHeader
+                    title="Détail de la note"
+                    buttonBackgroundColor={colors.surface.default}
+                    fallbackRoute={routesNames.client.grades.content}
+                />
             </ContentFrame>
             <ScrollView
                 style={styles.flexOne}
@@ -74,7 +75,6 @@ export function GradeDetailsScreen({
                                 paddingHorizontal: cardPadH,
                                 paddingVertical: cardPadV,
                                 backgroundColor: colors.surface.default,
-                                borderColor: colors.border.subtle,
                             },
                         ]}
                     >
@@ -94,7 +94,6 @@ export function GradeDetailsScreen({
                             styles.detailsScreenCard,
                             {
                                 backgroundColor: colors.surface.default,
-                                borderColor: colors.border.subtle,
                             },
                         ]}
                     >
@@ -114,22 +113,19 @@ export function GradeDetailsScreen({
                 )}
                 </ContentFrame>
             </ScrollView>
-        </SafeAreaView>
+        </View>
     );
 }
 
 const styles = StyleSheet.create({
     flexOne: { flex: 1 },
     detailsScreenRoot: { flex: 1 },
-    detailsScreenHeader: {
-        paddingBottom: spacing.sm,
-    },
     detailsScreenContent: {
+        paddingTop: spacing.xs,
         paddingBottom: spacing.xl,
     },
     detailsScreenCard: {
         borderRadius: radius.card,
-        borderWidth: 1,
         padding: spacing.mdLg,
         gap: spacing.md,
     },
