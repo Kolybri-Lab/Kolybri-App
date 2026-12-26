@@ -1,4 +1,4 @@
-import { Text } from "@/components/core";
+import Text from "@/components/core/Text";
 import { type StyleProp, type TextStyle } from "react-native";
 
 export interface SubjectTitleProps {

@@ -1,4 +1,4 @@
-import { ExpressivePressable } from "@/components/ui";
+import { ExpressivePressable } from "@/components/ui/ExpressivePressable";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { iconSize, radius, spacing } from "@/themes/tokens";
