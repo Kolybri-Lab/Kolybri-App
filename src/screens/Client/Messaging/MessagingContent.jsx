@@ -1,44 +1,113 @@
 import { ScreenStack, Selector, Text, TextInput } from "@/components";
-import { BoxMascot, ErrorMascot, Search } from "@/components/svg";
+import { BoxMascot, ErrorMascot } from "@/components/svg";
+import { ContentFrame, ExpressivePressable } from "@/components/ui";
 import { useMessaging } from "@/features/messaging";
-import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
+import { useResponsive } from "@/themes/responsive";
+import { iconSize, motion, radius, spacing, touchTarget } from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
 import { formatDate } from "@/utils/date";
 import { dedupeById } from "@/utils/dedupe";
 import { useNavigation } from "@react-navigation/native";
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { Search, X } from "lucide-react-native";
+import { useEffect, memo, useCallback, useMemo, useRef, useState } from "react";
 import {
     ActivityIndicator,
-    FlatList,
     RefreshControl,
     ScrollView,
+    SectionList,
     StyleSheet,
-    TouchableOpacity,
     View,
 } from "react-native";
-import { Pressable } from "react-native-gesture-handler";
 import Animated, {
+    Easing,
     interpolate,
-    LinearTransition,
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withSpring,
     withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { runOnJS } from "react-native-worklets";
+
+const FOLDER_OPTIONS = [
+    { id: "received", name: "Reçus" },
+    { id: "sent", name: "Envoyés" },
+    { id: "draft", name: "Brouillons" },
+    { id: "archived", name: "Archivés" },
+];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function formatMonthBucketTitle(date, currentYear) {
+    const label = date.toLocaleDateString(
+        "fr-FR",
+        date.getFullYear() === currentYear
+            ? { month: "long" }
+            : { month: "long", year: "numeric" }
+    );
+    return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+function groupMessagesByTime(messages) {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const startOfToday = new Date(currentYear, now.getMonth(), now.getDate()).getTime();
+    const startOfYesterday = startOfToday - DAY_MS;
+    const weekdayOffset = (now.getDay() + 6) % 7; // Monday = 0
+    const startOfThisWeek = startOfToday - weekdayOffset * DAY_MS;
+    const startOfLastWeek = startOfThisWeek - 7 * DAY_MS;
+
+    const fixedBuckets = new Map([
+        ["today", { key: "today", title: "Aujourd'hui", data: [] }],
+        ["yesterday", { key: "yesterday", title: "Hier", data: [] }],
+        ["this-week", { key: "this-week", title: "Cette semaine", data: [] }],
+        ["last-week", { key: "last-week", title: "Semaine dernière", data: [] }],
+    ]);
+    const monthBuckets = new Map();
+
+    for (const item of messages) {
+        const d = new Date(item.date);
+        const ts = d.getTime();
+        if (ts >= startOfToday) {
+            fixedBuckets.get("today").data.push(item);
+        } else if (ts >= startOfYesterday) {
+            fixedBuckets.get("yesterday").data.push(item);
+        } else if (ts >= startOfThisWeek) {
+            fixedBuckets.get("this-week").data.push(item);
+        } else if (ts >= startOfLastWeek) {
+            fixedBuckets.get("last-week").data.push(item);
+        } else {
+            const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+            let bucket = monthBuckets.get(monthKey);
+            if (!bucket) {
+                bucket = {
+                    key: `month-${monthKey}`,
+                    title: formatMonthBucketTitle(d, currentYear),
+                    data: [],
+                };
+                monthBuckets.set(monthKey, bucket);
+            }
+            bucket.data.push(item);
+        }
+    }
+
+    const sortedMonths = Array.from(monthBuckets.entries())
+        .sort(([a], [b]) => b.localeCompare(a))
+        .map(([, bucket]) => bucket);
+
+    return [
+        ...Array.from(fixedBuckets.values()).filter((b) => b.data.length > 0),
+        ...sortedMonths,
+    ];
+}
 
 export default function MessagingContent() {
     const token = useUserStore((state) => state.token);
     const navigation = useNavigation();
-    const haptics = useHaptic("light");
-    const [displayGroup, setDisplayGroup] = useState({
-        id: "received",
-        name: "Reçus",
-    });
+    const [displayGroup, setDisplayGroup] = useState(FOLDER_OPTIONS[0]);
     const {
         state: messagingState,
         isLoading,
@@ -52,11 +121,25 @@ export default function MessagingContent() {
         itemsPerPage: 20,
     });
     const { colors } = useTheme();
+    const { screenX, headerBtnSize, ms } = useResponsive();
+    const reducedMotion = useReducedMotion();
+    const stateIllustrationSize = ms(240);
 
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
+    const [headerWidth, setHeaderWidth] = useState(0);
 
     const inputRef = useRef(null);
+    const searchProgress = useSharedValue(0);
+    const searchPressScale = useSharedValue(1);
+
+    useEffect(() => {
+        if (!isSearchOpen) return;
+        const timer = setTimeout(() => {
+            inputRef.current?.focus();
+        }, reducedMotion ? 0 : 260);
+        return () => clearTimeout(timer);
+    }, [isSearchOpen, reducedMotion]);
 
     const messages = useMemo(() => {
         const flat =
@@ -74,51 +157,140 @@ export default function MessagingContent() {
         });
     }, [messagingState.data, displayGroup.id, searchQuery]);
 
+    const sections = useMemo(
+        () => groupMessagesByTime(messages),
+        [messages]
+    );
+
     const renderMessageItem = useCallback(
-        ({ item, index }) => (
+        ({ item, index, section }) => (
             <MessageItem
                 item={item}
                 index={index}
-                messages={messages}
+                totalCount={section.data.length}
                 navigation={navigation}
                 token={token}
                 recoveryType={displayGroup.id}
             />
         ),
-        [messages, navigation, token, displayGroup.id]
+        [navigation, token, displayGroup.id]
     );
 
-    const transitionProgress = useSharedValue(0); // 0: button ; 1: input
-    const pressScale = useSharedValue(1);
+    const renderSectionHeader = useCallback(
+        ({ section }) => {
+            const isFirst = sections[0]?.key === section.key;
+            return (
+                <Text
+                    preset="title.sm"
+                    emphasized
+                    uppercase
+                    color={colors.text.primary}
+                    style={{
+                        paddingHorizontal: spacing.sm,
+                        marginTop: isFirst ? 0 : spacing.sectionGap,
+                        marginBottom: spacing.tileGap,
+                    }}
+                >
+                    {section.title}
+                </Text>
+            );
+        },
+        [sections, colors.text.primary]
+    );
 
-    const containerStyle = useAnimatedStyle(() => ({
-        flexShrink: 1,
-        borderRadius: interpolate(transitionProgress.value, [0, 1], [30, 10]),
-        transform: [{ scale: pressScale.value }],
-    }));
-
-    const inputStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(transitionProgress.value, [0.7, 1], [0, 1]),
-    }));
-    const buttonTextStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(transitionProgress.value, [1, 0.03], [0, 1]),
-    }));
-
-    const openSearch = () => {
-        haptics();
+    const openSearch = useCallback(() => {
         setIsSearchOpen(true);
-        inputRef.current?.focus();
-        transitionProgress.value = withTiming(1, { duration: 250 });
-    };
-    const closeSearch = () => {
+        searchPressScale.value = reducedMotion
+            ? 1
+            : withSpring(1, motion.spring.spatialSettle);
+        searchProgress.value = reducedMotion
+            ? 1
+            : withTiming(1, {
+                  duration: 380,
+                  easing: Easing.bezier(0.2, 1.12, 0.32, 1),
+              });
+    }, [searchProgress, searchPressScale, reducedMotion]);
+
+    const closeSearch = useCallback(() => {
         inputRef.current?.blur();
         setSearchQuery("");
-        transitionProgress.value = withTiming(0, { duration: 250 }, (finished) => {
-            if (finished) {
-                runOnJS(setIsSearchOpen)(false);
-            }
-        });
-    };
+        setIsSearchOpen(false);
+        searchPressScale.value = reducedMotion
+            ? 1
+            : withSpring(1, motion.spring.spatialSettle);
+        searchProgress.value = reducedMotion
+            ? 0
+            : withTiming(0, {
+                  duration: 240,
+                  easing: Easing.out(Easing.cubic),
+              });
+    }, [searchProgress, searchPressScale, reducedMotion]);
+
+    const handleHeaderLayout = useCallback((event) => {
+        const nextWidth = event.nativeEvent.layout.width;
+        if (nextWidth > 0) {
+            setHeaderWidth(nextWidth);
+        }
+    }, []);
+
+    const selectorWrapStyle = useAnimatedStyle(() => {
+        const travel = headerWidth > 0 ? Math.max(40, (headerWidth - headerBtnSize) * 0.35) : 48;
+        return {
+            opacity: interpolate(searchProgress.value, [0, 0.55], [1, 0], "clamp"),
+            transform: [
+                {
+                    translateX: interpolate(
+                        searchProgress.value,
+                        [0, 1],
+                        [0, -travel],
+                        "clamp"
+                    ),
+                },
+            ],
+        };
+    });
+
+    const searchPillStyle = useAnimatedStyle(() => {
+        const targetWidth = headerWidth > 0 ? headerWidth : headerBtnSize;
+        return {
+            width: interpolate(
+                searchProgress.value,
+                [0, 1],
+                [headerBtnSize, targetWidth]
+            ),
+            height: headerBtnSize,
+            borderRadius: headerBtnSize / 2,
+            transform: [{ scale: searchPressScale.value }],
+        };
+    });
+
+    const handleSearchPressIn = useCallback(() => {
+        if (reducedMotion || isSearchOpen) return;
+        searchPressScale.value = withSpring(0.9, motion.spring.spatialFast);
+    }, [searchPressScale, reducedMotion, isSearchOpen]);
+
+    const handleSearchPressOut = useCallback(() => {
+        searchPressScale.value = reducedMotion
+            ? 1
+            : withSpring(1, motion.spring.spatialSettle);
+    }, [searchPressScale, reducedMotion]);
+
+    const searchIconStyle = useAnimatedStyle(() => ({
+        left: interpolate(
+            searchProgress.value,
+            [0, 1],
+            [(headerBtnSize - iconSize.md) / 2, spacing.md],
+            "clamp"
+        ),
+    }));
+
+    const searchInputLayerStyle = useAnimatedStyle(() => ({
+        opacity: interpolate(searchProgress.value, [0.4, 1], [0, 1], "clamp"),
+    }));
+
+    const searchCloseStyle = useAnimatedStyle(() => ({
+        opacity: interpolate(searchProgress.value, [0.55, 1], [0, 1], "clamp"),
+    }));
 
     const handleLoadMore = () => {
         if (hasNextPage && !isFetchingNextPage && !isLoading) {
@@ -129,13 +301,13 @@ export default function MessagingContent() {
     // Fullscreen loading placeholder (TODO: remplacer par animation dédiée)
     if (messagingState.status === "loading") {
         return (
-            <ScreenStack horizontalSpacing={16}>
+            <ScreenStack horizontalSpacing={screenX}>
                 <View
                     style={{
                         flex: 1,
                         alignItems: "center",
                         justifyContent: "center",
-                        gap: 12,
+                        gap: spacing.smMd,
                     }}
                 >
                     <ActivityIndicator size="large" color={colors.brand.primary} />
@@ -150,18 +322,18 @@ export default function MessagingContent() {
     // Fullscreen error placeholder (TODO: remplacer par animation dédiée)
     if (messagingState.status === "error") {
         return (
-            <ScreenStack horizontalSpacing={16}>
+            <ScreenStack horizontalSpacing={screenX}>
                 <View
                     style={{
                         flex: 1,
                         alignItems: "center",
                         justifyContent: "center",
-                        paddingHorizontal: 24,
-                        gap: 14,
+                        paddingHorizontal: spacing.lg,
+                        gap: spacing.smMd,
                     }}
                 >
-                    <ErrorMascot size={280} />
-                    <Text preset="heading.section" weight="bold" align="center">
+                    <ErrorMascot size={stateIllustrationSize} />
+                    <Text preset="title.lg" emphasized align="center">
                         Impossible de charger les messages
                     </Text>
                     <Text preset="body.md" align="center" color={colors.text.secondary}>
@@ -170,19 +342,25 @@ export default function MessagingContent() {
                             : messagingState.error?.message ||
                               "Une erreur est survenue lors du chargement des messages."}
                     </Text>
-                    <TouchableOpacity
+                    <ExpressivePressable
+                        variant="button"
+                        rippleColor={colors.text.onBrand}
+                        accessibilityRole="button"
                         onPress={() => refetch()}
                         style={{
                             backgroundColor: colors.brand.primary,
-                            paddingHorizontal: 20,
-                            paddingVertical: 10,
-                            borderRadius: 12,
+                            paddingHorizontal: spacing.mdLg,
+                            paddingVertical: spacing.smMd,
+                            minHeight: touchTarget.min,
+                            borderRadius: radius.input,
+                            alignItems: "center",
+                            justifyContent: "center",
                         }}
                     >
-                        <Text preset="control.sm" color={colors.text.onBrand}>
+                        <Text preset="label.lg" emphasized color={colors.text.onBrand}>
                             Réessayer
                         </Text>
-                    </TouchableOpacity>
+                    </ExpressivePressable>
                 </View>
             </ScreenStack>
         );
@@ -191,7 +369,7 @@ export default function MessagingContent() {
     // Fullscreen empty placeholder (TODO: remplacer par animation dédiée)
     if (messagingState.status === "empty") {
         return (
-            <ScreenStack horizontalSpacing={16}>
+            <ScreenStack horizontalSpacing={screenX}>
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     refreshControl={
@@ -204,12 +382,12 @@ export default function MessagingContent() {
                         flexGrow: 1,
                         alignItems: "center",
                         justifyContent: "center",
-                        paddingHorizontal: 24,
-                        gap: 12,
+                        paddingHorizontal: spacing.lg,
+                        gap: spacing.smMd,
                     }}
                 >
-                    <BoxMascot size={280} />
-                    <Text preset="heading.section" weight="bold" align="center">
+                    <BoxMascot size={stateIllustrationSize} />
+                    <Text preset="title.lg" emphasized align="center">
                         Aucun message pour le moment
                     </Text>
                     <Text preset="body.md" align="center" color={colors.text.secondary}>
@@ -221,223 +399,242 @@ export default function MessagingContent() {
     }
 
     return (
-        <ScreenStack horizontalSpacing={16}>
-            <SafeAreaView>
-                <Animated.View
-                    layout={LinearTransition.duration(250)}
-                    style={[
-                        {
-                            backgroundColor: colors.surface.raised,
-                            alignSelf: "center",
-                            paddingVertical: 12,
-                            paddingHorizontal: 18,
-                            marginVertical: 20,
-                        },
-                        containerStyle,
-                    ]}
-                >
-                    <Animated.View
-                        style={buttonTextStyle}
-                        pointerEvents={isSearchOpen ? "none" : "auto"}
-                    >
-                        <Pressable
-                            style={{
-                                alignItems: "center",
-                                justifyContent: "center",
-                                flexDirection: "row",
-                                gap: 8,
-                                maxWidth: "100%",
-                            }}
-                            onPress={openSearch}
-                            disabled={isSearchOpen}
-                            onPressIn={() => {
-                                pressScale.value = withSpring(0.82, {
-                                    damping: 10,
-                                    stiffness: 140,
-                                    mass: 0.7,
-                                });
-                            }}
-                            onPressOut={() => {
-                                pressScale.value = withSpring(1, {
-                                    damping: 12,
-                                    stiffness: 170,
-                                    mass: 1.1,
-                                });
-                            }}
-                            onLongPress={() => {
-                                haptics();
-                                pressScale.value = withSpring(1, {
-                                    damping: 12,
-                                    stiffness: 170,
-                                    mass: 1.1,
-                                });
-                            }}
-                        >
-                            <Search size={18} fill={colors.text.primary} />
-                            <Text
-                                preset="control.md"
-                                numberOfLines={1}
-                                adjustsFontSizeToFit
-                                minimumFontScale={0.8}
-                                style={{ flexShrink: 1 }}
-                            >
-                                Rechercher dans les messages
-                            </Text>
-                        </Pressable>
-                    </Animated.View>
-                    {isSearchOpen && (
-                        <Animated.View
-                            style={[
-                                StyleSheet.absoluteFill,
-                                inputStyle,
-                                {
-                                    flexDirection: "row",
-                                    alignItems: "center",
-                                    justifyContent: "space-between",
-                                },
-                            ]}
-                        >
-                            <TextInput
-                                autoFocus
-                                style={{
-                                    height: "100%",
-                                    paddingLeft: 16,
-                                    flex: 1,
-                                    color: colors.text.primary,
-                                }}
-                                placeholder="Nom de prof. ou sujet..."
-                                placeholderTextColor={colors.text.secondary}
-                                onBlur={() => inputRef.current?.blur()}
-                                onChangeText={setSearchQuery}
-                                value={searchQuery}
-                            />
-                            <Pressable
-                                style={{ paddingRight: 24 }}
-                                onPress={closeSearch}
-                                hitSlop={10}
-                            >
-                                <Text>Annuler</Text>
-                            </Pressable>
-                        </Animated.View>
-                    )}
-                </Animated.View>
-            </SafeAreaView>
-
-            <View
-                style={{
-                    alignItems: "baseline",
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    gap: 10,
-                }}
-            >
-                <Text
-                    preset="heading.page"
-                    oneLine
-                    style={{ marginBottom: 18, flexShrink: 0 }}
-                >
-                    Boîte de réception
-                </Text>
-                <View
-                    style={{
-                        zIndex: 100,
-                        minWidth: 0,
-                        flexShrink: 1,
-                    }}
-                >
-                    <Selector
-                        type="dropdown"
-                        options={[
-                            { id: "received", name: "Reçus" },
-                            { id: "sent", name: "Envoyés" },
-                            { id: "draft", name: "Brouillons" },
-                            { id: "archived", name: "Archivés" },
-                        ]}
-                        value={displayGroup}
-                        onSelect={(item) => setDisplayGroup(item)}
-                        minWidth={180}
-                        selectorPosition="right"
-                    />
-                </View>
-            </View>
-            <FlatList
-                data={messages}
-                keyExtractor={(item) => item.id.toString()}
-                contentContainerStyle={{ gap: 4 }}
-                renderItem={renderMessageItem}
-                onEndReached={handleLoadMore}
-                onEndReachedThreshold={0.5}
-                style={{ flex: 1 }}
-                refreshControl={
-                    <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
-                }
-                showsVerticalScrollIndicator={false}
-                ListEmptyComponent={
-                    // Demi-screen empty placeholder (recherche sans résultat OU dossier/catégorie vide) (TODO: animation)
+        <ScreenStack horizontalSpacing={0}>
+            <ContentFrame style={{ flex: 1, paddingHorizontal: screenX }}>
+                <SafeAreaView edges={["top"]}>
                     <View
+                        onLayout={handleHeaderLayout}
                         style={{
-                            paddingVertical: 48,
-                            paddingHorizontal: 24,
+                            flexDirection: "row",
                             alignItems: "center",
-                            justifyContent: "center",
-                            gap: 8,
+                            justifyContent: "space-between",
+                            gap: spacing.sm,
+                            marginTop: spacing.mdLg,
+                            marginBottom: spacing.heroGap,
+                            minHeight: headerBtnSize,
+                            position: "relative",
                         }}
                     >
-                        <BoxMascot size={220} />
-                        {searchQuery.trim().length > 0 ? (
-                            <>
-                                <Text preset="cardTitle.md" align="center">
-                                    Aucun résultat
-                                </Text>
+                        <Animated.View
+                            pointerEvents={isSearchOpen ? "none" : "auto"}
+                            style={[
+                                {
+                                    flex: 1,
+                                    minWidth: 0,
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    paddingRight: headerBtnSize + spacing.sm,
+                                    zIndex: 10,
+                                },
+                                selectorWrapStyle,
+                            ]}
+                        >
+                            <Selector
+                                type="dropdown"
+                                options={FOLDER_OPTIONS}
+                                value={displayGroup}
+                                onSelect={(item) => setDisplayGroup(item)}
+                                minWidth={180}
+                            />
+                        </Animated.View>
+
+                        <Animated.View
+                            style={[
+                                {
+                                    position: "absolute",
+                                    right: 0,
+                                    height: headerBtnSize,
+                                    backgroundColor: colors.surface.default,
+                                    overflow: "hidden",
+                                    justifyContent: "center",
+                                    zIndex: 20,
+                                },
+                                searchPillStyle,
+                            ]}
+                        >
+                            <Animated.View
+                                pointerEvents="none"
+                                style={[
+                                    {
+                                        position: "absolute",
+                                        width: iconSize.md,
+                                        height: iconSize.md,
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                    },
+                                    searchIconStyle,
+                                ]}
+                            >
+                                <Search
+                                    size={iconSize.md}
+                                    strokeWidth={2.2}
+                                    color={
+                                        isSearchOpen
+                                            ? colors.text.secondary
+                                            : colors.brand.primary
+                                    }
+                                />
+                            </Animated.View>
+
+                            <Animated.View
+                                pointerEvents={isSearchOpen ? "auto" : "none"}
+                                style={[
+                                    {
+                                        flex: 1,
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        paddingLeft:
+                                            spacing.md +
+                                            iconSize.md +
+                                            spacing.sm,
+                                        paddingRight: spacing.xs,
+                                    },
+                                    searchInputLayerStyle,
+                                ]}
+                            >
+                                <TextInput
+                                    ref={inputRef}
+                                    editable={isSearchOpen}
+                                    style={{
+                                        flex: 1,
+                                        height: headerBtnSize,
+                                        paddingVertical: 0,
+                                        includeFontPadding: true,
+                                        textAlignVertical: "center",
+                                        color: colors.text.primary,
+                                    }}
+                                    placeholder="Nom de prof. ou sujet..."
+                                    placeholderTextColor={colors.text.secondary}
+                                    returnKeyType="search"
+                                    onChangeText={setSearchQuery}
+                                    value={searchQuery}
+                                />
+                                <Animated.View style={searchCloseStyle}>
+                                    <ExpressivePressable
+                                        variant="icon"
+                                        radiusMorph={[
+                                            headerBtnSize / 2,
+                                            radius.input,
+                                        ]}
+                                        onPress={closeSearch}
+                                        hitSlop={spacing.xs}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Fermer la recherche"
+                                        style={{
+                                            width: headerBtnSize - spacing.sm,
+                                            height: headerBtnSize - spacing.sm,
+                                            borderRadius: radius.pill,
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                        }}
+                                    >
+                                        <X
+                                            size={iconSize.sm}
+                                            color={colors.text.secondary}
+                                        />
+                                    </ExpressivePressable>
+                                </Animated.View>
+                            </Animated.View>
+
+                            {!isSearchOpen ? (
+                                <ExpressivePressable
+                                    variant="icon"
+                                    radiusMorph={[headerBtnSize / 2, radius.input]}
+                                    onPress={openSearch}
+                                    onPressIn={handleSearchPressIn}
+                                    onPressOut={handleSearchPressOut}
+                                    hitSlop={spacing.xs}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Rechercher dans les messages"
+                                    style={StyleSheet.absoluteFill}
+                                />
+                            ) : null}
+                        </Animated.View>
+                    </View>
+                </SafeAreaView>
+                <SectionList
+                    sections={sections}
+                    keyExtractor={(item) => item.id.toString()}
+                    stickySectionHeadersEnabled={false}
+                    renderSectionHeader={renderSectionHeader}
+                    renderItem={renderMessageItem}
+                    onEndReached={handleLoadMore}
+                    onEndReachedThreshold={0.5}
+                    style={{ flex: 1 }}
+                    refreshControl={
+                        <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
+                    }
+                    showsVerticalScrollIndicator={false}
+                    ListEmptyComponent={
+                        // Demi-screen empty placeholder (recherche sans résultat OU dossier/catégorie vide) (TODO: animation)
+                        <View
+                            style={{
+                                paddingVertical: spacing.xxl,
+                                paddingHorizontal: spacing.lg,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: spacing.sm,
+                            }}
+                        >
+                            <BoxMascot size={ms(200)} />
+                            {searchQuery.trim().length > 0 ? (
+                                <>
+                                    <Text preset="title.md" emphasized align="center">
+                                        Aucun résultat
+                                    </Text>
+                                    <Text
+                                        preset="body.md"
+                                        align="center"
+                                        color={colors.text.secondary}
+                                    >
+                                        Aucun message ne correspond à « {searchQuery} ».
+                                    </Text>
+                                </>
+                            ) : (
                                 <Text
-                                    preset="body.md"
+                                    preset="title.md"
                                     align="center"
                                     color={colors.text.secondary}
                                 >
-                                    Aucun message ne correspond à « {searchQuery} ».
+                                    {displayGroup.id === "received"
+                                        ? "Aucun message reçu"
+                                        : displayGroup.id === "sent"
+                                          ? "Aucun message envoyé"
+                                          : displayGroup.id === "draft"
+                                            ? "Aucun message brouillon"
+                                            : displayGroup.id === "archived"
+                                              ? "Aucun message archivé"
+                                              : `Aucun message dans le dossier ${displayGroup.name}`}
                                 </Text>
-                            </>
-                        ) : (
-                            <Text
-                                preset="cardTitle.md"
-                                align="center"
-                                color={colors.text.secondary}
-                            >
-                                {displayGroup.id === "received"
-                                    ? "Aucun message reçu"
-                                    : displayGroup.id === "sent"
-                                      ? "Aucun message envoyé"
-                                      : displayGroup.id === "draft"
-                                        ? "Aucun message brouillon"
-                                        : displayGroup.id === "archived"
-                                          ? "Aucun message archivé"
-                                          : `Aucun message dans le dossier ${displayGroup.name}`}
-                            </Text>
-                        )}
-                    </View>
-                }
-                ListFooterComponent={
-                    <View>
-                        {isFetchingNextPage ? (
-                            <ActivityIndicator size="small" />
-                        ) : null}
-                        <View style={{ height: 25 }} />
-                    </View>
-                }
-            />
+                            )}
+                        </View>
+                    }
+                    ListFooterComponent={
+                        <View>
+                            {isFetchingNextPage ? (
+                                <ActivityIndicator size="small" />
+                            ) : null}
+                            <View style={{ height: spacing.xl }} />
+                        </View>
+                    }
+                />
+            </ContentFrame>
         </ScreenStack>
     );
 }
 
 const MessageItem = memo(
-    ({ item, index, navigation, messages, token, recoveryType }) => {
-    const BORDER_RADIUS_EXT = 28;
-    const BORDER_RADIUS_INT = 6;
-
+    ({ item, index, totalCount, navigation, token, recoveryType }) => {
     const { colors } = useTheme();
+    const { cardPadH, cardPadV } = useResponsive();
+    const isUnread = !item.read;
 
     return (
-        <TouchableOpacity
+        <ExpressivePressable
+            variant="card"
+            radiusMorph={false}
+            accessibilityRole="button"
+            accessibilityLabel={`${isUnread ? "Non lu, " : ""}${item.sender.fullName}, ${item.subject}`}
             onPress={() =>
                 navigation.navigate(routesNames.client.messaging.details, {
                     token: token,
@@ -447,47 +644,58 @@ const MessageItem = memo(
             }
             style={{
                 backgroundColor: colors.surface.default,
-                paddingVertical: 16,
-                paddingHorizontal: 18,
+                minHeight: 64,
+                marginTop: index === 0 ? 0 : spacing.tileGap,
+                paddingVertical: cardPadV,
+                paddingHorizontal: cardPadH,
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 12,
+                gap: spacing.smMd,
                 ...dynamicBorderRadius(
                     index,
-                    messages.length,
-                    BORDER_RADIUS_INT,
-                    BORDER_RADIUS_EXT
+                    totalCount,
+                    radius.tile,
+                    radius.card
                 ),
             }}
         >
             <View
                 style={{
-                    width: 37,
-                    height: 37,
-                    borderRadius: 18,
-                    backgroundColor: colors.brand.primary,
+                    width: 40,
+                    height: 40,
+                    borderRadius: radius.pill,
+                    backgroundColor: isUnread
+                        ? colors.brand.primary
+                        : colors.surface.muted,
                     alignItems: "center",
                     justifyContent: "center",
                     flexShrink: 0,
                 }}
             >
-                <Text preset="control.md" color={colors.text.onBrand}>
+                <Text
+                    preset="label.lg"
+                    emphasized
+                    color={isUnread ? colors.text.onBrand : colors.text.secondary}
+                >
                     {item.sender.initials ?? "??"}
                 </Text>
             </View>
 
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
                 <View
                     style={{
                         flexDirection: "row",
                         alignItems: "center",
                         justifyContent: "space-between",
+                        gap: spacing.sm,
                     }}
                 >
                     <Text
-                        preset="cardTitle.md"
+                        preset="title.md"
+                        emphasized
+                        uppercase
                         oneLine
-                        style={{ flexShrink: 1, textTransform: "uppercase" }}
+                        style={{ flex: 1, minWidth: 0 }}
                     >
                         {item.sender.fullName}
                     </Text>
@@ -495,32 +703,37 @@ const MessageItem = memo(
                         style={{
                             flexDirection: "row",
                             alignItems: "center",
-                            gap: 6,
+                            gap: spacing.xs,
+                            flexShrink: 0,
                         }}
                     >
                         <Text
                             oneLine
-                            preset="meta.md"
-                            style={{ flexShrink: 0, marginLeft: 20 }}
+                            preset="body.sm"
+                            color={colors.text.secondary}
                         >
                             {formatDate(new Date(item.date), "fullDate")}
                         </Text>
                         {!item.read && (
                             <View
                                 style={{
-                                    width: 10,
-                                    height: 10,
+                                    width: 8,
+                                    height: 8,
                                     backgroundColor: colors.brand.primary,
-                                    borderRadius: 5,
+                                    borderRadius: radius.pill,
                                 }}
                             />
                         )}
                     </View>
                 </View>
-                <Text preset="body.md" oneLine>
+                <Text
+                    preset="body.sm"
+                    color={item.read ? colors.text.secondary : colors.text.primary}
+                    oneLine
+                >
                     {item.subject}
                 </Text>
             </View>
-        </TouchableOpacity>
+        </ExpressivePressable>
     );
 });
