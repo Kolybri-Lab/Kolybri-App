@@ -238,29 +238,34 @@ function Selector<T extends SelectorOption = SelectorOption>(props: SelectorProp
     const triggerRef = useRef<ComponentRef<typeof View>>(null);
 
     const transitionProgress = useSharedValue(0);
+    const chevronProgress = useSharedValue(0);
     const opacityProgress = useSharedValue(0);
 
     const closeDropdown = useCallback(() => {
         setIsDeployed(false);
         if (reducedMotion) {
             transitionProgress.value = 0;
+            chevronProgress.value = 0;
             opacityProgress.value = 0;
             return;
         }
+        chevronProgress.value = withSpring(0, motion.spring.spatialFast);
         transitionProgress.value = withSpring(0, motion.spring.spatial);
         opacityProgress.value = withTiming(0, { duration: motion.duration.fast });
-    }, [transitionProgress, opacityProgress, reducedMotion]);
+    }, [transitionProgress, chevronProgress, opacityProgress, reducedMotion]);
 
     const openDropdown = useCallback(() => {
         const show = () => {
             setIsDeployed(true);
             if (reducedMotion) {
                 transitionProgress.value = 1;
+                chevronProgress.value = 1;
                 opacityProgress.value = 1;
                 return;
             }
+            chevronProgress.value = withSpring(1, motion.spring.spatialFast);
             transitionProgress.value = withSpring(1, motion.spring.spatial);
-            opacityProgress.value = withTiming(1, { duration: motion.duration.normal });
+            opacityProgress.value = withTiming(1, { duration: motion.duration.fast });
         };
         if (triggerRef.current) {
             triggerRef.current.measureInWindow((x, y, width, height) => {
@@ -270,7 +275,7 @@ function Selector<T extends SelectorOption = SelectorOption>(props: SelectorProp
         } else {
             show();
         }
-    }, [transitionProgress, opacityProgress, reducedMotion]);
+    }, [transitionProgress, chevronProgress, opacityProgress, reducedMotion]);
 
     const handlePress = useCallback(() => {
         if (disabled) return;
@@ -296,7 +301,7 @@ function Selector<T extends SelectorOption = SelectorOption>(props: SelectorProp
     }, [closeDropdown, props]);
 
     const chevronStyle = useAnimatedStyle(() => ({
-        transform: [{ rotate: `${interpolate(transitionProgress.value, [0, 1], [0, 180])}deg` }],
+        transform: [{ rotate: `${interpolate(chevronProgress.value, [0, 1], [0, 180])}deg` }],
     }));
     const dropDownStyle = useAnimatedStyle(() => ({
         opacity: opacityProgress.value,

@@ -26,7 +26,7 @@ export const radius = {
     sm: 8, // S — compact chips, concentric icon wraps, attachments
     input: 12, // M — inputs, buttons
     md: 16, // L — compact secondary containers
-    card: 20, // L-increased (M3E) — main cards, Hero cards, council bar
+    card: 16, // L (M3E) — main cards, Hero cards, council bar (matches 16dp cardPadH)
     lg: 24, // legacy compatibility for unmigrated screens
     modal: 28, // XL (M3E official) — modals & sheets
     pill: 999, // full pill / circular buttons
@@ -81,8 +81,12 @@ export const motion = {
         exitMs: 130,
     },
     spring: {
-        spatial: { damping: 20, stiffness: 380 },
-        spatialSettle: { damping: 18, stiffness: 320 },
+        // M3E Spatial Fast (ζ ≈ 0.90): snappy press feedback, chevrons, micro-controls.
+        spatialFast: { damping: 54, stiffness: 900 },
+        // M3E Spatial Default (ζ ≈ 0.81): controlled menus, pills, layout transitions.
+        spatial: { damping: 36, stiffness: 500 },
+        // M3E Spatial Settle (ζ ≈ 0.88): smooth release / return transitions.
+        spatialSettle: { damping: 36, stiffness: 420 },
     },
     effect: {
         enter: [0.2, 0, 0, 1] as const,

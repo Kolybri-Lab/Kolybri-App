@@ -37,7 +37,7 @@ export interface TextProps extends Omit<RNTextProps, "style"> {
     weight?: FontWeight;
     /** Material 3 Expressive emphasized variant (shifts weight to emphasizedWeight). */
     emphasized?: boolean;
-    /** Applies uppercase transform with balanced eyebrow tracking. */
+    /** Applies uppercase transform (adds +0.6 eyebrow tracking on small presets ≤ 12px). */
     uppercase?: boolean;
     size?: number;
     color?: string;
@@ -93,9 +93,10 @@ export default function Text({
         }
 
         const hasExplicitTracking = flattenedStyle?.letterSpacing !== undefined;
-        const resolvedTracking = uppercase
-            ? UPPERCASE_TRACKING
-            : presetDef.letterSpacing;
+        const resolvedTracking =
+            uppercase && presetDef.fontSize <= 12
+                ? UPPERCASE_TRACKING
+                : presetDef.letterSpacing;
 
         const baseStyle: TextStyle = {
             fontFamily: resolvedFontFamily,

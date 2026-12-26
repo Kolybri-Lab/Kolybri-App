@@ -114,7 +114,7 @@ export function ExpressivePressable({
             if (!disabled) {
                 pressed.value = reducedMotion
                     ? 1
-                    : withSpring(1, motion.spring.spatial);
+                    : withSpring(1, motion.spring.spatialFast);
             }
             onPressIn?.(event);
         },
