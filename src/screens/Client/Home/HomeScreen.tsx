@@ -1,5 +1,6 @@
 import { ScreenStack, Text } from "@/components";
 import { BoxMascot, ErrorMascot } from "@/components/svg";
+import { ContentFrame, ExpressivePressable } from "@/components/ui";
 import { useGrades } from "@/features/grades";
 import ActiveCourseCard from "@/features/home/components/ActiveCourseCard";
 import GeneralAveragePreview from "@/features/home/components/GeneralAveragePreview";
@@ -15,6 +16,8 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { GuestTestButtons } from "@/mock/guest/components";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
+import { useResponsive } from "@/themes/responsive";
+import { getTintAlpha, radius, spacing, touchTarget } from "@/themes/tokens";
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ComponentType, useCallback, useState } from "react";
@@ -22,10 +25,8 @@ import {
     ActivityIndicator,
     Image,
     type ImageSourcePropType,
-    Pressable,
     RefreshControl,
     ScrollView,
-    TouchableOpacity,
     View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -38,7 +39,9 @@ const GuestTestButtonsView = GuestTestButtons as ComponentType<any>;
 
 export default function HomeScreen() {
     const navigation = useNavigation<any>();
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
+    const { screenX, ms } = useResponsive();
     const token = useUserStore((state) => state.token);
     const profile = useUserStore((state) => state.profile);
 
@@ -96,13 +99,14 @@ export default function HomeScreen() {
         [localPhotoUri]
     );
     const insets = useSafeAreaInsets();
+    const mascotSize = ms(370);
+    const stateIllustrationSize = ms(240);
 
     return (
         <ScreenStackView>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 scrollEventThrottle={16}
-                contentContainerStyle={{ paddingHorizontal: 20 }}
                 refreshControl={
                     <RefreshControl
                         progressViewOffset={insets.top}
@@ -111,105 +115,109 @@ export default function HomeScreen() {
                     />
                 }
             >
-                <SafeAreaView
-                    style={{
-                        marginTop: 10,
-                    }}
-                >
-                    <HomeMascot
-                        size={370}
+                <ContentFrame style={{ paddingHorizontal: screenX }}>
+                    <SafeAreaView
+                        edges={["top"]}
                         style={{
-                            position: "absolute",
-                            top: -60,
-                            right: -142,
-                        }}
-                    />
-
-                    <Pressable
-                        style={{
-                            overflow: "hidden",
-                            borderRadius: 16,
-                            marginBottom: 18,
-                            //opacity: showsPhoto ? 0.85 : 1,
-                            borderColor: withAlpha(colors.brand.primary, 0.35),
-                            borderWidth: 1.5,
-                            width: 46,
-                            height: 46,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            backgroundColor: showsPhoto
-                                ? colors.surface.default
-                                : withAlpha(colors.brand.primary, 0.14),
-                        }}
-                        onPress={() =>
-                            navigation.navigate(
-                                routesNames.navigators.settings,
-                                {
-                                    screen: routesNames.settings.home,
-                                }
-                            )
-                        }
-                    >
-                        {!showsPhoto ? (
-                            <Text
-                                preset="heading.page"
-                                size={17}
-                                weight="bold"
-                                color={colors.brand.primary}
-                            >
-                                {initials}
-                            </Text>
-                        ) : (
-                            <Image
-                                source={getProfileImageSource()}
-                                style={{
-                                    width: 46,
-                                    height: 46,
-                                    transform: [{ scale: 1.2 }],
-                                }}
-                            />
-                        )}
-                    </Pressable>
-
-                    <View
-                        pointerEvents="none"
-                        style={{
-                            flexDirection: "row",
-                            justifyContent: "space-between",
-                            alignItems: "flex-start",
-                            marginTop: 10,
+                            marginTop: spacing.smMd,
                         }}
                     >
-                        <View style={{ flex: 1, marginRight: 10 }}>
-                            <Text
-                                preset="heading.hero"
-                                size={26}
-                                weight="medium"
-                                color={withAlpha(colors.text.primary, 0.4)}
-                                style={{ lineHeight: 25 }}
-                            >
-                                {greetingMessage}
-                            </Text>
-                            <Text
-                                preset="heading.hero"
-                                size={38}
-                                family="petrona"
-                                weight="semibold"
-                                style={{ letterSpacing: 0.3 }}
-                            >
-                                {name}
-                            </Text>
+                        <HomeMascot
+                            size={mascotSize}
+                            style={{
+                                position: "absolute",
+                                top: -Math.round(mascotSize * 0.16),
+                                right: -Math.round(mascotSize * 0.38),
+                            }}
+                        />
+
+                        <ExpressivePressable
+                            variant="icon"
+                            radiusMorph={[radius.md, radius.sm]}
+                            accessibilityRole="button"
+                            accessibilityLabel="Ouvrir les paramètres"
+                            style={{
+                                borderRadius: radius.md,
+                                marginBottom: spacing.md,
+                                borderColor: withAlpha(
+                                    colors.brand.primary,
+                                    tint.border
+                                ),
+                                borderWidth: 1.5,
+                                width: touchTarget.comfortable,
+                                height: touchTarget.comfortable,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                backgroundColor: showsPhoto
+                                    ? colors.surface.default
+                                    : withAlpha(
+                                          colors.brand.primary,
+                                          tint.soft
+                                      ),
+                            }}
+                            onPress={() =>
+                                navigation.navigate(
+                                    routesNames.navigators.settings,
+                                    {
+                                        screen: routesNames.settings.home,
+                                    }
+                                )
+                            }
+                        >
+                            {!showsPhoto ? (
+                                <Text
+                                    preset="title.md"
+                                    emphasized
+                                    color={colors.brand.primary}
+                                >
+                                    {initials}
+                                </Text>
+                            ) : (
+                                <Image
+                                    source={getProfileImageSource()}
+                                    style={{
+                                        width: touchTarget.comfortable,
+                                        height: touchTarget.comfortable,
+                                        transform: [{ scale: 1.2 }],
+                                    }}
+                                />
+                            )}
+                        </ExpressivePressable>
+
+                        <View
+                            pointerEvents="none"
+                            style={{
+                                flexDirection: "row",
+                                justifyContent: "space-between",
+                                alignItems: "flex-start",
+                                marginTop: spacing.sm,
+                            }}
+                        >
+                            <View style={{ flex: 1, marginRight: spacing.sm }}>
+                                <Text
+                                    preset="headline.sm"
+                                    color={colors.text.secondary}
+                                >
+                                    {greetingMessage}
+                                </Text>
+                                <Text
+                                    preset="display.sm"
+                                    family="petrona"
+                                    weight="semibold"
+                                >
+                                    {name}
+                                </Text>
+                            </View>
                         </View>
-                    </View>
-                </SafeAreaView>
+                    </SafeAreaView>
                     {homeStatus === "loading" ? (
                         // Demi-screen loading placeholder (TODO: remplacer par animation dédiée)
                         <View
                             style={{
-                                paddingVertical: 64,
+                                paddingVertical: spacing.xxl,
                                 alignItems: "center",
                                 justifyContent: "center",
-                                gap: 12,
+                                gap: spacing.smMd,
                             }}
                         >
                             <ActivityIndicator
@@ -224,17 +232,17 @@ export default function HomeScreen() {
                         // Demi-screen error placeholder (TODO: remplacer par animation dédiée)
                         <View
                             style={{
-                                paddingVertical: 64,
-                                paddingHorizontal: 16,
+                                paddingVertical: spacing.xxl,
+                                paddingHorizontal: spacing.md,
                                 alignItems: "center",
                                 justifyContent: "center",
-                                gap: 14,
+                                gap: spacing.smMd,
                             }}
                         >
-                            <ErrorMascot size={280} />
+                            <ErrorMascot size={stateIllustrationSize} />
                             <Text
-                                preset="heading.section"
-                                weight="bold"
+                                preset="title.lg"
+                                emphasized
                                 align="center"
                             >
                                 Impossible de charger tes données
@@ -246,38 +254,45 @@ export default function HomeScreen() {
                             >
                                 Vérifie ta connexion ou réessaie dans un instant.
                             </Text>
-                            <TouchableOpacity
+                            <ExpressivePressable
+                                variant="button"
+                                rippleColor={colors.text.onBrand}
+                                accessibilityRole="button"
                                 onPress={handleRefresh}
                                 style={{
                                     backgroundColor: colors.brand.primary,
-                                    paddingHorizontal: 20,
-                                    paddingVertical: 10,
-                                    borderRadius: 12,
+                                    paddingHorizontal: spacing.mdLg,
+                                    paddingVertical: spacing.smMd,
+                                    minHeight: touchTarget.min,
+                                    borderRadius: radius.input,
+                                    alignItems: "center",
+                                    justifyContent: "center",
                                 }}
                             >
                                 <Text
-                                    preset="control.sm"
+                                    preset="label.lg"
+                                    emphasized
                                     color={colors.text.onBrand}
                                 >
                                     Réessayer
                                 </Text>
-                            </TouchableOpacity>
+                            </ExpressivePressable>
                         </View>
                     ) : homeStatus === "empty" ? (
                         // Demi-screen empty placeholder (TODO: remplacer par animation dédiée)
                         <View
                             style={{
-                                paddingVertical: 64,
-                                paddingHorizontal: 16,
+                                paddingVertical: spacing.xxl,
+                                paddingHorizontal: spacing.md,
                                 alignItems: "center",
                                 justifyContent: "center",
-                                gap: 10,
+                                gap: spacing.smMd,
                             }}
                         >
-                            <BoxMascot size={260} />
+                            <BoxMascot size={stateIllustrationSize} />
                             <Text
-                                preset="heading.section"
-                                weight="bold"
+                                preset="title.lg"
+                                emphasized
                                 align="center"
                             >
                                 Rien à afficher pour le moment
@@ -291,12 +306,17 @@ export default function HomeScreen() {
                             </Text>
                         </View>
                     ) : (
-                        <View style={{ gap: 26, marginTop: 10 }}>
+                        <View
+                            style={{
+                                gap: spacing.heroGap,
+                                marginTop: spacing.heroGap,
+                            }}
+                        >
                             {timetableState.status === "ready" && (
                                 <ActiveCourseCardView />
                             )}
                             {gradesState.status === "ready" && activePeriod && (
-                                <View style={{ gap: 3 }}>
+                                <View style={{ gap: spacing.tileGap }}>
                                     <GeneralAveragePreviewView
                                         period={activePeriod}
                                         hasRecentGrades={
@@ -316,7 +336,8 @@ export default function HomeScreen() {
                         </View>
                     )}
                     {token === "guest_token" && <GuestTestButtonsView />}
-                    <View style={{ height: 25 }} />
+                    <View style={{ height: spacing.xl }} />
+                </ContentFrame>
             </ScrollView>
         </ScreenStackView>
     );

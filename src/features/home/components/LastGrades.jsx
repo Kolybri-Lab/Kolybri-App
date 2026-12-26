@@ -1,21 +1,17 @@
 import { Text } from "@/components";
+import { ExpressivePressable } from "@/components/ui";
 import { formatGrade } from "@/features/grades";
-import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
-import { withAlpha } from "@/themes/color";
+import { useResponsive } from "@/themes/responsive";
+import { radius, spacing } from "@/themes/tokens";
 import { useNavigation } from "@react-navigation/native";
-import { FlatList, TouchableOpacity, View } from "react-native";
-
-const RADIUS_IN = 4;
-const RADIUS_OUT = 16;
+import { FlatList, StyleSheet, View } from "react-native";
 
 export default function LastGrades({ grades }) {
     const navigation = useNavigation();
-    const haptic = useHaptic("light");
 
-    const count = Array.isArray(grades) ? grades.length : 0;
-    if (count === 0) {
+    if (!Array.isArray(grades) || grades.length === 0) {
         return null;
     }
 
@@ -24,13 +20,14 @@ export default function LastGrades({ grades }) {
             data={grades}
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={{ height: 70 }}
             keyExtractor={(item) => `${item.id}-${item.libelle}`}
-            contentContainerStyle={{ gap: 3 }}
+            contentContainerStyle={styles.listContent}
             renderItem={({ item, index }) => (
-                <TouchableOpacity
+                <GradeCard
+                    grade={item}
+                    isFirst={index === 0}
+                    isLast={index === grades.length - 1}
                     onPress={() => {
-                        haptic();
                         navigation.navigate(routesNames.client.grades.group, {
                             screen: routesNames.client.grades.details,
                             params: {
@@ -46,114 +43,97 @@ export default function LastGrades({ grades }) {
                             },
                         });
                     }}
-                >
-                    <GradeCard grade={item} index={index} count={count} />
-                </TouchableOpacity>
+                />
             )}
         />
     );
 }
 
-const GradeCard = ({ grade, index, count }) => {
+const GradeCard = ({ grade, isFirst, isLast, onPress }) => {
     const { colors } = useTheme();
+    const { cardPadH, cardPadV, ms } = useResponsive();
 
     if (!grade?.disciplineName) return null;
 
-    let borderBottomRadius = {};
-    if (index === 0 && count > 1) {
-        borderBottomRadius = {
-            borderBottomLeftRadius: RADIUS_OUT,
-            borderBottomRightRadius: RADIUS_IN,
-        };
-    } else if (count === 1) {
-        borderBottomRadius = {
-            borderBottomLeftRadius: RADIUS_OUT,
-            borderBottomRightRadius: RADIUS_OUT,
-        };
-    } else if (index === count - 1 && count > 1) {
-        borderBottomRadius = {
-            borderBottomLeftRadius: RADIUS_IN,
-            borderBottomRightRadius: RADIUS_OUT,
-        };
-    } else if (count > 1) {
-        borderBottomRadius = {
-            borderBottomLeftRadius: RADIUS_IN,
-            borderBottomRightRadius: RADIUS_IN,
-        };
-    }
-
-    const accent = grade.disciplineColor || colors.brand.primary;
     const hasNumeric = grade.numericValue !== null;
+    const showOutOf = hasNumeric && grade.outOf !== 20;
 
     return (
-        <View
+        <ExpressivePressable
+            variant="card"
+            radiusMorph={false}
+            accessibilityRole="button"
+            accessibilityLabel={`${grade.disciplineName}${hasNumeric ? `, ${formatGrade(grade.numericValue)} sur ${formatGrade(grade.outOf, "auto")}` : ""}`}
+            onPress={onPress}
             style={[
+                styles.card,
                 {
+                    width: ms(136),
+                    paddingHorizontal: cardPadH,
+                    paddingVertical: cardPadV,
                     backgroundColor: colors.surface.default,
-                    borderTopRightRadius: RADIUS_IN,
-                    borderTopLeftRadius: RADIUS_IN,
-                    width: 120,
-                    height: 70,
-                    paddingHorizontal: 14,
-                    paddingVertical: 10,
-                    justifyContent: "space-between",
+                    borderBottomLeftRadius: isFirst ? radius.md : radius.sm,
+                    borderBottomRightRadius: isLast ? radius.md : radius.sm,
                 },
-                borderBottomRadius,
             ]}
         >
-            <Text
-                preset="cardTitle.sm"
-                align="left"
-                oneLine
-                color={accent}
-                maxFontSizeMultiplier={1.15}
-            >
-                {grade.disciplineName.toUpperCase()}
-            </Text>
-
-            <View
-                style={{
-                    flexDirection: "row",
-                    alignItems: "flex-start",
-                    justifyContent: "center",
-                    marginTop: -5,
-                    marginLeft: 5,
-                }}
-            >
+            <View style={styles.topRow}>
                 {hasNumeric ? (
                     <>
                         <Text
-                            preset="metric.md"
-                            color={withAlpha(accent, 0.9)}
-                            maxFontSizeMultiplier={1.15}
+                            preset="title.md"
+                            emphasized
+                            color={colors.text.primary}
+                            oneLine
                         >
                             {formatGrade(grade.numericValue)}
-                            <Text
-                                preset="meta.sm"
-                                color={colors.text.secondary}
-                                maxFontSizeMultiplier={1.15}
-                            >
-                                /{formatGrade(grade.outOf, "auto")}
-                            </Text>
+                            {showOutOf ? (
+                                <Text
+                                    preset="body.sm"
+                                    color={colors.text.secondary}
+                                >
+                                    /{formatGrade(grade.outOf, "auto")}
+                                </Text>
+                            ) : null}
                         </Text>
-                        <Text
-                            preset="meta.sm"
-                            color={colors.text.secondary}
-                            maxFontSizeMultiplier={1.15}
-                        >
-                            ({formatGrade(grade.coef, "auto")})
+                        <Text preset="body.sm" color={colors.text.secondary}>
+                            ×{formatGrade(grade.coef, "auto")}
                         </Text>
                     </>
                 ) : (
                     <Text
-                        preset="badge.sm"
+                        preset="title.md"
+                        emphasized
                         color={colors.text.secondary}
-                        maxFontSizeMultiplier={1.15}
+                        oneLine
                     >
                         {grade.statusShort ?? "—"}
                     </Text>
                 )}
             </View>
-        </View>
+
+            <Text preset="body.sm" color={colors.text.secondary} oneLine>
+                {grade.disciplineName}
+            </Text>
+        </ExpressivePressable>
     );
 };
+
+const styles = StyleSheet.create({
+    listContent: {
+        gap: spacing.tileGap,
+    },
+    card: {
+        borderTopLeftRadius: radius.sm,
+        borderTopRightRadius: radius.sm,
+        minHeight: 64,
+        justifyContent: "center",
+        gap: spacing.xxs,
+    },
+    topRow: {
+        flexDirection: "row",
+        alignItems: "baseline",
+        justifyContent: "space-between",
+        gap: spacing.xs,
+    },
+});

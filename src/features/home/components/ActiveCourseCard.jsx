@@ -1,13 +1,14 @@
 import { Text } from "@/components";
 import { ProgressBar } from "@/components/progression/ProgressBar";
 import { BackArrow } from "@/components/svg";
+import { ExpressivePressable } from "@/components/ui";
 import { useTimetable } from "@/features/timetable";
 import { useCurrentTime } from "@/hooks/useCurrentTime";
-import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
-import { withAlpha } from "@/themes/color";
+import { useResponsive } from "@/themes/responsive";
+import { iconSize, radius, spacing } from "@/themes/tokens";
 import {
     convertTimeHoursMinToMinutes,
     isAfter,
@@ -16,12 +17,11 @@ import {
 } from "@/utils/time";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo } from "react";
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 
 export default function ActiveCourseCard() {
     const { colors } = useTheme();
     const navigation = useNavigation();
-    const haptic = useHaptic("medium");
 
     const token = useUserStore((state) => state.token);
     const { data: allWeeks, state: timetableState } = useTimetable(token);
@@ -151,15 +151,15 @@ export default function ActiveCourseCard() {
     const message = nextCourseKnown ? "EN COURS" : "DERNIER COURS CONNU";
 
     return (
-        <View style={{ width: "100%", gap: 8 }}>
+        <View style={{ width: "100%", gap: spacing.tileGap }}>
             {inClass && (
-                <View>
+                <View style={{ gap: spacing.xs }}>
                     <View
                         style={{
                             flexDirection: "row",
                             alignItems: "center",
-                            gap: 6,
-                            paddingHorizontal: 6,
+                            gap: spacing.sm,
+                            paddingHorizontal: spacing.sm,
                         }}
                     >
                         <View
@@ -167,85 +167,69 @@ export default function ActiveCourseCard() {
                                 backgroundColor: colors.brand.primary,
                                 width: 6,
                                 height: 6,
-                                borderRadius: 5,
+                                borderRadius: radius.pill,
                             }}
                         />
                         <Text
-                            preset="badge.md"
-                            size={16}
+                            preset="title.sm"
+                            emphasized
+                            uppercase
                             color={colors.brand.primary}
                         >
                             {isLastCourseOfTheDay
-                                ? "DERNIER COURS DE LA JOURNÉE !"
+                                ? "Dernier cours de la journée !"
                                 : message}
                         </Text>
                     </View>
-                    <TouchableOpacity
+                    <Course
+                        course={activeCourse}
+                        progression={progression}
+                        isLast={isLastCourseOfTheDay}
                         onPress={() => {
-                            haptic();
                             navigation.navigate(routesNames.client.timetable.group, {
                                 screen: routesNames.client.timetable.content,
                             });
                         }}
-                        style={{ width: "100%" }}
-                    >
-                        <Course
-                            course={activeCourse}
-                            progression={progression}
-                            isLast={isLastCourseOfTheDay}
-                        />
-                    </TouchableOpacity>
+                    />
                 </View>
             )}
             {nextCourseKnown && (
-                <View>
-                    {/*{!inClass && (
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                marginLeft: 6,
-                            }}
-                        >
-                            <Text preset="badge.md" size={16}>
-                                PROCHAIN COURS
-                            </Text>
-                        </View>
-                    )}*/}
-                    <TouchableOpacity
-                        onPress={() => {
-                            haptic();
-                            navigation.navigate(routesNames.client.timetable.group, {
-                                screen: routesNames.client.timetable.content,
-                            });
-                        }}
-                        style={{ width: "100%" }}
-                    >
-                        <NextCourse course={nextCourse} inClass={inClass} />
-                    </TouchableOpacity>
-                </View>
+                <NextCourse
+                    course={nextCourse}
+                    inClass={inClass}
+                    onPress={() => {
+                        navigation.navigate(routesNames.client.timetable.group, {
+                            screen: routesNames.client.timetable.content,
+                        });
+                    }}
+                />
             )}
             {!inClass && !nextCourseKnown && <AnyCourse />}
         </View>
     );
 }
 
-const Course = ({ course, progression, isLast }) => {
+const Course = ({ course, progression, isLast, onPress }) => {
     const { colors, components } = useTheme();
-    const textColor = withAlpha(colors.text.primary, 0.9);
+    const { cardPadH, cardPadV } = useResponsive();
 
     return (
-        <View
+        <ExpressivePressable
+            variant="card"
+            haptic="medium"
+            radiusMorph={false}
+            accessibilityRole="button"
+            accessibilityLabel={`En cours : ${course.libelle}`}
+            onPress={onPress}
             style={{
                 width: "100%",
-                height: 70,
-                flex: 1,
+                minHeight: 68,
                 flexDirection: "row",
                 backgroundColor: colors.surface.raised,
-                borderTopLeftRadius: 16,
-                borderTopRightRadius: 16,
-                borderBottomLeftRadius: isLast ? 16 : 4,
-                borderBottomRightRadius: isLast ? 16 : 4,
+                borderTopLeftRadius: radius.card,
+                borderTopRightRadius: radius.card,
+                borderBottomLeftRadius: isLast ? radius.card : radius.tile,
+                borderBottomRightRadius: isLast ? radius.card : radius.tile,
             }}
         >
             <View
@@ -253,12 +237,12 @@ const Course = ({ course, progression, isLast }) => {
                     width: 64,
                     alignItems: "center",
                     justifyContent: "center",
+                    paddingVertical: cardPadV,
                 }}
             >
                 <Text
-                    preset="meta.md"
+                    preset="body.sm"
                     color={colors.text.secondary}
-                    style={{ lineHeight: 18 }}
                 >
                     {course.schedules.start.time}
                 </Text>
@@ -266,14 +250,13 @@ const Course = ({ course, progression, isLast }) => {
                     style={{
                         width: 2,
                         height: 8,
-                        borderRadius: 2,
+                        borderRadius: radius.pill,
                         backgroundColor: colors.border.subtle,
                     }}
                 />
                 <Text
-                    preset="meta.md"
+                    preset="body.sm"
                     color={colors.text.secondary}
-                    style={{ lineHeight: 18 }}
                 >
                     {course.schedules.end.time}
                 </Text>
@@ -282,10 +265,11 @@ const Course = ({ course, progression, isLast }) => {
             <View
                 style={{
                     flex: 1,
-                    paddingTop: 12,
-                    paddingLeft: 24,
-                    paddingRight: 16,
-                    gap: 4,
+                    paddingVertical: cardPadV,
+                    paddingLeft: spacing.md,
+                    paddingRight: cardPadH,
+                    justifyContent: "center",
+                    gap: spacing.xs,
                 }}
             >
                 <View
@@ -293,13 +277,14 @@ const Course = ({ course, progression, isLast }) => {
                         flexDirection: "row",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        gap: 8,
+                        gap: spacing.sm,
                     }}
                 >
                     <Text
-                        preset="cardTitle.lg"
+                        preset="title.md"
+                        emphasized
                         oneLine
-                        color={textColor}
+                        color={colors.text.primary}
                         style={{ flexShrink: 1 }}
                     >
                         {course.libelle}
@@ -310,17 +295,16 @@ const Course = ({ course, progression, isLast }) => {
                             flexShrink: 0,
                             flexDirection: "row",
                             alignItems: "center",
-                            gap: 12,
+                            gap: spacing.sm,
                         }}
                     >
                         <BackArrow
                             props={{ transform: [{ rotate: "180deg" }] }}
                             fill={colors.text.secondary}
-                            size={22}
+                            size={iconSize.md}
                         />
                         <Text
-                            preset="meta.md"
-                            size={16}
+                            preset="body.sm"
                             color={colors.text.secondary}
                         >
                             {course.schedules.end.time}
@@ -333,29 +317,35 @@ const Course = ({ course, progression, isLast }) => {
                     color={components.progressBar.progress}
                     style={{
                         backgroundColor: components.progressBar.track,
-                        height: 10,
+                        height: 8,
                     }}
                 />
             </View>
-        </View>
+        </ExpressivePressable>
     );
 };
 
-const NextCourse = ({ course, inClass }) => {
+const NextCourse = ({ course, inClass, onPress }) => {
     const { colors } = useTheme();
+    const { cardPadH, cardPadV } = useResponsive();
 
     return (
-        <View
+        <ExpressivePressable
+            variant="card"
+            haptic="medium"
+            radiusMorph={false}
+            accessibilityRole="button"
+            accessibilityLabel={`Prochain cours : ${course.libelle}`}
+            onPress={onPress}
             style={{
                 width: "100%",
-                height: 70,
-                flex: 1,
+                minHeight: 68,
                 flexDirection: "row",
                 backgroundColor: colors.surface.default,
-                borderTopLeftRadius: inClass ? 4 : 16,
-                borderTopRightRadius: inClass ? 4 : 16,
-                borderBottomLeftRadius: 16,
-                borderBottomRightRadius: 16,
+                borderTopLeftRadius: inClass ? radius.tile : radius.card,
+                borderTopRightRadius: inClass ? radius.tile : radius.card,
+                borderBottomLeftRadius: radius.card,
+                borderBottomRightRadius: radius.card,
             }}
         >
             <View
@@ -363,12 +353,12 @@ const NextCourse = ({ course, inClass }) => {
                     width: 64,
                     alignItems: "center",
                     justifyContent: "center",
+                    paddingVertical: cardPadV,
                 }}
             >
                 <Text
-                    preset="meta.md"
+                    preset="body.sm"
                     color={colors.text.secondary}
-                    style={{ lineHeight: 18 }}
                 >
                     {course.schedules.start.time}
                 </Text>
@@ -376,14 +366,13 @@ const NextCourse = ({ course, inClass }) => {
                     style={{
                         width: 2,
                         height: 8,
-                        borderRadius: 2,
+                        borderRadius: radius.pill,
                         backgroundColor: colors.text.secondary,
                     }}
                 />
                 <Text
-                    preset="meta.md"
+                    preset="body.sm"
                     color={colors.text.secondary}
-                    style={{ lineHeight: 18 }}
                 >
                     {course.schedules.end.time}
                 </Text>
@@ -392,14 +381,14 @@ const NextCourse = ({ course, inClass }) => {
             <View
                 style={{
                     flex: 1,
-                    paddingVertical: 12,
-                    paddingLeft: 24,
-                    paddingRight: 16,
+                    paddingVertical: cardPadV,
+                    paddingLeft: spacing.md,
+                    paddingRight: cardPadH,
                     justifyContent: "center",
-                    gap: 2,
+                    gap: spacing.xxs,
                 }}
             >
-                <Text preset="cardTitle.lg" oneLine>
+                <Text preset="title.md" emphasized oneLine>
                     {course.libelle}
                 </Text>
 
@@ -408,11 +397,11 @@ const NextCourse = ({ course, inClass }) => {
                         flexDirection: "row",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        gap: 8,
+                        gap: spacing.sm,
                     }}
                 >
                     <Text
-                        preset="meta.md"
+                        preset="body.sm"
                         oneLine
                         color={colors.text.secondary}
                         style={{ flexShrink: 1 }}
@@ -420,7 +409,7 @@ const NextCourse = ({ course, inClass }) => {
                         {course.teacher ?? "Pas de prof."}
                     </Text>
                     <Text
-                        preset="meta.md"
+                        preset="body.sm"
                         oneLine
                         color={colors.text.secondary}
                         style={{ flexShrink: 0 }}
@@ -429,52 +418,46 @@ const NextCourse = ({ course, inClass }) => {
                     </Text>
                 </View>
             </View>
-        </View>
+        </ExpressivePressable>
     );
 };
 
 const AnyCourse = () => {
     const { colors } = useTheme();
+    const { cardPadH, cardPadV } = useResponsive();
 
     return (
         <View
             style={{
                 width: "100%",
-                minHeight: 90,
+                minHeight: 88,
                 backgroundColor: colors.surface.default,
-                borderRadius: 16,
-                paddingVertical: 18,
-                paddingHorizontal: 20,
+                borderRadius: radius.card,
+                paddingVertical: cardPadV,
+                paddingHorizontal: cardPadH,
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 14,
+                gap: spacing.smMd,
             }}
         >
             <View
                 style={{
                     width: 48,
                     height: 48,
-                    borderRadius: 24,
+                    borderRadius: radius.pill,
                     backgroundColor: colors.brand.soft,
                     alignItems: "center",
                     justifyContent: "center",
                     flexShrink: 0,
                 }}
             >
-                <Text preset="heading.page">🎉</Text>
+                <Text preset="headline.sm">🎉</Text>
             </View>
-            <View style={{ flex: 1 }}>
-                <Text
-                    preset="cardTitle.lg"
-                    size={17}
-                    style={{ marginBottom: 2 }}
-                >
+            <View style={{ flex: 1, gap: spacing.xxs }}>
+                <Text preset="title.md" emphasized>
                     Aucun cours pour le moment
                 </Text>
-                <Text
-                    preset="body.md"
-                    color={withAlpha(colors.text.primary, 0.6)}
-                >
+                <Text preset="body.md" color={colors.text.secondary}>
                     Profites-en pour souffler un peu 😌
                 </Text>
             </View>

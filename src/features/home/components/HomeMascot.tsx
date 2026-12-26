@@ -5,9 +5,10 @@ import {
     KolybriInclineTier2_1Lottie,
     type AnimatedLottieHandle,
 } from "@/components/lottie";
+import { ExpressivePressable } from "@/components/ui";
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, type StyleProp, type ViewStyle } from "react-native";
+import { type StyleProp, type ViewStyle } from "react-native";
 
 const TIER1_MASCOTS = [
     KolybriInclineTier1_1Lottie,
@@ -92,7 +93,15 @@ export default function HomeMascot({ size = 300, style }: HomeMascotProps) {
     const loop = phase === "idle";
 
     return (
-        <Pressable onPress={handlePress} style={style}>
+        <ExpressivePressable
+            variant="icon"
+            disableRipple
+            radiusMorph={false}
+            accessibilityRole="button"
+            accessibilityLabel="Mascotte Kolybri"
+            onPress={handlePress}
+            style={style}
+        >
             <MascotComponent
                 key={isTier2 ? "tier2" : `tier1-${tier1Index}`}
                 ref={animRef}
@@ -104,6 +113,6 @@ export default function HomeMascot({ size = 300, style }: HomeMascotProps) {
                 }
                 style={{ width: size, height: size }}
             />
-        </Pressable>
+        </ExpressivePressable>
     );
 }
