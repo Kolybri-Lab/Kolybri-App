@@ -8,7 +8,7 @@ import { withAlpha } from "@/themes/color";
 import { getTintAlpha, iconSize, radius, spacing } from "@/themes/tokens";
 import { Coffee, ForkKnife, MapPin } from "lucide-react-native";
 import { memo, useMemo } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 const TIME_COL_WIDTH = 64;
 
@@ -34,29 +34,21 @@ function CourseCardItem({
 }: CourseCardItemProps) {
     const { isDark } = useTheme();
     const tint = getTintAlpha(isDark);
+    const isCancelled = Boolean(course.states?.cancelled);
+    const isDispensed = Boolean(course.states?.dispensed);
+    const isInactive = isCancelled || isDispensed;
+    const isEdited = Boolean(course.states?.edited) && !isInactive;
 
     return (
         <View
             style={{
                 flex: 1,
                 minHeight: Math.max(slotHeight, 64),
-                backgroundColor: colors.surface.default,
+                backgroundColor: isInactive
+                    ? colors.surface.muted
+                    : colors.surface.default,
                 borderRadius: radius.card,
-                borderColor: course.states?.cancelled
-                    ? colors.state.warning
-                    : course.states?.edited
-                      ? colors.brand.primary
-                      : course.states?.dispensed
-                        ? colors.text.secondary
-                        : "transparent",
-                borderWidth:
-                    course.states?.cancelled ||
-                    course.states?.dispensed ||
-                    course.states?.edited
-                        ? 2
-                        : 0,
                 overflow: "hidden",
-                opacity: course.states?.cancelled ? 0.6 : 1,
             }}
         >
             <View
@@ -65,7 +57,10 @@ function CourseCardItem({
                     justifyContent: "space-between",
                     paddingHorizontal: isMulti ? spacing.smMd : spacing.md,
                     paddingVertical: isMulti ? spacing.sm : spacing.smMd,
-                    backgroundColor: withAlpha(course.color, tint.band),
+                    backgroundColor: isInactive
+                        ? colors.surface.muted
+                        : withAlpha(course.color, tint.band),
+                    opacity: isInactive ? 0.35 : 1,
                 }}
             >
                 <View
@@ -77,13 +72,28 @@ function CourseCardItem({
                     }}
                 >
                     <SubjectTitle
-                        color={course.color}
+                        color={isInactive ? colors.text.secondary : course.color}
                         size={isMulti ? "sm" : "md"}
-                        lineThrough={Boolean(course.states?.cancelled)}
+                        lineThrough={isCancelled}
                         style={{ flex: 1 }}
                     >
                         {course.libelle}
                     </SubjectTitle>
+                    {isEdited && (
+                        <Pill
+                            variant="solid"
+                            tone={colors.brand.primary}
+                            size="xs"
+                        >
+                            <Text
+                                preset="label.sm"
+                                emphasized
+                                color={colors.text.onBrand}
+                            >
+                                Modifié
+                            </Text>
+                        </Pill>
+                    )}
                     {!isMulti && (
                         <Pill
                             variant="neutral"
@@ -154,6 +164,42 @@ function CourseCardItem({
                     ) : null}
                 </View>
             </View>
+            {isInactive && (
+                <View
+                    pointerEvents="none"
+                    style={[
+                        StyleSheet.absoluteFill,
+                        {
+                            alignItems: "center",
+                            justifyContent: "center",
+                        },
+                    ]}
+                >
+                    <Pill
+                        variant="solid"
+                        tone={
+                            isCancelled
+                                ? colors.state.warning
+                                : colors.text.secondary
+                        }
+                        size="md"
+                        style={{
+                            paddingHorizontal: spacing.mdLg,
+                            paddingVertical: spacing.xs,
+                            transform: [{ rotate: "-7deg" }],
+                        }}
+                    >
+                        <Text
+                            preset="label.lg"
+                            emphasized
+                            uppercase
+                            color={colors.text.onBrand}
+                        >
+                            {isCancelled ? "Annulé" : "Dispensé"}
+                        </Text>
+                    </Pill>
+                </View>
+            )}
         </View>
     );
 }
