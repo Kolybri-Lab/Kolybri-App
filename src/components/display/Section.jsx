@@ -9,6 +9,7 @@ import { Text } from "../core";
 export default function Section({
     disabled = false,
     onPress,
+    onLongPress,
     index = 0,
     totalLength = 0,
     radiusExt = radius.input,
@@ -22,25 +23,20 @@ export default function Section({
     children,
 }) {
     const { colors } = useTheme();
-    return (
-        <ExpressivePressable
-            variant="card"
-            radiusMorph={false}
-            onPress={onPress}
-            disabled={disabled}
-            accessibilityRole="button"
-            style={{
-                backgroundColor: backgroundColor ?? colors.surface.default,
-                minHeight: height,
-                paddingHorizontal: spacing.md,
-                paddingVertical: subtitle ? spacing.smMd : 0,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: spacing.sm,
-                ...dynamicBorderRadius(index, totalLength, radiusInt, radiusExt),
-            }}
-        >
+    const isInteractive = Boolean(onPress || onLongPress);
+    const containerStyle = {
+        backgroundColor: backgroundColor ?? colors.surface.default,
+        minHeight: height,
+        paddingHorizontal: spacing.md,
+        paddingVertical: subtitle ? spacing.smMd : 0,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: spacing.sm,
+        ...dynamicBorderRadius(index, totalLength, radiusInt, radiusExt),
+    };
+    const content = (
+        <>
             <View
                 style={{
                     flex: 1,
@@ -56,11 +52,12 @@ export default function Section({
                     </Text>
                     {subtitle ? (
                         <Text
-                            preset="body.md"
-                            color={withAlpha(
-                                textColor ?? colors.text.primary,
-                                textColor ? 0.75 : 0.5
-                            )}
+                            preset="body.sm"
+                            color={
+                                textColor
+                                    ? withAlpha(textColor, 0.8)
+                                    : colors.text.secondary
+                            }
                         >
                             {subtitle}
                         </Text>
@@ -68,6 +65,24 @@ export default function Section({
                 </View>
             </View>
             {children}
+        </>
+    );
+
+    if (!isInteractive && !disabled) {
+        return <View style={containerStyle}>{content}</View>;
+    }
+
+    return (
+        <ExpressivePressable
+            variant="card"
+            radiusMorph={false}
+            onPress={onPress}
+            onLongPress={onLongPress}
+            disabled={disabled}
+            accessibilityRole="button"
+            style={containerStyle}
+        >
+            {content}
         </ExpressivePressable>
     );
 }
