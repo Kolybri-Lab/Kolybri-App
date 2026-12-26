@@ -133,7 +133,7 @@ export default function HomeScreen() {
 
                         <ExpressivePressable
                             variant="icon"
-                            radiusMorph={[radius.md, radius.sm]}
+                            radiusMorph={[radius.md, radius.input]}
                             accessibilityRole="button"
                             accessibilityLabel="Ouvrir les paramètres"
                             style={{
