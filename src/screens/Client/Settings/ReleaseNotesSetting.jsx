@@ -2,6 +2,7 @@ import { LoadingSpinner, Text } from "@/components";
 import { compareVersions } from "@/hooks/useWhatsNew";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import { radius, spacing } from "@/themes/tokens";
 import { useQuery } from "@tanstack/react-query";
 import { View } from "react-native";
 import packageJson from "../../../../package.json";
@@ -119,9 +120,9 @@ export default function ReleaseNotesScreen({ route }) {
             label={label}
             subtitle="Historique des mises à jour et nouveautés"
         >
-            <View style={{ paddingBottom: 40, paddingTop: 4 }}>
+            <View style={{ paddingBottom: spacing.xl, paddingTop: spacing.xs }}>
                 {isLoading && (
-                    <View style={{ paddingVertical: 40, alignItems: "center" }}>
+                    <View style={{ paddingVertical: spacing.xxl, alignItems: "center" }}>
                         <LoadingSpinner size={32} />
                     </View>
                 )}
@@ -129,13 +130,13 @@ export default function ReleaseNotesScreen({ route }) {
                 {isError && (
                     <View
                         style={{
-                            padding: 20,
-                            borderRadius: 20,
+                            padding: spacing.mdLg,
+                            borderRadius: radius.card,
                             backgroundColor: colors.surface.default,
                             alignItems: "center",
                         }}
                     >
-                        <Text color={colors.text.secondary} align="center">
+                        <Text preset="body.md" color={colors.text.secondary} align="center">
                             Impossible de charger les notes de version pour le
                             moment.
                         </Text>
@@ -145,13 +146,13 @@ export default function ReleaseNotesScreen({ route }) {
                 {!isLoading && !isError && (!releases || releases.length === 0) && (
                     <View
                         style={{
-                            padding: 20,
-                            borderRadius: 20,
+                            padding: spacing.mdLg,
+                            borderRadius: radius.card,
                             backgroundColor: colors.surface.default,
                             alignItems: "center",
                         }}
                     >
-                        <Text color={colors.text.secondary} align="center">
+                        <Text preset="body.md" color={colors.text.secondary} align="center">
                             Aucune note de version disponible.
                         </Text>
                     </View>
@@ -183,21 +184,21 @@ export default function ReleaseNotesScreen({ route }) {
                                     style={{
                                         width: 22,
                                         alignItems: "center",
-                                        marginRight: 10,
+                                        marginRight: spacing.sm,
                                     }}
                                 >
                                     {!isLast && (
                                         <View
                                             style={{
                                                 position: "absolute",
-                                                top: 14,
-                                                bottom: -16,
+                                                top: spacing.md,
+                                                bottom: -spacing.md,
                                                 width: 2,
                                                 backgroundColor: withAlpha(
                                                     colors.text.primary,
                                                     0.08
                                                 ),
-                                                borderRadius: 1,
+                                                borderRadius: radius.pill,
                                             }}
                                         />
                                     )}
@@ -206,9 +207,9 @@ export default function ReleaseNotesScreen({ route }) {
                                         style={{
                                             width: isLatest ? 14 : 10,
                                             height: isLatest ? 14 : 10,
-                                            borderRadius: 10,
+                                            borderRadius: radius.pill,
                                             backgroundColor: versionStyle.color,
-                                            marginTop: 14,
+                                            marginTop: spacing.md,
                                             alignItems: "center",
                                             justifyContent: "center",
                                         }}
@@ -218,7 +219,7 @@ export default function ReleaseNotesScreen({ route }) {
                                                 style={{
                                                     width: 6,
                                                     height: 6,
-                                                    borderRadius: 4,
+                                                    borderRadius: radius.pill,
                                                     backgroundColor:
                                                         colors.text.onBrand,
                                                 }}
@@ -232,29 +233,30 @@ export default function ReleaseNotesScreen({ route }) {
                                     style={{
                                         flex: 1,
                                         backgroundColor: colors.surface.default,
-                                        borderRadius: 20,
-                                        padding: 16,
-                                        marginBottom: 16,
-                                        gap: 10,
+                                        borderRadius: radius.card,
+                                        padding: spacing.md,
+                                        marginBottom: spacing.md,
+                                        gap: spacing.sm,
                                     }}
                                 >
                                     <View
                                         style={{
                                             flexDirection: "row",
                                             justifyContent: "space-between",
-                                            alignItems: "flex-start",
+                                            alignItems: "center",
                                         }}
                                     >
                                         <View
                                             style={{
                                                 backgroundColor: versionStyle.color,
-                                                paddingVertical: 3,
-                                                paddingHorizontal: 9,
-                                                borderRadius: 100,
+                                                paddingVertical: spacing.xxs,
+                                                paddingHorizontal: spacing.sm,
+                                                borderRadius: radius.pill,
                                             }}
                                         >
                                             <Text
-                                                preset="badge.sm"
+                                                preset="label.sm"
+                                                emphasized
                                                 color={versionStyle.textColor}
                                             >
                                                 v{release.version}
@@ -263,7 +265,7 @@ export default function ReleaseNotesScreen({ route }) {
 
                                         {release.date && (
                                             <Text
-                                                preset="meta.sm"
+                                                preset="body.sm"
                                                 color={colors.text.secondary}
                                             >
                                                 {formatDate(release.date)}
@@ -273,8 +275,9 @@ export default function ReleaseNotesScreen({ route }) {
 
                                     {showTitle && (
                                         <Text
-                                            preset="cardTitle.md"
-                                            style={{ marginTop: 1 }}
+                                            preset="title.md"
+                                            emphasized
+                                            style={{ marginTop: spacing.xxs }}
                                         >
                                             {release.title}
                                         </Text>
@@ -282,7 +285,12 @@ export default function ReleaseNotesScreen({ route }) {
 
                                     {release.changes &&
                                         release.changes.length > 0 && (
-                                            <View style={{ gap: 8, marginTop: 2 }}>
+                                            <View
+                                                style={{
+                                                    gap: spacing.sm,
+                                                    marginTop: spacing.xxs,
+                                                }}
+                                            >
                                                 {release.changes.map(
                                                     (change, cIdx) => {
                                                         const badge = getBadgeStyle(
@@ -297,22 +305,27 @@ export default function ReleaseNotesScreen({ route }) {
                                                                         "row",
                                                                     alignItems:
                                                                         "flex-start",
-                                                                    gap: 8,
+                                                                    gap: spacing.sm,
                                                                 }}
                                                             >
                                                                 <View
                                                                     style={{
                                                                         backgroundColor:
                                                                             badge.bg,
-                                                                        paddingVertical: 2,
-                                                                        paddingHorizontal: 6,
-                                                                        borderRadius: 6,
-                                                                        marginTop: 1,
+                                                                        paddingVertical:
+                                                                            spacing.xxs,
+                                                                        paddingHorizontal:
+                                                                            spacing.xs +
+                                                                            spacing.xxs,
+                                                                        borderRadius:
+                                                                            radius.sm,
+                                                                        marginTop:
+                                                                            spacing.xxs,
                                                                     }}
                                                                 >
                                                                     <Text
-                                                                        preset="badge.sm"
-                                                                        size={11}
+                                                                        preset="label.sm"
+                                                                        emphasized
                                                                         color={badge.text}
                                                                     >
                                                                         {badge.label}
@@ -321,14 +334,12 @@ export default function ReleaseNotesScreen({ route }) {
 
                                                                 <Text
                                                                     preset="body.sm"
-                                                                    size={13}
                                                                     color={
                                                                         colors.text
                                                                             .secondary
                                                                     }
                                                                     style={{
                                                                         flex: 1,
-                                                                        lineHeight: 18,
                                                                     }}
                                                                 >
                                                                     {change.text}

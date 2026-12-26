@@ -1,7 +1,6 @@
 import { ScreenStack, Section, Text } from "@/components";
 import {
     Chevron,
-    Cross,
     GraduationCap,
     Info,
     Merge,
@@ -10,13 +9,15 @@ import {
     SafetyShield,
     Star,
 } from "@/components/svg";
+import { ContentFrame, ExpressivePressable } from "@/components/ui";
 import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useSignIn } from "@/hooks/useSignIn";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
-import { spacing } from "@/themes/tokens";
+import { useResponsive } from "@/themes/responsive";
+import { getTintAlpha, iconSize, radius, spacing } from "@/themes/tokens";
 import { isProductionUpdatesChannel } from "@/updates/updateConfig";
 import { useUpdateStore } from "@/updates/useUpdateStore";
 import { useNavigation } from "@react-navigation/native";
@@ -26,20 +27,19 @@ import {
     Download,
     Palette,
     SlidersHorizontal,
+    X,
 } from "lucide-react-native";
 import { useEffect } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Image, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const RADIUS_INT = 5;
-const RADIUS_EXT = 12;
 const ICON_SIZE = 18;
 
 function SettingsSection({ options }) {
     const navigation = useNavigation();
     const { colors } = useTheme();
     return (
-        <View style={{ gap: 3, marginTop: spacing.tileGap }}>
+        <View style={{ gap: spacing.tileGap, marginTop: spacing.tileGap }}>
             {options.map((opt, index) => (
                 <Section
                     icon={opt.icon}
@@ -54,18 +54,17 @@ function SettingsSection({ options }) {
                                 label: opt.label,
                             }))
                     }
-                    //backgroundColor={withAlpha(colors.text.primary, 0.1)}
                     index={index}
                     totalLength={options.length}
-                    radiusExt={RADIUS_EXT}
-                    radiusInt={RADIUS_INT}
+                    radiusExt={radius.input}
+                    radiusInt={radius.tile}
                     key={opt.key ?? opt.label}
                 >
                     {opt.right !== undefined ? (
                         opt.right
                     ) : (
                         <Chevron
-                            size={16}
+                            size={iconSize.sm}
                             fill={withAlpha(colors.text.primary, 0.3)}
                         />
                     )}
@@ -77,7 +76,9 @@ function SettingsSection({ options }) {
 
 export default function SettingsScreen({}) {
     const { signOut } = useSignIn();
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const { screenX, headerBtnSize } = useResponsive();
+    const tint = getTintAlpha(isDark);
     const navigation = useNavigation();
     const profile = useUserStore((state) => state.profile);
     const token = useUserStore((state) => state.token);
@@ -188,18 +189,18 @@ export default function SettingsScreen({}) {
                 right: (
                     <View
                         style={{
-                            paddingHorizontal: 10,
-                            paddingVertical: 4,
-                            borderRadius: 50,
+                            paddingHorizontal: spacing.smMd,
+                            paddingVertical: spacing.xs,
+                            borderRadius: radius.pill,
                             backgroundColor: withAlpha(
                                 colors.brand.primary,
-                                0.14
+                                tint.soft
                             ),
                         }}
                     >
                         <Text
-                            preset="meta.sm"
-                            weight="semibold"
+                            preset="label.sm"
+                            emphasized
                             color={colors.brand.primary}
                         >
                             Voir
@@ -286,7 +287,7 @@ export default function SettingsScreen({}) {
     if (!profile) {
         return (
             <ScreenStack
-                horizontalSpacing={30}
+                horizontalSpacing={0}
                 style={{ backgroundColor: colors.background.app }}
             >
                 <View
@@ -306,199 +307,248 @@ export default function SettingsScreen({}) {
 
     return (
         <ScreenStack
-            horizontalSpacing={30}
+            horizontalSpacing={0}
             style={{ backgroundColor: colors.background.app }}
         >
+            <ContentFrame style={{ paddingHorizontal: screenX }}>
+                <SafeAreaView
+                    edges={["top"]}
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        paddingTop: spacing.sm,
+                        paddingBottom: spacing.md,
+                        gap: spacing.smMd,
+                    }}
+                >
+                    <Text preset="headline.sm" emphasized style={{ flex: 1 }}>
+                        Paramètres
+                    </Text>
+                    <ExpressivePressable
+                        variant="icon"
+                        radiusMorph={[headerBtnSize / 2, radius.input]}
+                        hitSlop={4}
+                        accessibilityRole="button"
+                        accessibilityLabel="Fermer les paramètres"
+                        onPress={() => navigation.goBack()}
+                        style={{
+                            width: headerBtnSize,
+                            height: headerBtnSize,
+                            borderRadius: radius.pill,
+                            backgroundColor: colors.surface.default,
+                            alignItems: "center",
+                            justifyContent: "center",
+                        }}
+                    >
+                        <X
+                            size={iconSize.md}
+                            strokeWidth={2.5}
+                            color={colors.text.primary}
+                        />
+                    </ExpressivePressable>
+                </SafeAreaView>
+            </ContentFrame>
+
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 bounces={false}
                 alwaysBounceVertical={false}
                 overScrollMode="never"
             >
-                <SafeAreaView
-                    style={{
-                        marginTop: 8,
-                    }}
-                >
-                    <Pressable
-                        style={{
-                            flexDirection: "row",
-                            gap: 16,
-                            alignItems: "center",
-                        }}
-                        onPress={() => navigation.goBack()}
-                    >
-                        <Cross size={ICON_SIZE} fill={colors.text.primary} />
-                        <Text preset="heading.section">Paramètres</Text>
-                    </Pressable>
-                </SafeAreaView>
-
-                {/* En-tête profil compact (sans carte englobante) */}
-                <View
-                    style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 16,
-                        paddingTop: 14,
-                        paddingBottom: 6,
-                    }}
-                >
+                <ContentFrame style={{ paddingHorizontal: screenX }}>
+                    {/* En-tête profil compact (sans carte englobante) */}
                     <View
                         style={{
-                            padding: 2.5,
-                            borderRadius: 21,
-                            borderWidth: 1.5,
-                            borderColor: withAlpha(colors.brand.primary, 0.35),
-                            flexShrink: 0,
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: spacing.md,
+                            paddingTop: spacing.sm,
+                            paddingBottom: spacing.sm,
                         }}
                     >
                         <View
                             style={{
-                                width: 60,
-                                height: 76,
-                                borderRadius: 18,
-                                backgroundColor: withAlpha(
+                                padding: 3,
+                                borderRadius: radius.md + 3,
+                                borderWidth: 1.5,
+                                borderColor: withAlpha(
                                     colors.brand.primary,
-                                    0.14
+                                    tint.border
                                 ),
-                                alignItems: "center",
-                                justifyContent: "center",
-                                overflow: "hidden",
+                                flexShrink: 0,
                             }}
                         >
-                            {!showProfilePhoto || !profile?.localPhotoUri ? (
+                            <View
+                                style={{
+                                    width: 60,
+                                    height: 76,
+                                    borderRadius: radius.md,
+                                    backgroundColor: withAlpha(
+                                        colors.brand.primary,
+                                        tint.soft
+                                    ),
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    overflow: "hidden",
+                                }}
+                            >
+                                {!showProfilePhoto || !profile?.localPhotoUri ? (
+                                    <Text
+                                        preset="title.lg"
+                                        emphasized
+                                        color={colors.brand.primary}
+                                    >
+                                        {initials}
+                                    </Text>
+                                ) : (
+                                    <Image
+                                        source={{ uri: profile.localPhotoUri }}
+                                        resizeMode="cover"
+                                        style={{
+                                            width: 60,
+                                            height: 76,
+                                            transform: [{ scale: 1.1 }],
+                                        }}
+                                    />
+                                )}
+                            </View>
+                        </View>
+
+                        <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                            <Text preset="title.lg" emphasized oneLine>
+                                {profile?.name} {profile?.surname}
+                            </Text>
+                            {!!profile?.schoolName && (
                                 <Text
-                                    preset="heading.page"
-                                    size={22}
-                                    weight="bold"
-                                    color={colors.brand.primary}
+                                    preset="body.sm"
+                                    color={colors.text.secondary}
+                                    oneLine
                                 >
-                                    {initials}
+                                    {profile.schoolName}
                                 </Text>
-                            ) : (
-                                <Image
-                                    source={{ uri: profile.localPhotoUri }}
-                                    resizeMode="cover"
+                            )}
+                            {!!profile?.class?.libelle && (
+                                <View
                                     style={{
-                                        width: 60,
-                                        height: 76,
-                                        transform: [{ scale: 1.1 }],
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        alignSelf: "flex-start",
+                                        gap: spacing.xs,
+                                        marginTop: spacing.xs,
+                                        paddingHorizontal: spacing.smMd,
+                                        paddingVertical: spacing.xxs,
+                                        borderRadius: radius.pill,
+                                        backgroundColor: withAlpha(
+                                            colors.brand.primary,
+                                            tint.soft
+                                        ),
                                     }}
-                                />
+                                >
+                                    <GraduationCap
+                                        size={14}
+                                        fill={colors.brand.primary}
+                                    />
+                                    <Text
+                                        preset="label.sm"
+                                        emphasized
+                                        color={colors.brand.primary}
+                                    >
+                                        {profile.class.libelle}
+                                    </Text>
+                                </View>
                             )}
                         </View>
                     </View>
-
-                    <View style={{ flex: 1, gap: 3 }}>
-                        <Text preset="heading.page" size={22} oneLine>
-                            {profile?.name} {profile?.surname}
+                    <View style={{ flex: 1 }}>
+                        <Text
+                            preset="title.sm"
+                            emphasized
+                            uppercase
+                            style={{
+                                marginTop: spacing.sectionGap,
+                                paddingHorizontal: spacing.sm,
+                            }}
+                            color={colors.text.primary}
+                        >
+                            Paramètres de compte
                         </Text>
-                        {!!profile?.schoolName && (
-                            <Text
-                                preset="body.sm"
-                                color={colors.text.secondary}
-                                oneLine
-                            >
-                                {profile.schoolName}
+                        <SettingsSection options={accountOptions} />
+                        <Text
+                            preset="title.sm"
+                            emphasized
+                            uppercase
+                            style={{
+                                marginTop: spacing.sectionGap,
+                                paddingHorizontal: spacing.sm,
+                            }}
+                            color={colors.text.primary}
+                        >
+                            Paramètres de l'app
+                        </Text>
+                        <SettingsSection options={appOptions} />
+                        <Text
+                            preset="title.sm"
+                            emphasized
+                            uppercase
+                            style={{
+                                marginTop: spacing.sectionGap,
+                                paddingHorizontal: spacing.sm,
+                            }}
+                            color={colors.text.primary}
+                        >
+                            À propos
+                        </Text>
+                        <SettingsSection options={aboutOptions} />
+                        <View
+                            style={{
+                                marginTop: spacing.lg,
+                                marginBottom: spacing.md,
+                            }}
+                        >
+                            <Section
+                                label={"Se déconnecter"}
+                                textColor={colors.text.onBrand}
+                                icon={
+                                    <Power
+                                        size={ICON_SIZE}
+                                        opacity={0.85}
+                                        fill={colors.text.onBrand}
+                                    />
+                                }
+                                onPress={signOut}
+                                index={0}
+                                totalLength={1}
+                                backgroundColor={withAlpha(
+                                    colors.state.warning,
+                                    isDark ? 0.85 : 0.9
+                                )}
+                            />
+                        </View>
+                    </View>
+                    <SafeAreaView
+                        edges={["bottom"]}
+                        style={{ marginBottom: spacing.mdLg }}
+                    >
+                        <View
+                            style={{
+                                backgroundColor: withAlpha(
+                                    colors.surface.raised,
+                                    0.6
+                                ),
+                                paddingVertical: spacing.smMd,
+                                paddingHorizontal: spacing.md,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                borderRadius: radius.card,
+                            }}
+                        >
+                            <Text preset="body.sm" color={colors.text.secondary}>
+                                Le meilleur reste à venir...
                             </Text>
-                        )}
-                        {!!profile?.class?.libelle && (
-                            <View
-                                style={{
-                                    flexDirection: "row",
-                                    alignItems: "center",
-                                    alignSelf: "flex-start",
-                                    gap: 6,
-                                    marginTop: 4,
-                                    paddingHorizontal: 10,
-                                    paddingVertical: 3,
-                                    borderRadius: 50,
-                                    backgroundColor: withAlpha(
-                                        colors.brand.primary,
-                                        0.12
-                                    ),
-                                }}
-                            >
-                                <GraduationCap
-                                    size={14}
-                                    fill={colors.brand.primary}
-                                />
-                                <Text
-                                    preset="meta.sm"
-                                    weight="semibold"
-                                    color={colors.brand.primary}
-                                >
-                                    {profile.class.libelle}
-                                </Text>
-                            </View>
-                        )}
-                    </View>
-                </View>
-                <View style={{ flex: 1 }}>
-                    <Text
-                        preset="title.sm"
-                        emphasized
-                        uppercase
-                        style={{ marginTop: 26 }}
-                        color={colors.text.primary}
-                    >
-                        Paramètres de compte
-                    </Text>
-                    <SettingsSection options={accountOptions} />
-                    <Text
-                        preset="title.sm"
-                        emphasized
-                        uppercase
-                        style={{ marginTop: 26 }}
-                        color={colors.text.primary}
-                    >
-                        Paramètres de l'app
-                    </Text>
-                    <SettingsSection options={appOptions} />
-                    <Text
-                        preset="title.sm"
-                        emphasized
-                        uppercase
-                        style={{ marginTop: 26 }}
-                        color={colors.text.primary}
-                    >
-                        À propos
-                    </Text>
-                    <SettingsSection options={aboutOptions} />
-                    <View style={{ marginTop: 28, marginBottom: 18 }}>
-                        <Section
-                            label={"Se déconnecter"}
-                            textColor={colors.text.onBrand}
-                            icon={
-                                <Power
-                                    size={18}
-                                    opacity={0.85}
-                                    fill={colors.text.onBrand}
-                                />
-                            }
-                            onPress={signOut}
-                            index={0}
-                            totalLength={1}
-                            backgroundColor={withAlpha(colors.state.warning, 0.8)}
-                        />
-                    </View>
-                </View>
-                <SafeAreaView edges={["bottom"]} style={{ marginBottom: 20 }}>
-                    <View
-                        style={{
-                            backgroundColor: withAlpha(colors.surface.raised, 0.6),
-                            paddingVertical: 12,
-                            paddingHorizontal: 14,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            borderRadius: 20,
-                        }}
-                    >
-                        <Text preset="body.sm" color={colors.text.secondary}>
-                            Le meilleur reste à venir...
-                        </Text>
-                    </View>
-                </SafeAreaView>
+                        </View>
+                    </SafeAreaView>
+                </ContentFrame>
             </ScrollView>
         </ScreenStack>
     );

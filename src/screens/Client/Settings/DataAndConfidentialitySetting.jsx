@@ -1,13 +1,21 @@
 import { Section, Selector, Text } from "@/components";
 import { Key } from "@/components/svg";
+import { ExpressivePressable } from "@/components/ui";
 import { downloadCustomData } from "@/helpers/documents/customDataAction";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { withAlpha } from "@/themes/color";
+import {
+    getTintAlpha,
+    iconSize,
+    radius,
+    spacing,
+    touchTarget,
+} from "@/themes/tokens";
 import { Check, Download } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";
 
 const BUTTON_STATE = {
@@ -23,7 +31,8 @@ export default function DataAndConfidentialityScreen({ route }) {
         name: "Devoirs personnalisés",
     });
     const [buttonState, setButtonState] = useState(BUTTON_STATE.IDLE);
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
     const customHomeworks = useCustomDataStore((state) => state.customHomeworks);
     const simulatedGrades = useCustomDataStore((state) => state.simulatedGrades);
     const token = useUserStore((state) => state.token);
@@ -56,48 +65,61 @@ export default function DataAndConfidentialityScreen({ route }) {
     const isLoading = buttonState === BUTTON_STATE.LOADING;
     const isSuccess = buttonState === BUTTON_STATE.SUCCESS;
     const isDisabled = !selectedCustomData || isLoading;
+    const maskedToken = token
+        ? `${token.slice(0, Math.ceil(token.length / 2))}********`
+        : "Non connecté";
 
     return (
         <SettingSectionLayout label={label}>
-            <View
-                style={{
-                    backgroundColor: withAlpha(colors.state.warning, 0.7),
-                    padding: 16,
-                    borderRadius: 18,
-                    gap: 6,
-                    marginBottom: 28,
-                }}
-            >
-                <Text align="justify" preset="body.md" color={colors.text.onBrand}>
-                    <Text
-                        preset="control.md"
-                        decoration="underline"
-                        color={colors.text.onBrand}
-                    >
-                        Information
-                    </Text>
-                    : Cette application n'est connectée à aucun service tiers, à
-                    l'exception d'École Directe, dont elle dépend pour son
-                    fonctionnement.
-                </Text>
-                <Text preset="body.md" color={colors.text.onBrand}>
-                    Aucune donnée, qu'elle soit personnelle ou technique, n'est
-                    collectée sans le consentement de l'utilisateur, stockée ou
-                    transmise à des services tiers, qu'ils nous appartiennent ou non.
-                </Text>
-                <Text
-                    preset="control.md"
-                    align="center"
-                    decoration="underline"
-                    color={colors.text.onBrand}
+            <View style={{ gap: spacing.sectionGap, paddingBottom: spacing.xl }}>
+                <View
+                    style={{
+                        backgroundColor: withAlpha(
+                            colors.state.warning,
+                            isDark ? 0.8 : 0.88
+                        ),
+                        padding: spacing.md,
+                        borderRadius: radius.card,
+                        gap: spacing.xs,
+                    }}
                 >
-                    Votre vie privée est notre priorité.
-                </Text>
-            </View>
+                    <Text preset="body.md" color={colors.text.onBrand}>
+                        <Text
+                            preset="title.sm"
+                            emphasized
+                            color={colors.text.onBrand}
+                        >
+                            Information :{" "}
+                        </Text>
+                        Cette application n'est connectée à aucun service tiers,
+                        à l'exception d'École Directe, dont elle dépend pour son
+                        fonctionnement.
+                    </Text>
+                    <Text preset="body.md" color={colors.text.onBrand}>
+                        Aucune donnée, qu'elle soit personnelle ou technique,
+                        n'est collectée sans le consentement de l'utilisateur,
+                        stockée ou transmise à des services tiers, qu'ils nous
+                        appartiennent ou non.
+                    </Text>
+                    <Text
+                        preset="title.sm"
+                        emphasized
+                        align="center"
+                        color={colors.text.onBrand}
+                        style={{ marginTop: spacing.xs }}
+                    >
+                        Votre vie privée est notre priorité.
+                    </Text>
+                </View>
 
-            <View style={{ gap: 18 }}>
-                <View>
-                    <Text preset="control.md" style={{ marginBottom: 8 }}>
+                <View style={{ gap: spacing.tileGap }}>
+                    <Text
+                        preset="title.sm"
+                        emphasized
+                        uppercase
+                        color={colors.text.primary}
+                        style={{ paddingHorizontal: spacing.sm }}
+                    >
                         Télécharger vos données personnalisées
                     </Text>
                     <View
@@ -105,10 +127,11 @@ export default function DataAndConfidentialityScreen({ route }) {
                             flexDirection: "row",
                             alignItems: "center",
                             justifyContent: "space-between",
-                            gap: 12,
+                            gap: spacing.smMd,
+                            marginTop: spacing.xs,
                         }}
                     >
-                        <View style={{ flex: 1 }}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
                             <Selector
                                 type="dropdown"
                                 options={[
@@ -123,59 +146,86 @@ export default function DataAndConfidentialityScreen({ route }) {
                                 ]}
                                 value={selectedCustomData}
                                 minWidth="100%"
-                                fontSize={15}
                                 onSelect={(value) => setSelectedCustomData(value)}
                             />
                         </View>
-                        <Pressable
+                        <ExpressivePressable
+                            variant="button"
                             disabled={isDisabled}
                             onPress={download}
-                            style={({ pressed }) => ({
+                            accessibilityRole="button"
+                            accessibilityState={{ disabled: isDisabled }}
+                            style={{
                                 flexShrink: 0,
                                 flexDirection: "row",
                                 alignItems: "center",
-                                gap: 6,
+                                gap: spacing.xs + spacing.xxs,
                                 backgroundColor: isDisabled
-                                    ? withAlpha(colors.text.primary, 0.2)
+                                    ? withAlpha(
+                                          colors.text.primary,
+                                          tint.stateLayer
+                                      )
                                     : isSuccess
                                       ? colors.state.success
                                       : colors.brand.primary,
-                                opacity: pressed ? 0.85 : 1,
-                                height: 48,
+                                minHeight: touchTarget.comfortable,
                                 justifyContent: "center",
-                                paddingHorizontal: 12,
-                                borderRadius: 50,
-                            })}
+                                paddingHorizontal: spacing.md,
+                                borderRadius: radius.pill,
+                            }}
                         >
                             {isSuccess ? (
-                                <Check size={18} color={colors.text.onBrand} />
+                                <Check
+                                    size={iconSize.sm}
+                                    color={colors.text.onBrand}
+                                />
                             ) : (
-                                <Download size={18} color={colors.text.onBrand} />
+                                <Download
+                                    size={iconSize.sm}
+                                    color={
+                                        isDisabled
+                                            ? colors.text.secondary
+                                            : colors.text.onBrand
+                                    }
+                                />
                             )}
-                            <Text preset="control.md" color={colors.text.onBrand}>
+                            <Text
+                                preset="label.lg"
+                                emphasized
+                                color={
+                                    isDisabled
+                                        ? colors.text.secondary
+                                        : colors.text.onBrand
+                                }
+                            >
                                 {isLoading
-                                    ? "Téléchargement..."
+                                    ? "En cours..."
                                     : isSuccess
                                       ? "Téléchargé"
                                       : "Télécharger"}
                             </Text>
-                        </Pressable>
+                        </ExpressivePressable>
                     </View>
                 </View>
-                <View>
-                    <Text preset="control.md" style={{ marginBottom: 8 }}>
+
+                <View style={{ gap: spacing.tileGap }}>
+                    <Text
+                        preset="title.sm"
+                        emphasized
+                        uppercase
+                        color={colors.text.primary}
+                        style={{ paddingHorizontal: spacing.sm }}
+                    >
                         Jeton d'API actuel
                     </Text>
                     <Section
                         index={0}
                         totalLength={1}
-                        label={
-                            token.slice(0, Math.ceil(token.length / 2)) + "********"
-                        }
+                        label={maskedToken}
                         icon={
                             <Key
-                                fill={withAlpha(colors.text.primary, 0.3)}
-                                size={26}
+                                fill={withAlpha(colors.text.primary, 0.35)}
+                                size={22}
                             />
                         }
                     />

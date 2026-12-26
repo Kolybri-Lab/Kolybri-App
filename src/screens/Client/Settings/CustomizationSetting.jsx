@@ -1,11 +1,19 @@
 import { Selector, Text } from "@/components";
+import { ExpressivePressable } from "@/components/ui";
 import { getDefaultSubjectHue, useSubjectStore } from "@/hooks/useSubjectStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { generateSubjectColor, withAlpha } from "@/themes/color";
+import {
+    getTintAlpha,
+    iconSize,
+    radius,
+    spacing,
+    touchTarget,
+} from "@/themes/tokens";
 import { LinearGradient } from "expo-linear-gradient";
 import { Check, Palette, RotateCcw } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PanResponder, Pressable, View } from "react-native";
+import { PanResponder, View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";
 
 const PRESET_HUES = [0, 22, 42, 85, 130, 165, 195, 220, 255, 285, 320, 345];
@@ -31,6 +39,7 @@ function extractHueFromColor(colorStr, fallbackIndex) {
 export default function CustomizationScreen({ route }) {
     const label = route?.params?.label || "Personnalisation";
     const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
 
     const subjectsMap = useSubjectStore((state) => state.subjects);
     const setSubjectColor = useSubjectStore((state) => state.setSubjectColor);
@@ -117,20 +126,20 @@ export default function CustomizationScreen({ route }) {
             label={label}
             subtitle="Personnalisez vos matières"
         >
-            <View style={{ gap: 20, paddingBottom: 40 }}>
+            <View style={{ gap: spacing.sectionGap, paddingBottom: spacing.xl }}>
                 {subjects.length === 0 ? (
                     <View
                         style={{
                             backgroundColor: colors.surface.default,
-                            borderRadius: 18,
-                            padding: 24,
+                            borderRadius: radius.card,
+                            padding: spacing.lg,
                             alignItems: "center",
-                            gap: 10,
+                            gap: spacing.smMd,
                         }}
                     >
                         <Palette
-                            size={26}
-                            color={withAlpha(colors.text.primary, 0.5)}
+                            size={iconSize.lg}
+                            color={colors.text.secondary}
                         />
                         <Text
                             preset="body.md"
@@ -146,36 +155,40 @@ export default function CustomizationScreen({ route }) {
                         {/* Sélecteur de matière */}
                         <View
                             style={{
-                                gap: 8,
+                                gap: spacing.tileGap,
                                 zIndex: 20,
                                 alignItems: "flex-start",
                             }}
                         >
                             <Text
-                                preset="label2"
-                                color={withAlpha(colors.text.primary, 0.7)}
+                                preset="title.sm"
+                                emphasized
+                                uppercase
+                                color={colors.text.primary}
+                                style={{ paddingHorizontal: spacing.sm }}
                             >
                                 Matière
                             </Text>
-                            <Selector
-                                type="dropdown"
-                                options={subjectOptions}
-                                value={selectedOption}
-                                minWidth={200}
-                                fontSize={16}
-                                onSelect={(option) => {
-                                    if (option?.id) setSelectedCode(option.id);
-                                }}
-                            />
+                            <View style={{ marginTop: spacing.xs }}>
+                                <Selector
+                                    type="dropdown"
+                                    options={subjectOptions}
+                                    value={selectedOption}
+                                    minWidth={200}
+                                    onSelect={(option) => {
+                                        if (option?.id) setSelectedCode(option.id);
+                                    }}
+                                />
+                            </View>
                         </View>
 
                         {selectedSubject && (
                             <View
                                 style={{
                                     backgroundColor: colors.surface.default,
-                                    borderRadius: 18,
-                                    padding: 16,
-                                    gap: 20,
+                                    borderRadius: radius.card,
+                                    padding: spacing.md,
+                                    gap: spacing.sectionGap,
                                 }}
                             >
                                 {/* Aperçu en direct */}
@@ -184,28 +197,30 @@ export default function CustomizationScreen({ route }) {
                                         flexDirection: "row",
                                         alignItems: "center",
                                         justifyContent: "space-between",
-                                        gap: 12,
+                                        gap: spacing.smMd,
                                     }}
                                 >
                                     <View
                                         style={{
                                             flexDirection: "row",
                                             alignItems: "center",
-                                            gap: 12,
+                                            gap: spacing.smMd,
                                             flex: 1,
+                                            minWidth: 0,
                                         }}
                                     >
                                         <View
                                             style={{
                                                 width: 36,
                                                 height: 36,
-                                                borderRadius: 12,
+                                                borderRadius: radius.sm,
                                                 backgroundColor: previewColor,
                                             }}
                                         />
-                                        <View style={{ flex: 1 }}>
+                                        <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
                                             <Text
-                                                preset="cardTitle.md"
+                                                preset="title.md"
+                                                emphasized
                                                 oneLine
                                             >
                                                 {selectedSubject.name}
@@ -225,33 +240,37 @@ export default function CustomizationScreen({ route }) {
                                         </View>
                                     </View>
 
-                                    <Pressable
+                                    <ExpressivePressable
+                                        variant="icon"
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Réinitialiser la couleur de cette matière"
                                         onPress={handleResetCurrent}
-                                        style={({ pressed }) => ({
-                                            padding: 8,
-                                            borderRadius: 10,
+                                        style={{
+                                            width: touchTarget.min,
+                                            height: touchTarget.min,
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            borderRadius: radius.input,
                                             backgroundColor: withAlpha(
                                                 colors.text.primary,
-                                                0.06
+                                                tint.stateLayer
                                             ),
-                                            opacity: pressed ? 0.6 : 1,
-                                        })}
+                                        }}
                                     >
                                         <RotateCcw
-                                            size={16}
+                                            size={iconSize.sm}
                                             color={colors.text.primary}
                                         />
-                                    </Pressable>
+                                    </ExpressivePressable>
                                 </View>
 
                                 {/* Palette de teintes rapides */}
-                                <View style={{ gap: 10 }}>
+                                <View style={{ gap: spacing.sm }}>
                                     <Text
-                                        preset="label2"
-                                        color={withAlpha(
-                                            colors.text.primary,
-                                            0.7
-                                        )}
+                                        preset="title.sm"
+                                        emphasized
+                                        uppercase
+                                        color={colors.text.primary}
                                     >
                                         Teintes rapides
                                     </Text>
@@ -259,7 +278,7 @@ export default function CustomizationScreen({ route }) {
                                         style={{
                                             flexDirection: "row",
                                             flexWrap: "wrap",
-                                            gap: 10,
+                                            gap: spacing.sm,
                                             justifyContent: "space-between",
                                         }}
                                     >
@@ -272,15 +291,22 @@ export default function CustomizationScreen({ route }) {
                                             const isSelected =
                                                 Math.abs(hue - presetHue) <= 4;
                                             return (
-                                                <Pressable
+                                                <ExpressivePressable
                                                     key={presetHue}
+                                                    variant="icon"
+                                                    radiusMorph={false}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel={`Teinte ${presetHue} degrés`}
+                                                    accessibilityState={{
+                                                        selected: isSelected,
+                                                    }}
                                                     onPress={() =>
                                                         setHue(presetHue)
                                                     }
                                                     style={{
-                                                        width: 38,
-                                                        height: 38,
-                                                        borderRadius: 19,
+                                                        width: 40,
+                                                        height: 40,
+                                                        borderRadius: radius.pill,
                                                         backgroundColor:
                                                             swatchColor,
                                                         alignItems: "center",
@@ -295,7 +321,7 @@ export default function CustomizationScreen({ route }) {
                                                 >
                                                     {isSelected && (
                                                         <Check
-                                                            size={16}
+                                                            size={iconSize.sm}
                                                             color={
                                                                 colors.text
                                                                     .onBrand
@@ -303,14 +329,14 @@ export default function CustomizationScreen({ route }) {
                                                             strokeWidth={3}
                                                         />
                                                     )}
-                                                </Pressable>
+                                                </ExpressivePressable>
                                             );
                                         })}
                                     </View>
                                 </View>
 
                                 {/* Barre de teinte continue (0-359) */}
-                                <View style={{ gap: 8 }}>
+                                <View style={{ gap: spacing.sm }}>
                                     <View
                                         style={{
                                             flexDirection: "row",
@@ -319,11 +345,10 @@ export default function CustomizationScreen({ route }) {
                                         }}
                                     >
                                         <Text
-                                            preset="label2"
-                                            color={withAlpha(
-                                                colors.text.primary,
-                                                0.7
-                                            )}
+                                            preset="title.sm"
+                                            emphasized
+                                            uppercase
+                                            color={colors.text.primary}
                                         >
                                             Teinte personnalisée
                                         </Text>
@@ -341,67 +366,68 @@ export default function CustomizationScreen({ route }) {
                                     />
                                 </View>
 
-                                <Pressable
+                                <ExpressivePressable
+                                    variant="button"
                                     disabled={!hasChanged}
                                     onPress={handleValidate}
-                                    style={({ pressed }) => ({
-                                        paddingVertical: 12,
-                                        borderRadius: 14,
+                                    accessibilityRole="button"
+                                    accessibilityState={{ disabled: !hasChanged }}
+                                    style={{
+                                        minHeight: touchTarget.min,
+                                        borderRadius: radius.input,
                                         backgroundColor: hasChanged
                                             ? colors.brand.primary
                                             : withAlpha(
                                                   colors.text.primary,
-                                                  0.1
+                                                  tint.stateLayer
                                               ),
                                         alignItems: "center",
                                         justifyContent: "center",
-                                        opacity: pressed ? 0.8 : 1,
-                                    })}
+                                    }}
                                 >
                                     <Text
-                                        preset="control.md"
+                                        preset="label.lg"
+                                        emphasized
                                         color={
                                             hasChanged
                                                 ? colors.text.onBrand
-                                                : withAlpha(
-                                                      colors.text.primary,
-                                                      0.4
-                                                  )
+                                                : colors.text.secondary
                                         }
                                     >
                                         Valider
                                     </Text>
-                                </Pressable>
+                                </ExpressivePressable>
                             </View>
                         )}
 
-                        <Pressable
+                        <ExpressivePressable
+                            variant="button"
                             onPress={handleResetAll}
-                            style={({ pressed }) => ({
+                            accessibilityRole="button"
+                            style={{
                                 flexDirection: "row",
                                 alignItems: "center",
                                 justifyContent: "center",
-                                gap: 8,
-                                paddingVertical: 12,
-                                borderRadius: 14,
+                                gap: spacing.sm,
+                                minHeight: touchTarget.min,
+                                borderRadius: radius.input,
                                 backgroundColor: withAlpha(
                                     colors.text.primary,
-                                    0.06
+                                    tint.stateLayer
                                 ),
-                                opacity: pressed ? 0.65 : 1,
-                            })}
+                            }}
                         >
                             <RotateCcw
-                                size={15}
+                                size={iconSize.sm}
                                 color={colors.text.secondary}
                             />
                             <Text
-                                preset="control.sm"
+                                preset="label.lg"
                                 color={colors.text.secondary}
                             >
                                 Réinitialiser toutes les couleurs
                             </Text>
-                        </Pressable>
+                        </ExpressivePressable>
                     </>
                 )}
             </View>
@@ -409,7 +435,7 @@ export default function CustomizationScreen({ route }) {
     );
 }
 
-const THUMB_SIZE = 26;
+const THUMB_SIZE = 28;
 const THUMB_RADIUS = THUMB_SIZE / 2;
 
 function HueSlider({ hue, thumbColor, onChangeHue }) {
@@ -443,6 +469,10 @@ function HueSlider({ hue, thumbColor, onChangeHue }) {
 
     return (
         <View
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel="Curseur de teinte"
+            accessibilityValue={{ min: 0, max: 359, now: hue, text: `${hue} degrés` }}
             onLayout={(e) => {
                 const w = Math.max(1, e.nativeEvent.layout.width);
                 widthRef.current = w;
@@ -464,7 +494,7 @@ function HueSlider({ hue, thumbColor, onChangeHue }) {
                 style={{
                     height: 16,
                     marginHorizontal: THUMB_RADIUS,
-                    borderRadius: 99,
+                    borderRadius: radius.pill,
                 }}
             />
             <View

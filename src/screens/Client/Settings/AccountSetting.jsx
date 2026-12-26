@@ -1,17 +1,22 @@
 import { Switch, Text, TextInput } from "@/components";
 import { At, Phone } from "@/components/svg";
+import { ExpressivePressable } from "@/components/ui";
 import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { withAlpha } from "@/themes/color";
+import {
+    getTintAlpha,
+    iconSize,
+    radius,
+    spacing,
+    touchTarget,
+} from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
 import { Check, Image as ImageIcon } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";
-
-const RADIUS_INT = 5;
-const RADIUS_EXT = 16;
 
 const formatPhoneNumber = (input) =>
     input.replace(/\D/g, "").replace(/(\d{2})(?=\d)/g, "$1 ");
@@ -26,7 +31,8 @@ export default function AccountScreen({ route }) {
     const updateDisplay = useSettingsStore((state) => state.updateDisplay);
     const nameInputRef = useRef(null);
     const surnameInputRef = useRef(null);
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
 
     const [profileDatas, setProfileDatas] = useState({
         name: profile?.name ?? "",
@@ -106,30 +112,36 @@ export default function AccountScreen({ route }) {
             label={label}
             subtitle="Identité locale et coordonnées École Directe"
         >
-            <View style={{ gap: 24, paddingBottom: 32 }}>
-                <View style={{ gap: 10 }}>
+            <View style={{ gap: spacing.sectionGap, paddingBottom: spacing.xl }}>
+                <View style={{ gap: spacing.tileGap }}>
                     <Text
-                        preset="label2"
-                        color={withAlpha(colors.text.primary, 0.7)}
+                        preset="title.sm"
+                        emphasized
+                        uppercase
+                        color={colors.text.primary}
+                        style={{ paddingHorizontal: spacing.sm }}
                     >
                         Identité locale
                     </Text>
 
-                    <View style={{ flexDirection: "row", gap: 10 }}>
+                    <View style={{ flexDirection: "row", gap: spacing.cardGap }}>
                         {nameFields.map((field) => {
                             const isFocused = focusedField === field.key;
 
                             return (
-                                <Pressable
+                                <ExpressivePressable
                                     key={field.key}
+                                    variant="card"
+                                    radiusMorph={false}
+                                    disableRipple
                                     onPress={() => field.ref.current?.focus()}
                                     style={{
                                         flex: 1,
                                         backgroundColor: colors.surface.default,
-                                        borderRadius: 16,
-                                        paddingHorizontal: 14,
-                                        paddingVertical: 10,
-                                        gap: 4,
+                                        borderRadius: radius.input,
+                                        paddingHorizontal: spacing.md,
+                                        paddingVertical: spacing.sm,
+                                        gap: spacing.xxs,
                                         borderWidth: 1.5,
                                         borderColor: isFocused
                                             ? colors.brand.primary
@@ -137,7 +149,7 @@ export default function AccountScreen({ route }) {
                                     }}
                                 >
                                     <Text
-                                        preset="meta.sm"
+                                        preset="label.sm"
                                         color={
                                             isFocused
                                                 ? colors.brand.primary
@@ -165,160 +177,179 @@ export default function AccountScreen({ route }) {
                                         style={{
                                             color: colors.text.primary,
                                             fontSize: 16,
-                                            paddingVertical: 2,
+                                            paddingVertical: spacing.xxs,
                                         }}
                                         onChangeText={field.onChangeText}
                                     />
-                                </Pressable>
+                                </ExpressivePressable>
                             );
                         })}
                     </View>
 
-                    <Text preset="body.sm" color={colors.text.secondary}>
+                    <Text
+                        preset="body.sm"
+                        color={colors.text.secondary}
+                        style={{
+                            marginTop: spacing.xs,
+                            paddingHorizontal: spacing.sm,
+                        }}
+                    >
                         La modification du prénom et du nom reste locale et
                         n'affecte pas votre compte École Directe.
                     </Text>
 
-                    <Pressable
+                    <ExpressivePressable
+                        variant="button"
                         disabled={!ableToValidate}
                         onPress={handleSave}
-                        style={({ pressed }) => ({
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: !ableToValidate }}
+                        style={{
+                            marginTop: spacing.sm,
                             flexDirection: "row",
-                            gap: 8,
-                            paddingVertical: 14,
-                            borderRadius: 16,
+                            gap: spacing.sm,
+                            minHeight: touchTarget.comfortable,
+                            borderRadius: radius.input,
                             alignItems: "center",
                             justifyContent: "center",
                             backgroundColor: ableToValidate
                                 ? colors.brand.primary
-                                : withAlpha(colors.text.primary, 0.08),
-                            opacity: pressed && ableToValidate ? 0.85 : 1,
-                        })}
+                                : withAlpha(colors.text.primary, tint.stateLayer),
+                        }}
                     >
                         <Check
-                            size={17}
+                            size={iconSize.sm}
                             color={
                                 ableToValidate
                                     ? colors.text.onBrand
-                                    : withAlpha(colors.text.primary, 0.4)
+                                    : colors.text.secondary
                             }
                         />
                         <Text
-                            preset="control.md"
+                            preset="label.lg"
+                            emphasized
                             color={
                                 ableToValidate
                                     ? colors.text.onBrand
-                                    : withAlpha(colors.text.primary, 0.4)
+                                    : colors.text.secondary
                             }
                         >
                             Enregistrer
                         </Text>
-                    </Pressable>
+                    </ExpressivePressable>
                 </View>
 
-                    <Pressable
-                        onPress={() =>
-                            updateDisplay({
-                                showProfilePhoto: !showProfilePhoto,
-                            })
-                        }
+                <ExpressivePressable
+                    variant="card"
+                    radiusMorph={false}
+                    onPress={() =>
+                        updateDisplay({
+                            showProfilePhoto: !showProfilePhoto,
+                        })
+                    }
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: showProfilePhoto }}
+                    style={{
+                        backgroundColor: colors.surface.default,
+                        paddingHorizontal: spacing.md,
+                        paddingVertical: spacing.smMd,
+                        minHeight: 64,
+                        borderRadius: radius.input,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: spacing.smMd,
+                    }}
+                >
+                    <View
                         style={{
-                            backgroundColor: colors.surface.default,
-                            paddingHorizontal: 16,
-                            minHeight: 62,
-                            borderRadius: RADIUS_EXT,
                             flexDirection: "row",
                             alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: 12,
+                            gap: spacing.smMd,
+                            flex: 1,
+                            minWidth: 0,
                         }}
                     >
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                gap: 12,
-                                flex: 1,
-                            }}
-                        >
-                            <ImageIcon
-                                size={18}
-                                color={colors.text.primary}
-                                opacity={0.7}
-                            />
-                            <View style={{ flex: 1 }}>
-                                <Text preset="body.md" weight="medium">
-                                    Afficher la photo de profil
-                                </Text>
-                                <Text
-                                    preset="body.sm"
-                                    color={colors.text.secondary}
-                                >
-                                    Affiche vos initiales si désactivé
-                                </Text>
-                            </View>
-                        </View>
-                        <Switch
-                            value={showProfilePhoto}
-                            onValueChange={(nextValue) =>
-                                updateDisplay({ showProfilePhoto: nextValue })
-                            }
+                        <ImageIcon
+                            size={18}
+                            color={colors.text.primary}
+                            opacity={0.7}
                         />
-                    </Pressable>
+                        <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                            <Text preset="title.md">
+                                Afficher la photo de profil
+                            </Text>
+                            <Text
+                                preset="body.sm"
+                                color={colors.text.secondary}
+                            >
+                                Affiche vos initiales si désactivé
+                            </Text>
+                        </View>
+                    </View>
+                    <Switch
+                        value={showProfilePhoto}
+                        onValueChange={(nextValue) =>
+                            updateDisplay({ showProfilePhoto: nextValue })
+                        }
+                    />
+                </ExpressivePressable>
 
-                    <View style={{ gap: 8 }}>
+                <View style={{ gap: spacing.tileGap }}>
                     <Text
-                        preset="label2"
-                        color={withAlpha(colors.text.primary, 0.7)}
+                        preset="title.sm"
+                        emphasized
+                        uppercase
+                        color={colors.text.primary}
+                        style={{ paddingHorizontal: spacing.sm }}
                     >
                         Coordonnées
                     </Text>
-                    <View style={{ gap: 3 }}>
+                    <View style={{ gap: spacing.tileGap }}>
                         {contactItems.map((item, index) => (
                             <View
                                 key={item.key}
                                 style={{
                                     backgroundColor: colors.surface.default,
-                                    paddingHorizontal: 16,
+                                    paddingHorizontal: spacing.md,
                                     minHeight: 54,
                                     ...dynamicBorderRadius(
                                         index,
                                         contactItems.length,
-                                        RADIUS_INT,
-                                        RADIUS_EXT
+                                        radius.tile,
+                                        radius.input
                                     ),
                                     flexDirection: "row",
                                     alignItems: "center",
                                     justifyContent: "space-between",
-                                    gap: 12,
+                                    gap: spacing.smMd,
                                 }}
                             >
-                                    <View
-                                        style={{
-                                            flexDirection: "row",
-                                            alignItems: "center",
-                                            gap: 12,
-                                            flexShrink: 0,
-                                        }}
-                                    >
-                                        {item.icon}
-                                        <Text
-                                            preset="body.md"
-                                            color={colors.text.secondary}
-                                        >
-                                            {item.label}
-                                        </Text>
-                                    </View>
+                                <View
+                                    style={{
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        gap: spacing.smMd,
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    {item.icon}
                                     <Text
                                         preset="body.md"
-                                        weight="medium"
-                                        oneLine
-                                        align="right"
-                                        style={{ flex: 1 }}
+                                        color={colors.text.secondary}
                                     >
-                                        {item.value}
+                                        {item.label}
                                     </Text>
                                 </View>
+                                <Text
+                                    preset="body.md"
+                                    oneLine
+                                    align="right"
+                                    style={{ flex: 1 }}
+                                >
+                                    {item.value}
+                                </Text>
+                            </View>
                         ))}
                     </View>
                 </View>

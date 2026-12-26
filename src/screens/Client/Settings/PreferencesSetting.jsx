@@ -1,16 +1,16 @@
 import { Section, Switch, Text } from "@/components";
 import { Lightning, Moon, Sun } from "@/components/svg";
+import { ExpressivePressable } from "@/components/ui";
 import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useTheme, useThemeStore } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import { radius, spacing } from "@/themes/tokens";
 import { Tag, Vibrate } from "lucide-react-native";
 import { memo, useCallback } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";
 
 const ICON_SIZE = 18;
-const RADIUS_INT = 5;
-const RADIUS_EXT = 12;
 
 export default function PreferencesScreen({ route }) {
     const label = route?.params?.label || "Préférences";
@@ -48,8 +48,6 @@ export default function PreferencesScreen({ route }) {
                 },
                 {
                     label: "Badge d'état",
-                    subtitle: "Affiche l'état de synchronisation",
-                    height: 64,
                     icon: (
                         <Tag
                             color={colors.text.primary}
@@ -57,6 +55,8 @@ export default function PreferencesScreen({ route }) {
                             opacity={0.8}
                         />
                     ),
+                    onPress: () =>
+                        updateDisplay({ showStatusBadge: !statusBadgeVisible }),
                     children: (
                         <Switch
                             value={statusBadgeVisible}
@@ -73,8 +73,6 @@ export default function PreferencesScreen({ route }) {
             items: [
                 {
                     label: "Jouer les animations",
-                    subtitle: "Effets visuels et transitions",
-                    height: 64,
                     icon: (
                         <Lightning
                             stroke={colors.text.primary}
@@ -82,6 +80,10 @@ export default function PreferencesScreen({ route }) {
                             opacity={0.6}
                         />
                     ),
+                    onPress: () =>
+                        updateInteractions({
+                            playAnimations: !animationsEnabled,
+                        }),
                     children: (
                         <Switch
                             value={animationsEnabled}
@@ -93,8 +95,6 @@ export default function PreferencesScreen({ route }) {
                 },
                 {
                     label: "Retours haptiques",
-                    subtitle: "Vibrations lors des actions",
-                    height: 64,
                     icon: (
                         <Vibrate
                             stroke={colors.text.primary}
@@ -102,6 +102,10 @@ export default function PreferencesScreen({ route }) {
                             opacity={0.8}
                         />
                     ),
+                    onPress: () =>
+                        updateInteractions({
+                            hapticsFeedback: !hapticsEnabled,
+                        }),
                     children: (
                         <Switch
                             value={hapticsEnabled}
@@ -120,16 +124,19 @@ export default function PreferencesScreen({ route }) {
             label={label}
             subtitle="Thème, affichage et retours d'interaction"
         >
-            <View style={{ gap: 24, paddingBottom: 32 }}>
+            <View style={{ gap: spacing.sectionGap, paddingBottom: spacing.xl }}>
                 {groups.map((group) => (
-                    <View key={group.title} style={{ gap: 8 }}>
+                    <View key={group.title} style={{ gap: spacing.tileGap }}>
                         <Text
-                            preset="label2"
-                            color={withAlpha(colors.text.primary, 0.7)}
+                            preset="title.sm"
+                            emphasized
+                            uppercase
+                            color={colors.text.primary}
+                            style={{ paddingHorizontal: spacing.sm }}
                         >
                             {group.title}
                         </Text>
-                        <View style={{ gap: 3 }}>
+                        <View style={{ gap: spacing.tileGap }}>
                             {group.items.map(
                                 (
                                     { children, icon, label: itemLabel, ...extra },
@@ -139,11 +146,10 @@ export default function PreferencesScreen({ route }) {
                                         key={itemLabel}
                                         label={itemLabel}
                                         icon={icon}
-                                        disabled
                                         index={index}
                                         totalLength={group.items.length}
-                                        radiusExt={RADIUS_EXT}
-                                        radiusInt={RADIUS_INT}
+                                        radiusExt={radius.input}
+                                        radiusInt={radius.tile}
                                         {...extra}
                                     >
                                         {children}
@@ -159,9 +165,9 @@ export default function PreferencesScreen({ route }) {
 }
 
 const THEME_OPTIONS = [
-    { id: "dark", Icon: Moon, size: 18 },
-    { id: "system", label: "Auto" },
-    { id: "light", Icon: Sun, size: 21 },
+    { id: "dark", Icon: Moon, size: 18, a11y: "Thème sombre" },
+    { id: "system", label: "Auto", a11y: "Thème automatique" },
+    { id: "light", Icon: Sun, size: 20, a11y: "Thème clair" },
 ];
 
 const ThemeSelector = memo(function ThemeSelector() {
@@ -190,14 +196,13 @@ const ThemeSelector = memo(function ThemeSelector() {
     return (
         <View
             style={{
-                borderColor: withAlpha(colors.text.primary, 0.3),
+                borderColor: withAlpha(colors.text.primary, 0.25),
                 alignItems: "center",
                 flexDirection: "row",
-                gap: 16,
+                gap: spacing.xs,
                 borderWidth: 1,
-                paddingVertical: 2,
-                paddingHorizontal: 4,
-                borderRadius: 50,
+                padding: spacing.xxs,
+                borderRadius: radius.pill,
             }}
         >
             {THEME_OPTIONS.map((option) => (
@@ -220,6 +225,7 @@ const ThemeOption = memo(function ThemeOption({
     label,
     Icon,
     size,
+    a11y,
     selected,
     onSelect,
     activeBackground,
@@ -229,12 +235,21 @@ const ThemeOption = memo(function ThemeOption({
     const handlePress = useCallback(() => onSelect(id), [onSelect, id]);
 
     return (
-        <Pressable
+        <ExpressivePressable
+            variant="chip"
+            radiusMorph={false}
+            accessibilityRole="button"
+            accessibilityLabel={a11y}
+            accessibilityState={{ selected }}
             onPress={handlePress}
             style={[
                 {
-                    padding: 6,
-                    borderRadius: 50,
+                    paddingHorizontal: spacing.sm,
+                    paddingVertical: spacing.xs + spacing.xxs,
+                    minWidth: 36,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: radius.pill,
                 },
                 selected && { backgroundColor: activeBackground },
             ]}
@@ -243,13 +258,13 @@ const ThemeOption = memo(function ThemeOption({
                 <Icon size={size} fill={selected ? activeColor : idleColor} />
             ) : (
                 <Text
-                    preset="control.sm"
-                    weight="medium"
+                    preset="label.md"
+                    emphasized={selected}
                     color={selected ? activeColor : idleColor}
                 >
                     {label}
                 </Text>
             )}
-        </Pressable>
+        </ExpressivePressable>
     );
 });

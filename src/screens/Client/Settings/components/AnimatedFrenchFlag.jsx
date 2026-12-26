@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import Animated, {
     Easing,
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withDelay,
     withRepeat,
@@ -17,22 +18,32 @@ export default function AnimatedFrenchFlag({
     baseRotation = 0,
     delay = 0,
 }) {
-    const { amplitude, duration, floatDistance, floatDuration } = useMemo(
+    const reduceMotion = useReducedMotion();
+    const { amplitude, duration, floatDistance, floatDuration, ratio } = useMemo(
         () => ({
             amplitude: random(6, 12),
             duration: random(1100, 1800),
             floatDistance: random(4, 9),
             floatDuration: random(1600, 2400),
+            ratio: random(0.85, 1.15),
         }),
         []
     );
 
     const rotation = useSharedValue(baseRotation);
     const translateY = useSharedValue(0);
-    const scale = useSharedValue(0);
-    const opacity = useSharedValue(0);
+    const scale = useSharedValue(reduceMotion ? 1 : 0);
+    const opacity = useSharedValue(reduceMotion ? 1 : 0);
 
     useEffect(() => {
+        if (reduceMotion) {
+            opacity.value = 1;
+            scale.value = 1;
+            rotation.value = baseRotation;
+            translateY.value = 0;
+            return;
+        }
+
         opacity.value = withDelay(delay, withTiming(1, { duration: 400 }));
         scale.value = withDelay(
             delay,
@@ -51,7 +62,7 @@ export default function AnimatedFrenchFlag({
                         easing: Easing.inOut(Easing.sin),
                     }),
                     withTiming(baseRotation - amplitude, {
-                        duration: duration * random(0.85, 1.15),
+                        duration: duration * ratio,
                         easing: Easing.inOut(Easing.sin),
                     })
                 ),
@@ -61,7 +72,7 @@ export default function AnimatedFrenchFlag({
         );
 
         translateY.value = withDelay(
-            delay + random(0, 300),
+            delay,
             withRepeat(
                 withSequence(
                     withTiming(-floatDistance, {
@@ -77,7 +88,16 @@ export default function AnimatedFrenchFlag({
                 true
             )
         );
-    }, [baseRotation, delay, amplitude, duration, floatDistance, floatDuration]);
+    }, [
+        reduceMotion,
+        baseRotation,
+        delay,
+        amplitude,
+        duration,
+        floatDistance,
+        floatDuration,
+        ratio,
+    ]);
 
     const animatedStyle = useAnimatedStyle(() => ({
         opacity: opacity.value,

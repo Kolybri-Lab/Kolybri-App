@@ -2,6 +2,7 @@ import { Section, Text } from "@/components";
 import { Link } from "@/components/svg";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import { iconSize, radius, spacing } from "@/themes/tokens";
 import { logger } from "@/utils/logger";
 import { openUrl } from "@/utils/url";
 import { fetch } from "expo/fetch";
@@ -11,6 +12,7 @@ import SettingSectionLayout from "../components/SettingSectionLayout";
 
 export default function ContributorsScreen({ route }) {
     const label = route?.params?.label || "Contributeurs";
+    const { colors } = useTheme();
 
     const [contributors, setContributors] = useState(null);
     const [error, setError] = useState(null);
@@ -28,21 +30,37 @@ export default function ContributorsScreen({ route }) {
             .catch((e) => setError(e.message));
     }, []);
 
-    if (error) return <Text>{error}</Text>;
-    if (!contributors) return <ActivityIndicator />;
-
     return (
         <SettingSectionLayout label={label}>
-            <View style={{ gap: 5 }}>
-                {contributors.map((item, index) => (
-                    <Contributor
-                        key={item.id}
-                        item={item}
-                        index={index}
-                        totalLength={contributors.length}
-                    />
-                ))}
-            </View>
+            {error ? (
+                <View
+                    style={{
+                        padding: spacing.mdLg,
+                        borderRadius: radius.card,
+                        backgroundColor: colors.surface.default,
+                        alignItems: "center",
+                    }}
+                >
+                    <Text preset="body.md" color={colors.text.secondary} align="center">
+                        {error}
+                    </Text>
+                </View>
+            ) : !contributors ? (
+                <View style={{ paddingVertical: spacing.xxl, alignItems: "center" }}>
+                    <ActivityIndicator color={colors.brand.primary} />
+                </View>
+            ) : (
+                <View style={{ gap: spacing.tileGap, paddingBottom: spacing.xl }}>
+                    {contributors.map((item, index) => (
+                        <Contributor
+                            key={item.id}
+                            item={item}
+                            index={index}
+                            totalLength={contributors.length}
+                        />
+                    ))}
+                </View>
+            )}
         </SettingSectionLayout>
     );
 }
@@ -52,11 +70,11 @@ const Contributor = memo(({ item, index, totalLength }) => {
     const { colors } = useTheme();
     return (
         <Section
-            height={72}
+            height={64}
             icon={
                 <Image
                     source={{ uri: avatar_url }}
-                    style={{ width: 32, height: 32, borderRadius: 16 }}
+                    style={{ width: 32, height: 32, borderRadius: radius.pill }}
                 />
             }
             label={login}
@@ -65,7 +83,7 @@ const Contributor = memo(({ item, index, totalLength }) => {
             index={index}
             onPress={() => openUrl(html_url)}
         >
-            <Link size={24} fill={withAlpha(colors.text.primary, 0.3)} />
+            <Link size={iconSize.md} fill={withAlpha(colors.text.primary, 0.3)} />
         </Section>
     );
 });
