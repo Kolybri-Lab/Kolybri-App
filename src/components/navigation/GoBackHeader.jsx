@@ -98,7 +98,7 @@ export default function GoBackHeader({
                 },
             ],
         };
-    }, [hasSubtitle, scrollY, fadeDistance, titleShift]);
+    });
 
     const subtitleAnimatedStyle = useAnimatedStyle(() => {
         if (!hasSubtitle || !scrollY) {
@@ -124,7 +124,7 @@ export default function GoBackHeader({
                 },
             ],
         };
-    }, [hasSubtitle, scrollY, fadeDistance, titleShift, reducedMotion]);
+    });
 
     const handleSubtitleLayout = (event) => {
         const nextHeight = Math.round(event.nativeEvent.layout.height);

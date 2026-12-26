@@ -44,7 +44,7 @@ const VARIANT_SPECS: Record<ExpressiveVariant, VariantSpec> = {
     button: {
         pressedScale: 0.96,
         pressedOpacity: 0.9,
-        radiusMorph: [radius.input, radius.card],
+        radiusMorph: [radius.input, radius.sm],
     },
     chip: {
         pressedScale: 0.94,
