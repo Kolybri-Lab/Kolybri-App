@@ -4660,6 +4660,144 @@
                 "minClasse": "7.50",
                 "maxClasse": "20.00",
                 "elementsProgramme": []
+            },
+            {
+                "id": 20980385,
+                "devoir": "Brevet blanc — Histoire-Géographie-EMC",
+                "codePeriode": "A002",
+                "codeMatiere": "HI-GE",
+                "libelleMatiere": "HISTOIRE-GEOGRAPHIE",
+                "codeSousMatiere": "",
+                "typeDevoir": "Examen blanc",
+                "enLettre": false,
+                "commentaire": "",
+                "uncSujet": "",
+                "uncCorrige": "",
+                "date": "2026-06-07",
+                "dateSaisie": "2026-06-07",
+                "coef": "3",
+                "noteSur": "20",
+                "valeur": "13,5",
+                "valeurisee": false,
+                "nonSignificatif": false,
+                "moyenneClasse": "12.40",
+                "minClasse": "6.50",
+                "maxClasse": "18.50",
+                "elementsProgramme": [
+                    {
+                        "idElemProg": 1018,
+                        "idCompetence": 118,
+                        "descriptif": "Situer des événements et des périodes sur une frise chronologique",
+                        "valeur": 4,
+                        "libelleCompetence": "Se repérer dans le temps",
+                        "cdt": false
+                    },
+                    {
+                        "idElemProg": 1019,
+                        "idCompetence": 119,
+                        "descriptif": "Localiser et nommer les grands repères géographiques étudiés",
+                        "valeur": 3,
+                        "libelleCompetence": "Se repérer dans l'espace",
+                        "cdt": false
+                    },
+                    {
+                        "idElemProg": 1020,
+                        "idCompetence": 120,
+                        "descriptif": "Identifier la nature, l'auteur et la portée d'un document historique",
+                        "valeur": 3,
+                        "libelleCompetence": "Analyser et comprendre un document",
+                        "cdt": false
+                    },
+                    {
+                        "idElemProg": 1021,
+                        "idCompetence": 121,
+                        "descriptif": "Confronter un document aux connaissances du cours",
+                        "valeur": 2,
+                        "libelleCompetence": "Raisonner et justifier",
+                        "cdt": false
+                    },
+                    {
+                        "idElemProg": 1022,
+                        "idCompetence": 122,
+                        "descriptif": "Respecter la méthodologie du développement construit",
+                        "valeur": 1,
+                        "libelleCompetence": "Structurer un écrit argumenté",
+                        "cdt": false
+                    },
+                    {
+                        "idElemProg": 1023,
+                        "idCompetence": 123,
+                        "descriptif": "Utiliser un vocabulaire historique et géographique précis",
+                        "valeur": 4,
+                        "libelleCompetence": "Maîtriser les langages disciplinaires",
+                        "cdt": false
+                    },
+                    {
+                        "idElemProg": 1024,
+                        "idCompetence": 124,
+                        "descriptif": "Réaliser un croquis légendé et lisible à partir d'un texte",
+                        "valeur": 3,
+                        "libelleCompetence": "Pratiquer des langages cartographiques",
+                        "cdt": false
+                    },
+                    {
+                        "idElemProg": 1025,
+                        "idCompetence": 125,
+                        "descriptif": "Mobiliser les valeurs de la République dans un cas pratique",
+                        "valeur": 2,
+                        "libelleCompetence": "Comprendre les principes civiques",
+                        "cdt": false
+                    }
+                ]
+            },
+            {
+                "id": 20980386,
+                "devoir": "Évaluation orale par compétences",
+                "codePeriode": "A002",
+                "codeMatiere": "HI-GE",
+                "libelleMatiere": "HISTOIRE-GEOGRAPHIE",
+                "codeSousMatiere": "",
+                "typeDevoir": "Évaluation par compétences",
+                "enLettre": false,
+                "commentaire": "",
+                "uncSujet": "",
+                "uncCorrige": "",
+                "date": "2026-06-08",
+                "dateSaisie": "2026-06-08",
+                "coef": "0",
+                "noteSur": "20",
+                "valeur": "",
+                "valeurisee": false,
+                "nonSignificatif": false,
+                "moyenneClasse": "",
+                "minClasse": "",
+                "maxClasse": "",
+                "elementsProgramme": [
+                    {
+                        "idElemProg": 1026,
+                        "idCompetence": 126,
+                        "descriptif": "Présenter un sujet avec clarté, fluidité et un vocabulaire adapté",
+                        "valeur": 4,
+                        "libelleCompetence": "S'exprimer à l'oral",
+                        "cdt": false
+                    },
+                    {
+                        "idElemProg": 1027,
+                        "idCompetence": 127,
+                        "descriptif": "Répondre aux questions du jury en justifiant son point de vue",
+                        "valeur": 3,
+                        "libelleCompetence": "Argumenter et débattre",
+                        "cdt": false
+                    },
+                    {
+                        "idElemProg": 1028,
+                        "idCompetence": 128,
+                        "descriptif": "Appuyer son exposé sur un support visuel lisible et pertinent",
+                        "valeur": 2,
+                        "libelleCompetence": "Présenter un support",
+                        "cdt": false
+                    }
+                ]
             }
         ],
         "parametrage": {
