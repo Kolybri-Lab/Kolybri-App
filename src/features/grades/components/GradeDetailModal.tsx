@@ -239,10 +239,10 @@ export const GradeDetailBody = memo(function GradeDetailBody({
             {hasClassStats ? (
                 <View style={styles.detailSection}>
                     <Text
-                        preset="label.sm"
+                        preset="title.sm"
                         emphasized
                         uppercase
-                        color={colors.text.secondary}
+                        color={colors.text.primary}
                         style={styles.detailCardHeading}
                     >
                         Position dans la classe
@@ -321,10 +321,10 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                         ]}
                     >
                         <Text
-                            preset="label.sm"
+                            preset="title.sm"
                             emphasized
                             uppercase
-                            color={colors.text.secondary}
+                            color={colors.text.primary}
                         >
                             Commentaire
                         </Text>
@@ -411,10 +411,10 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                     ]}
                 >
                     <Text
-                        preset="label.sm"
+                        preset="title.sm"
                         emphasized
                         uppercase
-                        color={colors.text.secondary}
+                        color={colors.text.primary}
                     >
                         Compétences évaluées ({grade.skills.length})
                     </Text>

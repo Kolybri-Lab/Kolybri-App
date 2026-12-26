@@ -16,6 +16,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
+import { spacing } from "@/themes/tokens";
 import { isProductionUpdatesChannel } from "@/updates/updateConfig";
 import { useUpdateStore } from "@/updates/useUpdateStore";
 import { useNavigation } from "@react-navigation/native";
@@ -38,7 +39,7 @@ function SettingsSection({ options }) {
     const navigation = useNavigation();
     const { colors } = useTheme();
     return (
-        <View style={{ gap: 3, marginTop: 8 }}>
+        <View style={{ gap: 3, marginTop: spacing.tileGap }}>
             {options.map((opt, index) => (
                 <Section
                     icon={opt.icon}
@@ -433,10 +434,11 @@ export default function SettingsScreen({}) {
                         )}
                     </View>
                 </View>
-                <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flex: 1 }}>
                     <Text
-                        preset="meta.md"
+                        preset="title.sm"
                         emphasized
+                        uppercase
                         style={{ marginTop: 26 }}
                         color={colors.text.primary}
                     >
@@ -444,8 +446,9 @@ export default function SettingsScreen({}) {
                     </Text>
                     <SettingsSection options={accountOptions} />
                     <Text
-                        preset="meta.md"
+                        preset="title.sm"
                         emphasized
+                        uppercase
                         style={{ marginTop: 26 }}
                         color={colors.text.primary}
                     >
@@ -453,8 +456,9 @@ export default function SettingsScreen({}) {
                     </Text>
                     <SettingsSection options={appOptions} />
                     <Text
-                        preset="meta.md"
+                        preset="title.sm"
                         emphasized
+                        uppercase
                         style={{ marginTop: 26 }}
                         color={colors.text.primary}
                     >

@@ -478,10 +478,10 @@ function GradesContent() {
                                         ]}
                                     >
                                         <Text
-                                            preset="label.sm"
+                                            preset="title.sm"
                                             emphasized
                                             uppercase
-                                            color={colors.text.secondary}
+                                            color={colors.text.primary}
                                             oneLine
                                             style={styles.flexShrinkOne}
                                         >
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
 
     // Groups & Cards
     subjectsContainer: { gap: spacing.xs },
-    groupBlock: { gap: spacing.sm },
+    groupBlock: { gap: spacing.tileGap },
     groupHeader: {
         flexDirection: "row",
         justifyContent: "space-between",

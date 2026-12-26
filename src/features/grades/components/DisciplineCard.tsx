@@ -301,7 +301,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                         if (!reducedMotion) {
                             pressScale.value = withSpring(
                                 0.985,
-                                motion.spring.spatial
+                                motion.spring.spatialFast
                             );
                         }
                     }}
@@ -845,7 +845,7 @@ const styles = StyleSheet.create({
         overflow: "hidden",
     },
     discHeaderCard: {
-        minHeight: touchTarget.comfortable,
+        minHeight: 64,
         paddingHorizontal: spacing.md,
         paddingVertical: spacing.smMd,
         flexDirection: "row",
