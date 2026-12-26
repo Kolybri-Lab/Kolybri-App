@@ -168,8 +168,13 @@ const HomeworkItem = ({
                     minHeight: hasPreview ? 64 : 48,
                     justifyContent: "center",
                     backgroundColor: homework.isCustom
-                        ? withAlpha(colors.text.primary, tint.soft)
+                        ? withAlpha(colors.brand.primary, tint.soft)
                         : colors.surface.default,
+                    borderWidth: homework.isCustom ? 1.5 : 0,
+                    borderStyle: homework.isCustom ? "dashed" : "solid",
+                    borderColor: homework.isCustom
+                        ? withAlpha(colors.brand.primary, tint.border)
+                        : "transparent",
                     paddingVertical: cardPadV,
                     paddingHorizontal: cardPadH,
                     gap: hasPreview ? spacing.xxs : 0,
@@ -200,6 +205,18 @@ const HomeworkItem = ({
                 >
                     {homework.discipline.name}
                 </Text>
+
+                {homework.isCustom && (
+                    <Pill variant="solid" tone={colors.brand.primary} size="xs">
+                        <Text
+                            preset="label.sm"
+                            emphasized
+                            color={colors.text.onBrand}
+                        >
+                            PERSO
+                        </Text>
+                    </Pill>
+                )}
 
                 {homework.isEvaluation && (
                     <Pill variant="solid" tone={colors.brand.primary} size="xs">
