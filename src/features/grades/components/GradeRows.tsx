@@ -29,6 +29,7 @@ export const GradeRow = memo(function GradeRow({
     const isStreakUp = grade.actionOnStreak === "up";
     const hasNumeric = grade.numericValue !== null;
     const isAbs = grade.statusShort === "Abs";
+    const evaluatedSkills = grade.skills.filter((skill) => skill.levelValue > 0);
 
     const metaParts: string[] = [];
     if (showSubDiscipline && grade.subDisciplineName) {
@@ -129,6 +130,22 @@ export const GradeRow = memo(function GradeRow({
                             +{extraBadgesCount}
                         </Text>
                     ) : null}
+                </View>
+            ) : null}
+
+            {evaluatedSkills.length > 0 ? (
+                <View style={styles.skillDots}>
+                    {evaluatedSkills.map((skill) => (
+                        <View
+                            key={skill.id}
+                            accessible
+                            accessibilityLabel={`${skill.name} : ${skill.levelLabel}`}
+                            style={[
+                                styles.skillDot,
+                                { backgroundColor: skill.levelColor },
+                            ]}
+                        />
+                    ))}
                 </View>
             ) : null}
 
@@ -328,6 +345,15 @@ const styles = StyleSheet.create({
         gap: 4,
         flexShrink: 0,
     },
+    skillDots: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "flex-end",
+        gap: 4,
+        maxWidth: 60,
+        flexShrink: 0,
+    },
+    skillDot: { width: 8, height: 8, borderRadius: 4 },
     gradeRowRight: {
         alignItems: "flex-end",
         flexShrink: 0,
