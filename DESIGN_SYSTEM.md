@@ -31,7 +31,7 @@ Use `radius.*` (concentric rule inside nested containers: `R_inner = R_outer - p
 - `sm: 8` (S — compact chips, concentric icon wraps)
 - `input: 12` (M — inputs, buttons)
 - `md: 16` (L — compact secondary containers)
-- `card: 20` (L-increased — main cards, hero cards)
+- `card: 16` (L — main cards, hero cards, aligned with `cardPadH`)
 - `modal: 28` (XL — modals & sheets)
 - `pill: 999` (pills, circular icon buttons)
 
@@ -58,7 +58,7 @@ Use `radius.*` (concentric rule inside nested containers: `R_inner = R_outer - p
 - [x] Shared shell (`src/components/` — Phase 1)
 - [ ] `Timetable`
 - [ ] `Homeworks`
-- [ ] `Home`
-- [ ] `Messaging`
+- [x] `Home`
+- [x] `Messaging`
 - [ ] `Settings`
 - [ ] Remove `legacyTypography` in `src/themes/tokens.ts`

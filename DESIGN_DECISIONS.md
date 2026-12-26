@@ -69,7 +69,7 @@ Ne jamais inventer une taille intermédiaire (`13, 15, 17, 18, 20`) ni passer `s
 | Bouton principal / secondaire / CTA | `label.lg` (14) | `emphasized` |
 | Chip, filtre, onglet, pilule standard | `label.md` (12) | `emphasized` si actif |
 | Micro-badge, tag (`SIM`, `Bonus`, `Option`), légende | `label.sm` (11) | `emphasized` si tag |
-| En-tête de groupe / section (eyebrow) | `label.sm` (11) | `emphasized uppercase` |
+| En-tête de groupe / section (eyebrow) | `title.sm` (14) | `emphasized uppercase`, `color: primary` |
 
 **Règles de troncature** :
 - Titre de matière / ligne de liste / méta de carte : `oneLine` (`numberOfLines={1}` + ellipsis).
@@ -82,13 +82,13 @@ Ne jamais inventer une taille intermédiaire (`13, 15, 17, 18, 20`) ni passer `s
 
 | Type de carte | Padding (`H / V`) | `gap` interne | Rayon | Hauteur cible | Usage |
 | --- | --- | --- | --- | --- | --- |
-| **Hero stat compacte** (`Moyenne`, `Streak`) | `16 / 12` | `8` | `20` (`card`) | `minHeight: 56` | 1 label + 1 valeur chiffrée |
-| **Carte de liste 1 ligne** (bilan, réglage simple) | `16 / 12` | `12` | `20` (`card`) | `minHeight: 52` | Icône + titre + action/chevron |
-| **Carte de liste 2 lignes** (matière, devoir, msg) | **`16 / 12`** | **`2`** | `20` (`card`) | **`~63` (`minHeight: 48`)** | Titre + méta (+ valeur droite) |
-| **Carte riche 3+ lignes** (cours, devoir déplié) | `16 / 16` | `8` | `20` (`card`) | auto | Titre + contenu + métas |
+| **Hero stat compacte** (`Moyenne`, `Streak`) | `16 / 12` | `8` | `16` (`card`) | `minHeight: 56` | 1 label + 1 valeur chiffrée |
+| **Carte de liste 1 ligne** (bilan, réglage simple) | `16 / 12` | `12` | `16` (`card`) | `minHeight: 52` | Icône + titre + action/chevron |
+| **Carte de liste 2 lignes** (matière, devoir, msg) | **`16 / 12`** | **`2`** | `16` (`card`) | **`minHeight: 64`** | Titre + méta (+ valeur droite) |
+| **Carte riche 3+ lignes** (cours, devoir déplié) | `16 / 16` | `8` | `16` (`card`) | auto | Titre + contenu + métas |
 | **Tuile interne détachée** (note dans matière) | `16 / 12` | `2` | `4` (`tile`) | `minHeight: 48` | Liste groupée sous un header |
-| **Tuile basse / cap CTA** (`+ Simuler une note`) | `16 / 12` | `8` | top `4` / bot `20` | `minHeight: 44` | Clôture d'un groupe détaché |
-| **Bandeau info** (`Conseil de classe`) | `12 / 12` | `12` | `20` (`card`) | `~56` | Permet l'icône concentrique `8` |
+| **Tuile basse / cap CTA** (`+ Simuler une note`) | `16 / 12` | `8` | top `4` / bot `16` | `minHeight: 44` | Clôture d'un groupe détaché |
+| **Bandeau info** (`Conseil de classe`) | `12 / 12` | `12` | `16` (`card`) | `~56` | Icône concentrique `4` (`tile`) |
 | **Carte modale / sheet** | `20 / 20` | `12–16` | `28` (`modal`) | `maxH: 86–88%` | Focus temporaire / formulaire |
 
 **Tuiles détachées (signature Kolybri)** :
