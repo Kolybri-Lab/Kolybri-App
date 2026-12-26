@@ -1,5 +1,11 @@
 import { useTheme } from "@/hooks/useThemeStore";
-import { FONT_FAMILIES } from "@/themes/tokens";
+import {
+    FONT_FAMILIES,
+    motion,
+    radius,
+    spacing,
+    typography,
+} from "@/themes/tokens";
 import { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -8,6 +14,7 @@ import Animated, {
     interpolate,
     interpolateColor,
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withSpring,
 } from "react-native-reanimated";
@@ -18,20 +25,7 @@ const OPTIONS = [
     { value: "week", label: "Semaine" },
 ] as const;
 
-const PADDING = 4;
-
-const SPRING = {
-    damping: 26,
-    stiffness: 260,
-    mass: 0.8,
-    overshootClamping: true,
-};
-
-const PRESS_SPRING = {
-    damping: 18,
-    stiffness: 320,
-    mass: 0.6,
-};
+const PADDING = spacing.xs;
 
 type TimetableViewMode = "day" | "week";
 
@@ -57,6 +51,7 @@ const clamp = (v: number, min: number, max: number) => {
 
 export default function ViewSelector({ value, onChange }: ViewSelectorProps) {
     const { colors } = useTheme();
+    const reducedMotion = useReducedMotion();
 
     const initial = value === "day" ? 0 : 1;
     const progress = useSharedValue(initial);
@@ -68,9 +63,9 @@ export default function ViewSelector({ value, onChange }: ViewSelectorProps) {
         const next = value === "day" ? 0 : 1;
         if (committed.value !== next) {
             committed.value = next;
-            progress.value = withSpring(next, SPRING);
+            progress.value = reducedMotion ? next : withSpring(next, motion.spring.spatial);
         }
-    }, [value, committed, progress]);
+    }, [value, committed, progress, reducedMotion]);
 
     const pan = Gesture.Pan()
         .activeOffsetX([-6, 6])
@@ -91,7 +86,9 @@ export default function ViewSelector({ value, onChange }: ViewSelectorProps) {
             const velocity = e.velocityX / tabWidth.value;
             const projected = progress.value + velocity * 0.12;
             const target = projected > 0.5 ? 1 : 0;
-            progress.value = withSpring(target, { ...SPRING, velocity });
+            progress.value = reducedMotion
+                ? target
+                : withSpring(target, { ...motion.spring.spatial, velocity });
             if (committed.value !== target) {
                 committed.value = target;
                 scheduleOnRN(onChange, target === 0 ? "day" : "week");
@@ -116,7 +113,7 @@ export default function ViewSelector({ value, onChange }: ViewSelectorProps) {
                 style={{
                     flexDirection: "row",
                     backgroundColor: colors.surface.raised,
-                    borderRadius: 18,
+                    borderRadius: radius.card,
                     padding: PADDING,
                 }}
             >
@@ -130,7 +127,7 @@ export default function ViewSelector({ value, onChange }: ViewSelectorProps) {
                             left: PADDING,
                             width: `${100 / OPTIONS.length}%`,
                             marginRight: PADDING * 2,
-                            borderRadius: 14,
+                            borderRadius: radius.input,
                             backgroundColor: colors.surface.default,
                         },
                         pillStyle,
@@ -164,6 +161,7 @@ function Tab({
     onPress,
 }: TabProps) {
     const pressed = useSharedValue(0);
+    const reducedMotion = useReducedMotion();
 
     const containerStyle = useAnimatedStyle(() => {
         const focus = interpolate(
@@ -193,15 +191,23 @@ function Tab({
     return (
         <Pressable
             onPress={onPress}
-            onPressIn={() => (pressed.value = withSpring(1, PRESS_SPRING))}
-            onPressOut={() => (pressed.value = withSpring(0, PRESS_SPRING))}
+            onPressIn={() => {
+                pressed.value = reducedMotion
+                    ? 1
+                    : withSpring(1, motion.spring.spatialFast);
+            }}
+            onPressOut={() => {
+                pressed.value = reducedMotion
+                    ? 0
+                    : withSpring(0, motion.spring.spatialSettle);
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             style={{ flex: 1 }}
         >
             <Animated.View
                 style={[
-                    { alignItems: "center", paddingVertical: 4 },
+                    { alignItems: "center", paddingVertical: spacing.xs },
                     containerStyle,
                 ]}
             >
@@ -209,8 +215,8 @@ function Tab({
                     style={[
                         {
                             fontFamily: FONT_FAMILIES.baloo.semibold,
-                            fontSize: 16,
-                            lineHeight: 22,
+                            fontSize: typography["title.md"].fontSize,
+                            lineHeight: typography["title.md"].lineHeight,
                             includeFontPadding: false,
                         },
                         textStyle,

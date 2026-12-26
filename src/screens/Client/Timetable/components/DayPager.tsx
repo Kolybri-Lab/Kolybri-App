@@ -2,6 +2,8 @@ import { Text } from "@/components";
 import { FlatDay } from "@/features/timetable";
 import { useNetworkStore } from "@/hooks/useNetworkStore";
 import { useTheme } from "@/hooks/useThemeStore";
+import { useResponsive } from "@/themes/responsive";
+import { iconSize, spacing } from "@/themes/tokens";
 import { WifiOff } from "lucide-react-native";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, View } from "react-native";
@@ -9,8 +11,7 @@ import { DayViewBreak, DayViewCourse } from "./DayViewCards";
 import { DayViewLeave } from "./DayViewLeave";
 import { useTimetablePagerStore } from "./timetablePagerStore";
 
-const HORIZONTAL_PADDING = 22;
-const PAGE_GAP = 16;
+const PAGE_GAP = spacing.md;
 
 const PageSeparator = memo(function PageSeparator() {
     return <View style={{ width: PAGE_GAP }} />;
@@ -38,6 +39,7 @@ const DayPage = memo(function DayPage({
     onRefresh?: () => void;
 }) {
     const leaveDay = useMemo(() => isLeaveDay(day), [day]);
+    const { screenX } = useResponsive();
 
     const keyExtractor = useCallback(
         (item: FlatDay["items"][number]) =>
@@ -55,7 +57,7 @@ const DayPage = memo(function DayPage({
 
     if (leaveDay) {
         return (
-            <View style={{ width, flex: 1, paddingHorizontal: HORIZONTAL_PADDING }}>
+            <View style={{ width, flex: 1, paddingHorizontal: screenX }}>
                 <ScrollView
                     style={{ flex: 1 }}
                     contentContainerStyle={{ flexGrow: 1 }}
@@ -69,13 +71,13 @@ const DayPage = memo(function DayPage({
     }
 
     return (
-        <View style={{ width, flex: 1, paddingHorizontal: HORIZONTAL_PADDING }}>
+        <View style={{ width, flex: 1, paddingHorizontal: screenX }}>
             <ScrollView
                 style={{ flex: 1 }}
                 contentContainerStyle={{
-                    paddingTop: 14,
-                    paddingBottom: 24,
-                    gap: 12,
+                    paddingTop: spacing.smMd,
+                    paddingBottom: spacing.lg,
+                    gap: spacing.smMd,
                 }}
                 showsVerticalScrollIndicator={false}
                 nestedScrollEnabled
@@ -261,15 +263,14 @@ function DayPager({
                     flex: 1,
                     alignItems: "flex-start",
                     justifyContent: "center",
-                    paddingLeft: 12,
-                    paddingRight: 20,
-                    gap: 8,
+                    paddingLeft: spacing.smMd,
+                    paddingRight: spacing.mdLg,
+                    gap: spacing.sm,
                 }}
             >
-                <WifiOff size={26} color={colors.text.secondary} />
+                <WifiOff size={iconSize.lg} color={colors.text.secondary} />
                 <Text
                     preset="body.lg"
-                    weight="medium"
                     align="left"
                     color={colors.text.primary}
                 >
