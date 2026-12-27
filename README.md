@@ -1,15 +1,15 @@
-<div align="center">
+ <div align="center">
 
 # Kolybri
 
-**Le client mobile moderne, open-source et respectueux de la vie privée pour École Directe.**
+**Le client mobile moderne, open-source et respectueux de la vie privée pour EcoleDirecte.**
 
-[![Licence : MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/Kolybri-Lab/Kolybri-App)](https://github.com/Kolybri-Lab/Kolybri-App/releases/latest)
-[![Plateforme](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)](https://github.com/Kolybri-Lab/Kolybri-App/releases/latest)
-[![React Native](https://img.shields.io/badge/Built%20with-React%20Native%20%26%20Expo-61DAFB?logo=react&logoColor=black)](https://expo.dev/)
+[![Licence : MIT](https://img.shields.io/badge/Licence-MIT-yellow.svg)](LICENSE)
+[![Version](https://img.shields.io/github/v/release/Kolybri-Lab/Kolybri-App)](https://github.com/Kolybri-Lab/Kolybri-App/releases/latest)
+[![Plateforme](https://img.shields.io/badge/Plateforme-Android-3DDC84?logo=android&logoColor=white)](https://github.com/Kolybri-Lab/Kolybri-App/releases/latest)
+[![React Native](https://img.shields.io/badge/Développé%20avec-React%20Native%20%26%20Expo-61DAFB?logo=react&logoColor=black)](https://expo.dev/)
 
-[**Télécharger sur Google Play**](LIEN_PLAY_STORE) • [**APK (GitHub Releases)**](https://github.com/Kolybri-Lab/Kolybri-App/releases/latest) • [**Rejoindre Discord**](LIEN_DISCORD)
+[**Télécharger sur Google Play**](https://play.google.com/store/apps/details?id=org.kolybri.app&pcampaignid=web_share) • [**Télécharger l'APK (GitHub Releases)**](https://github.com/Kolybri-Lab/Kolybri-App/releases/latest) • [**Rejoindre le Discord**](https://discord.gg/eGc9XD7kmt)
 
 </div>
 
@@ -17,29 +17,31 @@
 
 ## À propos de Kolybri
 
-Kolybri est un **client mobile alternatif open-source pour École Directe** (Android), léger et repensé, développé avec React Native et Expo par **Kolybri-Lab**. Pensé pour remplacer l'application officielle lente, il permet aux élèves de suivre leurs notes, moyennes, devoirs et emploi du temps de façon plus rapide, plus claire et plus fiable.
+Kolybri est une **alternative open-source à l'application mobile EcoleDirecte**, disponible sur Android et développée par **Kolybri-Lab** avec React Native et Expo.
 
-> **Avertissement :** Kolybri est un projet indépendant et communautaire, sans aucune affiliation avec École Directe ni Aplim.
+Conçue pour remplacer l'application officielle, parfois lente et peu agréable à utiliser, Kolybri offre une expérience plus rapide, fluide et intuitive pour consulter ses **notes, moyennes, devoirs et emploi du temps**.
 
----
-
-## Points forts
-
-- **Architecture 100 % client-side :** communication directe entre votre téléphone et l'API officielle École Directe. Zéro serveur intermédiaire, zéro tracking, zéro publicité — vos identifiants restent exclusivement sur votre appareil.
-- **Notifications natives en temps réel :** recevez une alerte instantanée dès qu'une nouvelle note ou mise à jour est publiée.
-- **Calcul instantané des moyennes :** calcul automatique de votre moyenne générale et par matière dès l'ouverture de l'application.
-- **Tableau de bord et devoirs à venir :** vue d'ensemble de vos dernières notes, devoirs et de votre emploi du temps dans une interface native soignée.
-- **Open-source et gratuit :** distribué sous licence MIT avec un code auditable publiquement.
+> **Avertissement :** Kolybri est un projet indépendant, développé par la communauté. Il n'est en aucun cas affilié à EcoleDirecte ou à Aplim.
 
 ---
 
-## Pourquoi Kolybri ?
+## Fonctionnalités principales
 
-| Fonctionnalité | Kolybri | École Directe officiel | Papillon | École Directe Plus |
+- **Architecture 100 % côté client :** Communication directe entre votre téléphone et l'API officielle d'EcoleDirecte. Aucun serveur intermédiaire, aucun suivi publicitaire : vos identifiants restent exclusivement sur votre appareil.
+- **Notifications natives en temps réel :** Recevez des alertes directement sur votre téléphone lorsqu'une nouvelle note ou une mise à jour est publiée.
+- **Calcul instantané des moyennes :** Calcul automatique de votre moyenne générale et de vos moyennes par matière dès l'ouverture de l'application.
+- **Tableau de bord et devoirs à venir :** Retrouvez en un coup d'œil vos dernières notes, vos devoirs et votre emploi du temps dans une interface claire et moderne.
+- **Open-source et gratuit :** Un projet entièrement gratuit, distribué sous licence MIT et dont le code source est publiquement accessible et vérifiable.
+
+---
+
+## Pourquoi choisir Kolybri ?
+
+| Fonctionnalité | Kolybri | EcoleDirecte officiel | Papillon | École Directe Plus |
 | :--- | :---: | :---: | :---: | :---: |
-| **Application Android native** | Oui | Oui | Oui | Wrapper Web / Mobile |
-| **100 % client-side (sans serveur)** | Oui | N/A | Variable | Non |
-| **Notifications en temps réel** | Oui | Limité | Limité | Non |
+| **Application Android native** | Oui | Oui | Oui | Web / Application encapsulée |
+| **100 % côté client (sans serveur intermédiaire)** | Oui | N/A | Variable | Non |
+| **Notifications en temps réel** | Oui | Limitées | Limitées | Non |
 | **Calcul instantané des moyennes** | Oui | Non | Oui | Oui |
 | **Open-source** | Oui (MIT) | Non | Oui | Oui |
 
@@ -47,51 +49,80 @@ Kolybri est un **client mobile alternatif open-source pour École Directe** (And
 
 ## Premiers pas
 
-1. **Installez Kolybri** depuis le [Google Play Store](LIEN_PLAY_STORE) (ou téléchargez l'APK depuis [GitHub Releases](https://github.com/Kolybri-Lab/Kolybri-App/releases/latest)).
-2. **Connectez-vous** avec vos identifiants École Directe habituels.
-3. **Profitez** d'une expérience scolaire plus rapide et plus agréable !
+1. **Installez Kolybri** depuis le [Google Play Store](https://play.google.com/store/apps/details?id=org.kolybri.app&pcampaignid=web_share) ou téléchargez directement l'APK depuis les [GitHub Releases](https://github.com/Kolybri-Lab/Kolybri-App/releases/latest).
+2. **Connectez-vous** avec vos identifiants EcoleDirecte habituels.
+3. **Profitez-en !** Découvrez une expérience scolaire plus rapide, plus fluide et plus agréable.
 
 ---
 
-## FAQ
+## FAQ – Questions fréquentes
 
 - **Vous rencontrez une erreur ou un bug ?**
-  Rejoignez le [serveur Discord](LIEN_DISCORD) ou ouvrez une issue sur GitHub pour signaler un bug ou demander de l'aide.
+
+  Rejoignez notre [serveur Discord](https://discord.gg/eGc9XD7kmt) ou ouvrez une issue sur GitHub afin de signaler le problème et d'obtenir de l'aide.
+
 - **Qu'en est-il de mes données et de ma vie privée ?**
-  Nous ne collectons aucune donnée sur vous. Kolybri communique directement avec les serveurs d'École Directe depuis votre appareil. Consultez les détails dans notre [politique de confidentialité](LIEN_PRIVACY_POLICY).
+
+  Nous ne collectons aucune donnée personnelle vous concernant et nous n'avons pas l'intention de le faire. Kolybri communique directement avec les serveurs d'EcoleDirecte depuis votre appareil. Retrouvez davantage d'informations dans notre [politique de confidentialité](https://kolybri-lab.github.io/legal/privacy-policy.html).
+
 - **Dois-je créer un compte Kolybri ?**
-  Non. Connectez-vous simplement avec votre compte École Directe existant.
-- **iOS est-il pris en charge ?**
-  Kolybri est actuellement disponible uniquement sur Android (Google Play Store et APK).
+
+  Non ! Connectez-vous simplement avec vos identifiants EcoleDirecte habituels. Aucun compte supplémentaire n'est nécessaire.
+
+- **L'application est-elle disponible sur iOS ?**
+
+  Pour le moment, Kolybri est uniquement disponible sur Android, via le Google Play Store et les fichiers APK.
 
 ---
 
-## Contribuer
+## Contribuer au projet
 
-Kolybri est développé avec **React Native** et **Expo**. Les contributions, signalements de bugs et suggestions de fonctionnalités sont les bienvenus !
+Kolybri est développé avec **React Native** et **Expo**.
+
+Toutes les contributions sont les bienvenues : corrections de bugs, nouvelles fonctionnalités, améliorations et suggestions !
+
+Pour lancer le projet en local :
 
 ```bash
 # Installer les dépendances
 npm install
 
-# Lancer le serveur de développement
+# Démarrer le serveur de développement
 npx expo start
 ```
 
-- **Issues :** [github.com/Kolybri-Lab/Kolybri-App/issues](https://github.com/Kolybri-Lab/Kolybri-App/issues)
-- **Pull Requests :** [github.com/Kolybri-Lab/Kolybri-App/pulls](https://github.com/Kolybri-Lab/Kolybri-App/pulls)
-- **Communauté :** [serveur Discord](LIEN_DISCORD)
+- **Signaler un problème :** [GitHub Issues](https://github.com/Kolybri-Lab/Kolybri-App/issues)
+- **Proposer une amélioration :** [GitHub Pull Requests](https://github.com/Kolybri-Lab/Kolybri-App/pulls)
+- **Rejoindre la communauté :** [Serveur Discord](https://discord.gg/eGc9XD7kmt)
 
 Merci de consulter notre [Code de conduite](CODE_OF_CONDUCT.md) avant de contribuer.
 
 ---
 
-## Failles de sécurité
+## Signalement des failles de sécurité
 
-Si vous découvrez une faille de sécurité, merci de contacter `as2pick.card@outlook.fr` ou `lucas.mage@proton.me` plutôt que de la divulguer publiquement sur le tracker d'issues.
+Si vous découvrez une faille de sécurité, merci de ne pas la divulguer publiquement sur le système de suivi des issues.
+
+Contactez directement notre équipe à l'une des adresses suivantes :
+
+- as2pick.card@outlook.fr
+- lucas.mage@proton.me
 
 ---
 
 ## Licence
 
-Kolybri est un logiciel open-source distribué sous la [licence MIT](LICENSE).
+Kolybri est un logiciel libre et open-source distribué sous licence [MIT](LICENSE).
+
+---
+
+<details>
+<summary><b>English presentation (EN)</b></summary>
+
+**Kolybri** is a modern, open-source and privacy-first Android alternative to EcoleDirecte, developed by **Kolybri-Lab**.
+
+Built with React Native and Expo, it features a **100% client-side architecture**, ensuring your credentials remain exclusively on your device. It provides a smooth native interface, automatic grade average calculations, grade and homework tracking, schedule management and real-time notifications.
+
+Free, open-source and ad-free, available on Google Play and GitHub Releases.
+
+</details>
