@@ -1,4 +1,5 @@
 import { useTheme } from "@/hooks/useThemeStore";
+import { useTextScale } from "@/themes/responsive";
 import {
     FontFamily,
     FontWeight,
@@ -63,6 +64,7 @@ export default function Text({
     ...props
 }: TextProps) {
     const { colors } = useTheme();
+    const textScale = useTextScale();
     const presetDef = resolvePresetToken(preset);
 
     const computedStyle = useMemo<StyleProp<TextStyle>>(() => {
@@ -73,7 +75,12 @@ export default function Text({
         const resolvedFontFamily = resolveFontFamily(family, effectiveWeight);
         const defaultColor = colors.text[presetDef.defaultColor] ?? colors.text.primary;
 
-        const effectiveSize = size ?? flattenedStyle?.fontSize ?? presetDef.fontSize;
+        const hasExplicitSize =
+            size !== undefined || flattenedStyle?.fontSize !== undefined;
+        const scaledPresetSize = Math.round(presetDef.fontSize * textScale);
+        const effectiveSize = hasExplicitSize
+            ? (size ?? flattenedStyle?.fontSize ?? presetDef.fontSize)
+            : scaledPresetSize;
         const baseRatio = presetDef.lineHeight / presetDef.fontSize;
 
         let computedLineHeight: number | undefined = presetDef.lineHeight;
@@ -100,7 +107,7 @@ export default function Text({
 
         const baseStyle: TextStyle = {
             fontFamily: resolvedFontFamily,
-            fontSize: presetDef.fontSize,
+            fontSize: scaledPresetSize,
             lineHeight: computedLineHeight,
             ...(resolvedTracking !== undefined && {
                 letterSpacing: resolvedTracking,
@@ -130,6 +137,7 @@ export default function Text({
         return styleProp ? [baseStyle, styleProp, overrideStyle] : [baseStyle, overrideStyle];
     }, [
         presetDef,
+        textScale,
         family,
         weight,
         emphasized,

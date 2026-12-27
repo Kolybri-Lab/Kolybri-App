@@ -156,25 +156,25 @@ export type TypographyToken = {
  * 3. `body.*` stays at `medium` (no forced tracking) so unmigrated screens stay visually identical.
  */
 export const typography = {
-    "display.lg": { fontSize: 57, lineHeight: 64, weight: "regular", emphasizedWeight: "bold", letterSpacing: -0.25, defaultColor: "primary", maxFontScale: 1.1 },
-    "display.md": { fontSize: 45, lineHeight: 52, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.1 },
-    "display.sm": { fontSize: 36, lineHeight: 44, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.1 },
+    "display.lg": { fontSize: 57, lineHeight: 64, weight: "regular", emphasizedWeight: "bold", letterSpacing: -0.25, defaultColor: "primary", maxFontScale: 1.2 },
+    "display.md": { fontSize: 45, lineHeight: 52, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.2 },
+    "display.sm": { fontSize: 36, lineHeight: 44, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.2 },
 
-    "headline.lg": { fontSize: 32, lineHeight: 40, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.1 },
-    "headline.md": { fontSize: 28, lineHeight: 35, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.15 },
-    "headline.sm": { fontSize: 24, lineHeight: 30, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.15 },
+    "headline.lg": { fontSize: 32, lineHeight: 40, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.2 },
+    "headline.md": { fontSize: 28, lineHeight: 35, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.3 },
+    "headline.sm": { fontSize: 24, lineHeight: 30, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.3 },
 
-    "title.lg": { fontSize: 22, lineHeight: 28, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.15 },
-    "title.md": { fontSize: 16, lineHeight: 21, weight: "medium", emphasizedWeight: "bold", letterSpacing: 0.1, defaultColor: "primary", maxFontScale: 1.15 },
-    "title.sm": { fontSize: 14, lineHeight: 18, weight: "medium", emphasizedWeight: "bold", letterSpacing: 0.05, defaultColor: "primary", maxFontScale: 1.15 },
+    "title.lg": { fontSize: 22, lineHeight: 28, weight: "regular", emphasizedWeight: "bold", letterSpacing: 0, defaultColor: "primary", maxFontScale: 1.3 },
+    "title.md": { fontSize: 16, lineHeight: 21, weight: "medium", emphasizedWeight: "bold", letterSpacing: 0.1, defaultColor: "primary", maxFontScale: 1.3 },
+    "title.sm": { fontSize: 14, lineHeight: 18, weight: "medium", emphasizedWeight: "bold", letterSpacing: 0.05, defaultColor: "primary", maxFontScale: 1.3 },
 
     "body.lg": { fontSize: 16, lineHeight: 22, weight: "medium", emphasizedWeight: "semibold", defaultColor: "primary" },
     "body.md": { fontSize: 14, lineHeight: 20, weight: "medium", emphasizedWeight: "semibold", defaultColor: "primary" },
     "body.sm": { fontSize: 12, lineHeight: 16, weight: "medium", emphasizedWeight: "semibold", defaultColor: "primary" },
 
-    "label.lg": { fontSize: 14, lineHeight: 18, weight: "medium", emphasizedWeight: "bold", letterSpacing: 0.05, defaultColor: "primary", maxFontScale: 1.15 },
-    "label.md": { fontSize: 12, lineHeight: 16, weight: "medium", emphasizedWeight: "bold", letterSpacing: 0.15, defaultColor: "primary", maxFontScale: 1.1 },
-    "label.sm": { fontSize: 11, lineHeight: 14, weight: "medium", emphasizedWeight: "bold", letterSpacing: 0.2, defaultColor: "primary", maxFontScale: 1.1 },
+    "label.lg": { fontSize: 14, lineHeight: 18, weight: "medium", emphasizedWeight: "bold", letterSpacing: 0.05, defaultColor: "primary", maxFontScale: 1.3 },
+    "label.md": { fontSize: 12, lineHeight: 16, weight: "medium", emphasizedWeight: "bold", letterSpacing: 0.15, defaultColor: "primary", maxFontScale: 1.25 },
+    "label.sm": { fontSize: 11, lineHeight: 14, weight: "medium", emphasizedWeight: "bold", letterSpacing: 0.2, defaultColor: "primary", maxFontScale: 1.25 },
 } as const satisfies Record<string, TypographyToken>;
 
 export type M3TypographyPreset = keyof typeof typography;

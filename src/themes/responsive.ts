@@ -6,6 +6,7 @@ import { spacing } from "./tokens";
 export const BASE_WIDTH = 360;
 const MIN_SCALE = 0.9;
 const MAX_SCALE = 1.08;
+const TEXT_MAX_SCALE = 1.12;
 const COMPACT_WIDTH_THRESHOLD = 345;
 const LARGE_WIDTH_THRESHOLD = 412;
 const TABLET_WIDTH_THRESHOLD = 600;
@@ -46,6 +47,29 @@ export const useDevViewportStore = create<DevViewportState>((set, get) => ({
 
 export function getWidthScale(width: number): number {
     return Math.min(MAX_SCALE, Math.max(MIN_SCALE, width / BASE_WIDTH));
+}
+
+/**
+ * Text scaling factor across screen widths:
+ * - Never shrinks below BASE_WIDTH (360dp) to preserve legibility on compact phones.
+ * - Gently grows on wider phones/tablets (up to 1.12×) so typography keeps pace with larger cards/paddings.
+ */
+export function getTextWidthScale(width: number): number {
+    if (width <= BASE_WIDTH) return 1;
+    return Math.min(
+        TEXT_MAX_SCALE,
+        1 + ((width - BASE_WIDTH) / BASE_WIDTH) * 0.5
+    );
+}
+
+export function useTextScale(): number {
+    const window = useWindowDimensions();
+    const devPresetIndex = useDevViewportStore((s) => s.presetIndex);
+    const devWidth = __DEV__
+        ? DEV_VIEWPORT_PRESETS[devPresetIndex]?.width ?? null
+        : null;
+    const width = devWidth ?? window.width;
+    return useMemo(() => getTextWidthScale(width), [width]);
 }
 
 export function moderateScale(
