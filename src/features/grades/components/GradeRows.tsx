@@ -38,6 +38,9 @@ export const GradeRow = memo(function GradeRow({
     const isStreakUp = grade.actionOnStreak === "up";
     const hasNumeric = grade.numericValue !== null;
     const isAbs = grade.statusShort === "Abs";
+    const evaluatedSkills = grade.skills.filter((skill) => skill.levelValue > 0);
+    const visibleSkills = evaluatedSkills.slice(0, 5);
+    const extraSkillsCount = evaluatedSkills.length - visibleSkills.length;
 
     const metaParts: string[] = [];
     if (showSubDiscipline && grade.subDisciplineName) {
@@ -126,6 +129,30 @@ export const GradeRow = memo(function GradeRow({
                             size={iconSize.xs}
                             color={colors.text.secondary}
                         />
+                    ) : null}
+                    {visibleSkills.length > 0 ? (
+                        <View style={styles.skillDots}>
+                            {visibleSkills.map((skill) => (
+                                <View
+                                    key={skill.id}
+                                    accessible
+                                    accessibilityLabel={`${skill.name} : ${skill.levelLabel}`}
+                                    style={[
+                                        styles.skillDot,
+                                        { backgroundColor: skill.levelColor },
+                                    ]}
+                                />
+                            ))}
+                            {extraSkillsCount > 0 ? (
+                                <Text
+                                    preset="meta.sm"
+                                    size={10}
+                                    color={colors.text.secondary}
+                                >
+                                    +{extraSkillsCount}
+                                </Text>
+                            ) : null}
+                        </View>
                     ) : null}
                 </View>
             </View>
@@ -334,6 +361,12 @@ const styles = StyleSheet.create({
         gap: spacing.xs,
         flexShrink: 0,
     },
+    skillDots: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+    },
+    skillDot: { width: 8, height: 8, borderRadius: 4 },
     gradeRowRight: {
         alignItems: "flex-end",
         flexShrink: 0,
