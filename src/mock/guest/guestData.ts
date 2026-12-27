@@ -2,6 +2,7 @@ import { useAuthStore } from "@/hooks/useAuthStore";
 import { useErrorStore } from "@/hooks/useErrorStore";
 import authService from "@/services/login/authService";
 import storeDatas from "@/services/login/tools/storeLoginDatas";
+import base64Handler from "@/utils/handleBase64";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 
@@ -389,6 +390,109 @@ const getShiftedMockHomeworksData = (): Record<string, any[]> => {
     return shifted;
 };
 
+const GUEST_HOMEWORK_DETAILS: Record<
+    number,
+    {
+        prof: string;
+        contentHtml: string;
+        sessionHtml: string;
+        docName?: string;
+        docSize?: number;
+        givenOffsetDays?: number;
+    }
+> = {
+    2266: {
+        prof: "M. Moreau A.",
+        contentHtml:
+            "<p>Faire les exercices <strong>12, 14 et 17 p. 118</strong> sur la dérivation et la tangente.</p><p>Rédiger proprement l'étude du signe de <em>f'(x)</em> pour chaque fonction.</p>",
+        sessionHtml:
+            "<p>Chapitre 4 : nombre dérivé et fonction dérivée. Démonstration des dérivées usuelles et exemples d'application.</p>",
+        docName: "Fiche_derivation_exercices.pdf",
+        docSize: 428600,
+        givenOffsetDays: 2,
+    },
+    2941: {
+        prof: "Mme Dubois L.",
+        contentHtml:
+            "<p>Relire l'acte I, scène 3 et préparer <strong>3 arguments</strong> pour le commentaire linéaire de vendredi.</p>",
+        sessionHtml:
+            "<p>Analyse de la scène d'exposition : registre dramatique et caractérisation des personnages.</p>",
+        givenOffsetDays: 3,
+    },
+    3812: {
+        prof: "Mme Chevalier S.",
+        contentHtml:
+            "<p><strong>Contrôle sur les ondes mécaniques et l'optique</strong> (durée : 1 h).</p><p>Revoir le cours, la fiche de révision ci-jointe et refaire l'exercice résolu en classe. Calculatrice autorisée.</p>",
+        sessionHtml:
+            "<p>Correction des exercices sur la célérité et la période. Bilan avant l'évaluation.</p>",
+        docName: "Revisions_ondes_optique.pdf",
+        docSize: 812400,
+        givenOffsetDays: 5,
+    },
+    1662: {
+        prof: "M. Lefebvre J.",
+        contentHtml:
+            "<p>Rédiger un paragraphe de <strong>150 mots</strong> sur le thème <em>Cities of the future</em> et déposer le document dans l'espace prévu.</p>",
+        sessionHtml:
+            "<p>Compréhension orale sur l'urbanisme durable et vocabulaire de la transition énergétique.</p>",
+        givenOffsetDays: 3,
+    },
+    6513: {
+        prof: "Mme Fontaine I.",
+        contentHtml:
+            "<p>Compléter la légende de la carte jointe sur l'Europe en 1914 et apprendre les dates clés du chapitre.</p>",
+        sessionHtml:
+            "<p>Les tensions diplomatiques en Europe à la veille de la Première Guerre mondiale.</p>",
+        docName: "Carte_Europe_1914.pdf",
+        docSize: 645200,
+        givenOffsetDays: 4,
+    },
+    2427: {
+        prof: "M. Lambert T.",
+        contentHtml:
+            "<p>Apprendre la liste de vocabulaire n° 5 et faire l'exercice 4 p. 76 sur le parfait.</p>",
+        sessionHtml:
+            "<p>Révision de la place du verbe dans la subordonnée et expression écrite guidée.</p>",
+        givenOffsetDays: 4,
+    },
+    9555: {
+        prof: "M. Girard N.",
+        contentHtml:
+            "<p>Lire le protocole expérimental ci-joint et répondre aux questions 1 et 2 avant la séance de TP.</p>",
+        sessionHtml:
+            "<p>Introduction à la structure cristalline : mailles simples et cubiques à faces centrées.</p>",
+        docName: "Protocole_cristaux.pdf",
+        docSize: 518900,
+        givenOffsetDays: 6,
+    },
+    8725: {
+        prof: "M. Petit V.",
+        contentHtml:
+            "<p>Mettre à jour le diagramme des exigences du projet et déposer le PDF sur la plateforme avant 18 h.</p>",
+        sessionHtml:
+            "<p>Revue de projet n° 2 : dimensionnement du moteur et choix du capteur de distance.</p>",
+        docName: "Cahier_des_charges_robot.pdf",
+        docSize: 1245800,
+        givenOffsetDays: 5,
+    },
+    9578: {
+        prof: "M. Moreau A.",
+        contentHtml:
+            "<p><strong>Interrogation courte</strong> sur les suites arithmétiques et géométriques (20 min).</p><p>Savoir retrouver le terme général et la somme des premiers termes.</p>",
+        sessionHtml:
+            "<p>Exercices d'application sur la monotonie des suites et les suites récurrentes.</p>",
+        givenOffsetDays: 4,
+    },
+    2801: {
+        prof: "Mme Fontaine I.",
+        contentHtml:
+            "<p>Choisir un sujet de débat en binôme sur la liberté d'expression et noter la problématique retenue.</p>",
+        sessionHtml:
+            "<p>Présentation des règles du débat argumenté et étude de deux cas pratiques.</p>",
+        givenOffsetDays: 3,
+    },
+};
+
 const getGuestHomeworksForDate = (date: string) => {
     if (guestOverrides.homeworksEmpty) {
         return {
@@ -401,48 +505,60 @@ const getGuestHomeworksForDate = (date: string) => {
 
     const dayHomeworks = getShiftedMockHomeworksData()[date] || [];
 
-    const matieres = dayHomeworks.map((hw: any) => ({
-        entityCode: "1",
-        entityLibelle: "Classe Invité",
-        entityType: "C",
-        matiere: hw.matiere,
-        codeMatiere: hw.codeMatiere,
-        nomProf: "M. Professeur",
-        id: hw.idDevoir,
-        interrogation: hw.interrogation ?? false,
-        blogActif: false,
-        nbJourMaxRenduDevoir: 0,
-        aFaire: {
-            idDevoir: hw.idDevoir,
-            contenu:
-                "Vm9pY2kgbGUgdHJhdmFpbCDDoCBmYWlyZSwgaWwgZXN0IHRyw6hzIGRyw7RsZQ==",
-            rendreEnLigne: hw.rendreEnLigne ?? false,
-            donneLe: hw.donneLe || date,
-            effectue: hw.effectue ?? false,
-            ressource: "",
-            documentsRendusDeposes: false,
-            ressourceDocuments: [],
-            documents: hw.documentsAFaire
-                ? [
-                      {
-                          id: 1000 + hw.idDevoir,
-                          libelle: `Consignes_${hw.matiere}.pdf`,
-                          type: "PDF",
-                          taille: 1048576,
-                      },
-                  ]
-                : [],
-            commentaires: [],
-            elementsProg: [],
-            liensManuel: [],
-            documentsRendus: [],
-            contenuDeSeance: {
-                contenu: "Vm9pY2kgbGUgdHJhdmFpbCBlZmZlY3R1w6kgYXVqb3VyZCdodWk=",
-                documents: [],
+    const matieres = dayHomeworks.map((hw: any) => {
+        const meta = GUEST_HOMEWORK_DETAILS[hw.idDevoir];
+        const givenOn = meta?.givenOffsetDays
+            ? dayjs(date).subtract(meta.givenOffsetDays, "day").format("YYYY-MM-DD")
+            : hw.donneLe || date;
+        const contentHtml =
+            meta?.contentHtml ||
+            "<p>Consulter la fiche distribuée en classe et préparer les exercices pour la prochaine séance.</p>";
+        const sessionHtml =
+            meta?.sessionHtml ||
+            "<p>Avancement du chapitre en cours et correction des exercices précédents.</p>";
+
+        return {
+            entityCode: "1",
+            entityLibelle: "1ère G1",
+            entityType: "C",
+            matiere: hw.matiere,
+            codeMatiere: hw.codeMatiere,
+            nomProf: meta?.prof || "M. Professeur",
+            id: hw.idDevoir,
+            interrogation: hw.interrogation ?? false,
+            blogActif: false,
+            nbJourMaxRenduDevoir: 0,
+            aFaire: {
+                idDevoir: hw.idDevoir,
+                contenu: base64Handler.encode(contentHtml),
+                rendreEnLigne: hw.rendreEnLigne ?? false,
+                donneLe: givenOn,
+                effectue: hw.effectue ?? false,
+                ressource: "",
+                documentsRendusDeposes: false,
+                ressourceDocuments: [],
+                documents: hw.documentsAFaire
+                    ? [
+                          {
+                              id: 1000 + hw.idDevoir,
+                              libelle: meta?.docName || `Consignes_${hw.codeMatiere}.pdf`,
+                              type: "PDF",
+                              taille: meta?.docSize || 512000,
+                          },
+                      ]
+                    : [],
                 commentaires: [],
+                elementsProg: [],
+                liensManuel: [],
+                documentsRendus: [],
+                contenuDeSeance: {
+                    contenu: base64Handler.encode(sessionHtml),
+                    documents: [],
+                    commentaires: [],
+                },
             },
-        },
-    }));
+        };
+    });
 
     return {
         code: 200,
