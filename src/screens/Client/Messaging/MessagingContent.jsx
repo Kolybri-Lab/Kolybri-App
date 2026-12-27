@@ -5,8 +5,9 @@ import { useMessaging } from "@/features/messaging";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
+import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
-import { iconSize, motion, radius, spacing, touchTarget } from "@/themes/tokens";
+import { getTintAlpha, iconSize, motion, radius, spacing, touchTarget } from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
 import { formatDate } from "@/utils/date";
 import { dedupeById } from "@/utils/dedupe";
@@ -625,7 +626,8 @@ export default function MessagingContent() {
 
 const MessageItem = memo(
     ({ item, index, totalCount, navigation, token, recoveryType }) => {
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
     const { cardPadH, cardPadV } = useResponsive();
     const isUnread = !item.read;
 
@@ -666,7 +668,7 @@ const MessageItem = memo(
                     borderRadius: radius.pill,
                     backgroundColor: isUnread
                         ? colors.brand.primary
-                        : colors.surface.muted,
+                        : withAlpha(colors.brand.primary, tint.soft),
                     alignItems: "center",
                     justifyContent: "center",
                     flexShrink: 0,
@@ -675,7 +677,7 @@ const MessageItem = memo(
                 <Text
                     preset="label.lg"
                     emphasized
-                    color={isUnread ? colors.text.onBrand : colors.text.secondary}
+                    color={isUnread ? colors.text.onBrand : colors.brand.primary}
                 >
                     {item.sender.initials ?? "??"}
                 </Text>
