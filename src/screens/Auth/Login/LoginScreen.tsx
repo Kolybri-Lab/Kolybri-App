@@ -318,7 +318,8 @@ export default function LoginScreen() {
                                         Kolybri
                                     </Text>
                                     <Text
-                                        preset="body.sm"
+                                        preset="body.lg"
+                                        align="center"
                                         color={colors.text.secondary}
                                     >
                                         Connectez-vous avec votre compte École
