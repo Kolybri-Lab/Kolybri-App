@@ -30,6 +30,8 @@ export const GradeRow = memo(function GradeRow({
     const hasNumeric = grade.numericValue !== null;
     const isAbs = grade.statusShort === "Abs";
     const evaluatedSkills = grade.skills.filter((skill) => skill.levelValue > 0);
+    const visibleSkills = evaluatedSkills.slice(0, 5);
+    const extraSkillsCount = evaluatedSkills.length - visibleSkills.length;
 
     const metaParts: string[] = [];
     if (showSubDiscipline && grade.subDisciplineName) {
@@ -113,6 +115,30 @@ export const GradeRow = memo(function GradeRow({
                     {grade.hasSubjectFile || grade.hasCorrectionFile ? (
                         <FileText size={11} color={colors.text.secondary} />
                     ) : null}
+                    {visibleSkills.length > 0 ? (
+                        <View style={styles.skillDots}>
+                            {visibleSkills.map((skill) => (
+                                <View
+                                    key={skill.id}
+                                    accessible
+                                    accessibilityLabel={`${skill.name} : ${skill.levelLabel}`}
+                                    style={[
+                                        styles.skillDot,
+                                        { backgroundColor: skill.levelColor },
+                                    ]}
+                                />
+                            ))}
+                            {extraSkillsCount > 0 ? (
+                                <Text
+                                    preset="meta.sm"
+                                    size={10}
+                                    color={colors.text.secondary}
+                                >
+                                    +{extraSkillsCount}
+                                </Text>
+                            ) : null}
+                        </View>
+                    ) : null}
                 </View>
             </View>
 
@@ -130,22 +156,6 @@ export const GradeRow = memo(function GradeRow({
                             +{extraBadgesCount}
                         </Text>
                     ) : null}
-                </View>
-            ) : null}
-
-            {evaluatedSkills.length > 0 ? (
-                <View style={styles.skillDots}>
-                    {evaluatedSkills.map((skill) => (
-                        <View
-                            key={skill.id}
-                            accessible
-                            accessibilityLabel={`${skill.name} : ${skill.levelLabel}`}
-                            style={[
-                                styles.skillDot,
-                                { backgroundColor: skill.levelColor },
-                            ]}
-                        />
-                    ))}
                 </View>
             ) : null}
 
@@ -347,11 +357,8 @@ const styles = StyleSheet.create({
     },
     skillDots: {
         flexDirection: "row",
-        flexWrap: "wrap",
-        justifyContent: "flex-end",
+        alignItems: "center",
         gap: 4,
-        maxWidth: 60,
-        flexShrink: 0,
     },
     skillDot: { width: 8, height: 8, borderRadius: 4 },
     gradeRowRight: {
