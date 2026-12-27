@@ -41,6 +41,10 @@ export const GradeRow = memo(function GradeRow({
     const evaluatedSkills = grade.skills.filter((skill) => skill.levelValue > 0);
     const visibleSkills = evaluatedSkills.slice(0, 5);
     const extraSkillsCount = evaluatedSkills.length - visibleSkills.length;
+    const skillsA11y =
+        evaluatedSkills.length > 0
+            ? `, ${evaluatedSkills.map((s) => `${s.name} : ${s.levelLabel}`).join(", ")}`
+            : "";
 
     const metaParts: string[] = [];
     if (showSubDiscipline && grade.subDisciplineName) {
@@ -63,7 +67,7 @@ export const GradeRow = memo(function GradeRow({
             variant="card"
             onPress={() => onPress(grade)}
             accessibilityRole="button"
-            accessibilityLabel={`${grade.libelle}, ${hasNumeric ? `${formatGrade(grade.numericValue)} sur ${formatGrade(grade.outOf, "auto")}` : grade.statusShort ?? "non noté"}`}
+            accessibilityLabel={`${grade.libelle}, ${hasNumeric ? `${formatGrade(grade.numericValue)} sur ${formatGrade(grade.outOf, "auto")}` : grade.statusShort ?? "non noté"}${skillsA11y}`}
             style={[
                 styles.gradeRow,
                 {
@@ -135,8 +139,6 @@ export const GradeRow = memo(function GradeRow({
                             {visibleSkills.map((skill) => (
                                 <View
                                     key={skill.id}
-                                    accessible
-                                    accessibilityLabel={`${skill.name} : ${skill.levelLabel}`}
                                     style={[
                                         styles.skillDot,
                                         { backgroundColor: skill.levelColor },
@@ -145,8 +147,7 @@ export const GradeRow = memo(function GradeRow({
                             ))}
                             {extraSkillsCount > 0 ? (
                                 <Text
-                                    preset="meta.sm"
-                                    size={10}
+                                    preset="label.sm"
                                     color={colors.text.secondary}
                                 >
                                     +{extraSkillsCount}
@@ -364,9 +365,13 @@ const styles = StyleSheet.create({
     skillDots: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 4,
+        gap: spacing.xs,
     },
-    skillDot: { width: 8, height: 8, borderRadius: 4 },
+    skillDot: {
+        width: spacing.sm,
+        height: spacing.sm,
+        borderRadius: radius.pill,
+    },
     gradeRowRight: {
         alignItems: "flex-end",
         flexShrink: 0,
