@@ -28,6 +28,8 @@ import {
     isValidResolvedHomeworks,
 } from "../validators";
 
+const CUSTOM_HOMEWORK_RETENTION_DAYS = 60;
+
 const updateHomeworkInCache = (
     queryClient: ReturnType<typeof useQueryClient>,
     userId: number | string | undefined,
@@ -37,19 +39,43 @@ const updateHomeworkInCache = (
     const currentData = queryClient.getQueryData<ResolvedHomeworks>(
         queryKeys.homeworks(userId)
     );
-    if (!currentData) return;
-
-    const updated = JSON.parse(JSON.stringify(currentData)) as ResolvedHomeworks;
-    for (const date of Object.keys(updated)) {
-        if (date === "formatedDates") continue;
-        const dayHomeworks = updated[date];
-        if (Array.isArray(dayHomeworks)) {
-            updated[date] = dayHomeworks.map((hw) =>
-                hw.id === id ? updater(hw) : hw
-            );
+    if (currentData) {
+        const updated = JSON.parse(JSON.stringify(currentData)) as ResolvedHomeworks;
+        for (const date of Object.keys(updated)) {
+            if (date === "formatedDates") continue;
+            const dayHomeworks = updated[date];
+            if (Array.isArray(dayHomeworks)) {
+                updated[date] = dayHomeworks.map((hw) =>
+                    hw.id === id ? updater(hw) : hw
+                );
+            }
         }
+        queryClient.setQueryData(queryKeys.homeworks(userId), updated);
     }
-    queryClient.setQueryData(queryKeys.homeworks(userId), updated);
+
+    queryClient.setQueriesData<{
+        homeworksByDate?: Record<string, Homework[]>;
+        sessionsByDate?: Record<string, any[]>;
+    }>({ queryKey: ["homeworks-v2-past", userId] }, (old) => {
+        if (!old?.homeworksByDate) return old;
+        let changed = false;
+        const nextHomeworksByDate: Record<string, Homework[]> = {};
+        for (const [date, list] of Object.entries(old.homeworksByDate)) {
+            if (!Array.isArray(list)) {
+                nextHomeworksByDate[date] = list;
+                continue;
+            }
+            const nextList = list.map((hw) => {
+                if (hw.id === id) {
+                    changed = true;
+                    return updater(hw);
+                }
+                return hw;
+            });
+            nextHomeworksByDate[date] = nextList;
+        }
+        return changed ? { ...old, homeworksByDate: nextHomeworksByDate } : old;
+    });
 };
 
 export function useHomeworks(token?: string | null) {
@@ -63,12 +89,19 @@ export function useHomeworks(token?: string | null) {
     );
     const { date: currentTimeDate } = useCurrentTime();
     const today = currentTimeDate || dayjs().format("YYYY-MM-DD");
+    const retentionCutoff = useMemo(
+        () =>
+            dayjs(today)
+                .subtract(CUSTOM_HOMEWORK_RETENTION_DAYS, "day")
+                .format("YYYY-MM-DD"),
+        [today]
+    );
 
     useEffect(() => {
-        if (customHomeworks.some((hw) => hw.date && hw.date < today)) {
-            pruneExpiredHomeworks(today);
+        if (customHomeworks.some((hw) => hw.date && hw.date < retentionCutoff)) {
+            pruneExpiredHomeworks(retentionCutoff);
         }
-    }, [customHomeworks, today, pruneExpiredHomeworks]);
+    }, [customHomeworks, retentionCutoff, pruneExpiredHomeworks]);
 
     const query = useQuery<ResolvedHomeworks>({
         queryKey: queryKeys.homeworks(userId),
@@ -86,6 +119,7 @@ export function useHomeworks(token?: string | null) {
             toggleHomeworkInApi({ token: activeToken!, id, state }),
         onMutate: async ({ id }) => {
             await queryClient.cancelQueries({ queryKey: queryKeys.homeworks(userId) });
+            await queryClient.cancelQueries({ queryKey: ["homeworks-v2-past", userId] });
             const isOnline = onlineManager.isOnline();
 
             updateHomeworkInCache(queryClient, userId, id, (hw) => ({
