@@ -354,55 +354,12 @@ export const getGuestData = (url: string, body?: any): any => {
                 message: "Erreur simulée (Messagerie)",
             };
         }
-        if (
-            url.includes("typeRecuperation=classeur") &&
-            url.includes("idClasseur=564")
-        ) {
-            return mockMessagesFolder;
-        }
-        if (requestedPage === 1) {
-            return mockMessagesReceivedPage2;
-        }
-        if (requestedPage >= 2) {
-            return mockMessagesReceivedPage3;
-        }
-        if (guestNotificationSimulations.injectedMessages.length === 0) {
-            return mockMessagesReceivedPage1;
-        }
-        const injectedUnreadCount =
-            guestNotificationSimulations.injectedMessages.filter(
-                (m) => !m.read
-            ).length;
-        return {
-            ...mockMessagesReceivedPage1,
-            data: {
-                ...mockMessagesReceivedPage1.data,
-                messages: {
-                    ...mockMessagesReceivedPage1.data.messages,
-                    received: [
-                        ...guestNotificationSimulations.injectedMessages,
-                        ...(mockMessagesReceivedPage1.data.messages?.received || []),
-                    ],
-                },
-                pagination: {
-                    ...mockMessagesReceivedPage1.data.pagination,
-                    messagesRecusCount:
-                        (mockMessagesReceivedPage1.data.pagination?.messagesRecusCount || 0) +
-                        guestNotificationSimulations.injectedMessages.length,
-                    messagesRecusNotReadCount:
-                        (mockMessagesReceivedPage1.data.pagination
-                            ?.messagesRecusNotReadCount || 0) + injectedUnreadCount,
-                },
-            },
-        };
+        return getGuestMessagesResponse(url, requestedPage);
     }
 
     // (messages/{messageId}.awp)
     if (messageDetailMatch) {
         const messageId = messageDetailMatch[1];
-        if (messageId === "103040") {
-            return mockMessageDetail;
-        }
         return getGenericMessageDetail(messageId);
     }
 
@@ -532,20 +489,449 @@ const handleToggleHomework = (body?: any) => {
     };
 };
 
-const getGenericMessageDetail = (messageId: string | number) => {
-    const foundMsg =
-        mockMessagesReceivedPage1?.data?.messages?.received?.find(
-            (m: any) => String(m.id) === String(messageId)
-        ) ||
-        mockMessagesFolder?.data?.messages?.received?.find(
-            (m: any) => String(m.id) === String(messageId)
-        ) ||
-        mockMessagesReceivedPage2?.data?.messages?.received?.find(
-            (m: any) => String(m.id) === String(messageId)
-        ) ||
-        mockMessagesReceivedPage3?.data?.messages?.received?.find(
-            (m: any) => String(m.id) === String(messageId)
+const formatEdDateTime = (date: dayjs.Dayjs): string =>
+    date.format("YYYY-MM-DD HH:mm:ss");
+
+const makeGuestAttachment = (id: number, libelle: string, type = "PDF", taille = 428610) => ({
+    id,
+    libelle,
+    type,
+    taille,
+    date: dayjs().format("YYYY-MM-DD"),
+    idDossier: 0,
+    unc: "",
+});
+
+const getGuestDynamicReceivedDates = (count: number, page: number): string[] => {
+    const now = dayjs();
+    const startOfToday = now.startOf("day");
+    const weekdayOffset = (now.day() + 6) % 7; // Monday = 0
+    const startOfThisWeek = startOfToday.subtract(weekdayOffset, "day");
+    const startOfLastWeek = startOfThisWeek.subtract(7, "day");
+
+    const dates: string[] = [];
+
+    if (page === 0) {
+        // Aujourd'hui (always strictly >= startOfToday and <= now)
+        const todayFirst = now.subtract(Math.min(45, Math.max(5, now.diff(startOfToday, "minute") / 3)), "minute");
+        const todaySecond = startOfToday.add(
+            Math.max(1, Math.min(todayFirst.diff(startOfToday, "minute") - 5, now.diff(startOfToday, "minute") / 2)),
+            "minute"
         );
+        dates.push(formatEdDateTime(todayFirst));
+        dates.push(formatEdDateTime(todaySecond));
+
+        // Hier
+        dates.push(formatEdDateTime(startOfToday.subtract(1, "day").hour(17).minute(24)));
+        dates.push(formatEdDateTime(startOfToday.subtract(1, "day").hour(10).minute(12)));
+
+        // Cette semaine (between startOfThisWeek and yesterday)
+        if (weekdayOffset >= 2) {
+            dates.push(formatEdDateTime(startOfThisWeek.hour(16).minute(40)));
+            if (weekdayOffset >= 3) {
+                dates.push(formatEdDateTime(startOfThisWeek.add(1, "day").hour(9).minute(18)));
+            }
+        }
+
+        // Semaine dernière
+        dates.push(formatEdDateTime(startOfLastWeek.add(4, "day").hour(18).minute(5)));
+        dates.push(formatEdDateTime(startOfLastWeek.add(2, "day").hour(14).minute(32)));
+        dates.push(formatEdDateTime(startOfLastWeek.hour(8).minute(50)));
+
+        // Mois précédents (-1 à -3 mois)
+        let cursor = startOfLastWeek.subtract(4, "day");
+        while (dates.length < count) {
+            const idx = dates.length;
+            const monthStep = idx < 13 ? 1 : idx < 17 ? 2 : 3;
+            const dayInBucket = 25 - ((idx * 4) % 20);
+            const monthTarget = now
+                .startOf("month")
+                .subtract(monthStep, "month")
+                .date(Math.max(2, Math.min(dayInBucket, 27)))
+                .hour(9 + (idx % 9))
+                .minute((idx * 13) % 55);
+            const safeDate = monthTarget.isBefore(cursor) ? monthTarget : cursor;
+            dates.push(formatEdDateTime(safeDate));
+            cursor = safeDate.subtract(1, "day");
+        }
+        return dates.slice(0, count);
+    }
+
+    const baseMonthOffset = page === 1 ? 4 : 7;
+    for (let i = 0; i < count; i++) {
+        const monthOffset = baseMonthOffset + Math.floor(i / 6);
+        const dayOfMonth = Math.max(2, 26 - (i % 6) * 4);
+        const target = now
+            .startOf("month")
+            .subtract(monthOffset, "month")
+            .date(dayOfMonth)
+            .hour(10 + (i % 8))
+            .minute((i * 11) % 55);
+        dates.push(formatEdDateTime(target));
+    }
+    return dates;
+};
+
+const getShiftedReceivedMessages = (page: number): any[] => {
+    const source =
+        page === 0
+            ? mockMessagesReceivedPage1
+            : page === 1
+              ? mockMessagesReceivedPage2
+              : mockMessagesReceivedPage3;
+    const rawList = source?.data?.messages?.received || [];
+    const dynamicDates = getGuestDynamicReceivedDates(rawList.length, page);
+
+    return rawList.map((msg: any, idx: number) => {
+        const enriched: any = {
+            ...msg,
+            date: dynamicDates[idx] || msg.date,
+        };
+        if (page === 0) {
+            if (idx === 0) {
+                enriched.read = false;
+                enriched.files = [
+                    makeGuestAttachment(91001, "Programme_sortie_Paris.pdf", "PDF", 684200),
+                ];
+            } else if (idx === 1 || idx === 2 || idx === 6) {
+                enriched.read = false;
+            }
+            if (idx === 3) {
+                enriched.files = [
+                    makeGuestAttachment(91002, "Fiche_exercices_CH4.pdf", "PDF", 312450),
+                ];
+            }
+            if (idx === 7) {
+                enriched.files = [
+                    makeGuestAttachment(91003, "Emploi_du_temps_examens.pdf", "PDF", 198120),
+                    makeGuestAttachment(91004, "Plan_salle_B12.jpg", "JPG", 524800),
+                ];
+            }
+        }
+        return enriched;
+    });
+};
+
+const getGuestFolderMessages = (type: "sent" | "draft" | "archived"): any[] => {
+    const now = dayjs();
+    const startOfToday = now.startOf("day");
+    const weekdayOffset = (now.day() + 6) % 7;
+    const startOfLastWeek = startOfToday.subtract(weekdayOffset + 7, "day");
+
+    if (type === "sent") {
+        return [
+            {
+                id: 950001,
+                mtype: "send",
+                read: true,
+                idDossier: -2,
+                idClasseur: 0,
+                transferred: false,
+                answered: false,
+                to_cc_cci: "to",
+                brouillon: false,
+                canAnswer: false,
+                subject: "Question sur l'exercice 4 page 112",
+                content: "",
+                date: formatEdDateTime(startOfToday.hour(Math.max(1, now.hour() - 1)).minute(12)),
+                to: [
+                    {
+                        nom: "Martin",
+                        prenom: "B.",
+                        civilite: "Mme",
+                        role: "P",
+                        id: 574,
+                    },
+                ],
+                files: [],
+                from: {
+                    nom: "Démo",
+                    prenom: "Invité",
+                    civilite: "",
+                    role: "E",
+                    id: 7875,
+                },
+            },
+            {
+                id: 950002,
+                mtype: "send",
+                read: true,
+                idDossier: -2,
+                idClasseur: 0,
+                transferred: false,
+                answered: false,
+                to_cc_cci: "to",
+                brouillon: false,
+                canAnswer: false,
+                subject: "Rendu exposé d'Histoire",
+                content: "",
+                date: formatEdDateTime(startOfLastWeek.add(3, "day").hour(19).minute(30)),
+                to: [
+                    {
+                        nom: "Lefèvre",
+                        prenom: "C.",
+                        civilite: "M.",
+                        role: "P",
+                        id: 612,
+                    },
+                ],
+                files: [
+                    makeGuestAttachment(91010, "Expose_Histoire_Final.pdf", "PDF", 1420500),
+                ],
+                from: {
+                    nom: "Démo",
+                    prenom: "Invité",
+                    civilite: "",
+                    role: "E",
+                    id: 7875,
+                },
+            },
+            {
+                id: 950003,
+                mtype: "send",
+                read: true,
+                idDossier: -2,
+                idClasseur: 0,
+                transferred: false,
+                answered: false,
+                to_cc_cci: "to",
+                brouillon: false,
+                canAnswer: false,
+                subject: "Justification absence mardi matin",
+                content: "",
+                date: formatEdDateTime(now.startOf("month").subtract(1, "month").date(14).hour(11).minute(15)),
+                to: [
+                    {
+                        nom: "Vie Scolaire",
+                        prenom: "",
+                        civilite: "",
+                        role: "A",
+                        id: 300,
+                    },
+                ],
+                files: [],
+                from: {
+                    nom: "Démo",
+                    prenom: "Invité",
+                    civilite: "",
+                    role: "E",
+                    id: 7875,
+                },
+            },
+        ];
+    }
+
+    if (type === "draft") {
+        return [
+            {
+                id: 960001,
+                mtype: "draft",
+                read: true,
+                idDossier: -3,
+                idClasseur: 0,
+                transferred: false,
+                answered: false,
+                to_cc_cci: "to",
+                brouillon: true,
+                canAnswer: true,
+                subject: "Inscription au club informatique",
+                content: "",
+                date: formatEdDateTime(startOfToday.subtract(1, "day").hour(18).minute(42)),
+                to: [
+                    {
+                        nom: "Bernard",
+                        prenom: "L.",
+                        civilite: "M.",
+                        role: "P",
+                        id: 519,
+                    },
+                ],
+                files: [],
+                from: {
+                    nom: "Démo",
+                    prenom: "Invité",
+                    civilite: "",
+                    role: "E",
+                    id: 7875,
+                },
+            },
+        ];
+    }
+
+    return [
+        {
+            id: 970001,
+            mtype: "received",
+            read: true,
+            idDossier: -4,
+            idClasseur: 0,
+            transferred: false,
+            answered: false,
+            to_cc_cci: "to",
+            brouillon: false,
+            canAnswer: false,
+            subject: "Rappel photo de classe",
+            content: "",
+            date: formatEdDateTime(now.startOf("month").subtract(2, "month").date(18).hour(15).minute(20)),
+            to: [],
+            files: [
+                makeGuestAttachment(91020, "Bon_commande_photo.pdf", "PDF", 245000),
+            ],
+            from: {
+                nom: "Administration",
+                prenom: "Lycée",
+                civilite: "",
+                role: "A",
+                id: 210,
+            },
+        },
+        {
+            id: 970002,
+            mtype: "received",
+            read: true,
+            idDossier: -4,
+            idClasseur: 0,
+            transferred: false,
+            answered: false,
+            to_cc_cci: "cci",
+            brouillon: false,
+            canAnswer: false,
+            subject: "Réunion parents-professeurs du 1er trimestre",
+            content: "",
+            date: formatEdDateTime(now.startOf("month").subtract(3, "month").date(9).hour(10).minute(5)),
+            to: [],
+            files: [],
+            from: {
+                nom: "Direction",
+                prenom: "",
+                civilite: "",
+                role: "A",
+                id: 201,
+            },
+        },
+    ];
+};
+
+const getGuestMessagesResponse = (url: string, requestedPage: number) => {
+    if (url.includes("typeRecuperation=classeur") && url.includes("idClasseur=564")) {
+        const rawFolder = mockMessagesFolder?.data?.messages?.received || [];
+        const dynamicDates = getGuestDynamicReceivedDates(rawFolder.length, 0);
+        return {
+            ...mockMessagesFolder,
+            data: {
+                ...mockMessagesFolder.data,
+                messages: {
+                    ...mockMessagesFolder.data.messages,
+                    received: rawFolder.map((msg: any, idx: number) => ({
+                        ...msg,
+                        date: dynamicDates[idx] || msg.date,
+                    })),
+                },
+            },
+        };
+    }
+
+    const sentItems = getGuestFolderMessages("sent");
+    const draftItems = getGuestFolderMessages("draft");
+    const archivedItems = getGuestFolderMessages("archived");
+
+    const basePagination = {
+        messagesRecusCount:
+            (mockMessagesReceivedPage1.data.pagination?.messagesRecusCount || 0) +
+            guestNotificationSimulations.injectedMessages.length,
+        messagesEnvoyesCount: sentItems.length,
+        messagesDraftCount: draftItems.length,
+        messagesArchivesCount: archivedItems.length,
+        messagesRecusNotReadCount:
+            4 +
+            guestNotificationSimulations.injectedMessages.filter((m) => !m.read)
+                .length,
+    };
+
+    if (url.includes("typeRecuperation=sent")) {
+        return {
+            ...mockMessagesReceivedPage1,
+            data: {
+                ...mockMessagesReceivedPage1.data,
+                messages: { received: [], sent: sentItems, draft: [], archived: [] },
+                pagination: basePagination,
+            },
+        };
+    }
+
+    if (url.includes("typeRecuperation=draft")) {
+        return {
+            ...mockMessagesReceivedPage1,
+            data: {
+                ...mockMessagesReceivedPage1.data,
+                messages: { received: [], sent: [], draft: draftItems, archived: [] },
+                pagination: basePagination,
+            },
+        };
+    }
+
+    if (url.includes("typeRecuperation=archived")) {
+        return {
+            ...mockMessagesReceivedPage1,
+            data: {
+                ...mockMessagesReceivedPage1.data,
+                messages: { received: [], sent: [], draft: [], archived: archivedItems },
+                pagination: basePagination,
+            },
+        };
+    }
+
+    const source =
+        requestedPage === 1
+            ? mockMessagesReceivedPage2
+            : requestedPage >= 2
+              ? mockMessagesReceivedPage3
+              : mockMessagesReceivedPage1;
+    const shiftedReceived = getShiftedReceivedMessages(requestedPage);
+    const finalReceived =
+        requestedPage === 0
+            ? [...guestNotificationSimulations.injectedMessages, ...shiftedReceived]
+            : shiftedReceived;
+
+    return {
+        ...source,
+        data: {
+            ...source.data,
+            messages: {
+                ...source.data.messages,
+                received: finalReceived,
+            },
+            pagination: basePagination,
+        },
+    };
+};
+
+const getGenericMessageDetail = (messageId: string | number) => {
+    const allGuestMessages = [
+        ...guestNotificationSimulations.injectedMessages,
+        ...getShiftedReceivedMessages(0),
+        ...getShiftedReceivedMessages(1),
+        ...getShiftedReceivedMessages(2),
+        ...getGuestFolderMessages("sent"),
+        ...getGuestFolderMessages("draft"),
+        ...getGuestFolderMessages("archived"),
+        ...(mockMessagesFolder?.data?.messages?.received || []),
+    ];
+    const foundMsg = allGuestMessages.find(
+        (m: any) => String(m.id) === String(messageId)
+    );
+
+    if (String(messageId) === "103040" && mockMessageDetail?.data) {
+        return {
+            ...mockMessageDetail,
+            data: {
+                ...mockMessageDetail.data,
+                date: foundMsg?.date || mockMessageDetail.data.date,
+                read: true,
+                files: foundMsg?.files || mockMessageDetail.data.files || [],
+            },
+        };
+    }
 
     return {
         code: 200,
@@ -563,12 +949,12 @@ const getGenericMessageDetail = (messageId: string | number) => {
             to_cc_cci: foundMsg?.to_cc_cci || "to",
             brouillon: foundMsg?.brouillon ?? false,
             subject: foundMsg?.subject || "Message de test",
-            // Base64-encoded: "Bonjour,\n\nCeci est un message de test générique pour le mode invité.\n\nCordialement."
+            // Base64-encoded: "Bonjour,\n\nCeci est un message de démonstration pour le mode invité de Kolybri.\nVous y retrouvez la date dynamique, l'expéditeur ainsi que d'éventuelles pièces jointes.\n\nCordialement."
             content:
-                "Qm9uam91ciwKCkNlY2kgZXN0IHVuIG1lc3NhZ2UgZGUgdGVzdCBnw6luw6lyaXF1ZSBwb3VyIGxlIG1vZGUgaW52aXTDqS4KCkNvcmRpYWxlbWVudC4=",
-            date: foundMsg?.date || "2026-06-22 10:00:00",
-            to: [],
-            files: [],
+                "Qm9uam91ciwKCkNlY2kgZXN0IHVuIG1lc3NhZ2UgZGUgZMOpbW9uc3RyYXRpb24gcG91ciBsZSBtb2RlIGludml0w6kgZGUgS29seWJyaS4KVm91cyB5IHJldHJvdXZleiBsYSBkYXRlIGR5bmFtaXF1ZSwgbCdleHDDqWRpdGV1ciBhaW5zaSBxdWUgZCfDqXZlbnR1ZWxsZXMgcGnDqGNlcyBqb2ludGVzLgoKQ29yZGlhbGVtZW50Lg==",
+            date: foundMsg?.date || formatEdDateTime(dayjs()),
+            to: foundMsg?.to || [],
+            files: foundMsg?.files || [],
             from: foundMsg?.from || {
                 nom: "Kolybri",
                 prenom: "Support",
