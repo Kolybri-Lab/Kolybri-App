@@ -322,9 +322,6 @@ export default function SettingsScreen({}) {
                         gap: spacing.smMd,
                     }}
                 >
-                    <Text preset="headline.sm" emphasized style={{ flex: 1 }}>
-                        Paramètres
-                    </Text>
                     <ExpressivePressable
                         variant="icon"
                         radiusMorph={[headerBtnSize / 2, radius.input]}
@@ -347,6 +344,9 @@ export default function SettingsScreen({}) {
                             color={colors.text.primary}
                         />
                     </ExpressivePressable>
+                    <Text preset="headline.sm" emphasized style={{ flex: 1 }}>
+                        Paramètres
+                    </Text>
                 </SafeAreaView>
             </ContentFrame>
 
