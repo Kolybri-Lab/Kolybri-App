@@ -33,11 +33,20 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+function formatFolderOptionName(label, isCustomFolder = false) {
+    const trimmed = String(label || "").trim();
+    if (!trimmed) return "Messages";
+    if (isCustomFolder) {
+        return `Messages ${trimmed}`;
+    }
+    return `Messages ${trimmed.charAt(0).toLowerCase()}${trimmed.slice(1)}`;
+}
+
 const FOLDER_OPTIONS = [
-    { id: "received", name: "Reçus" },
-    { id: "sent", name: "Envoyés" },
-    { id: "draft", name: "Brouillons" },
-    { id: "archived", name: "Archivés" },
+    { id: "received", name: formatFolderOptionName("Reçus") },
+    { id: "sent", name: formatFolderOptionName("Envoyés") },
+    { id: "draft", name: formatFolderOptionName("Brouillons") },
+    { id: "archived", name: formatFolderOptionName("Archivés") },
 ];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -435,7 +444,7 @@ export default function MessagingContent() {
                                 options={FOLDER_OPTIONS}
                                 value={displayGroup}
                                 onSelect={(item) => setDisplayGroup(item)}
-                                minWidth={180}
+                                minWidth={200}
                             />
                         </Animated.View>
 
