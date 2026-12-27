@@ -37,7 +37,6 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
         isTablet,
         cardPadH,
         cardPadV,
-        heroCardMinH,
         ms,
     } = useResponsive();
     const hasSims =
@@ -75,8 +74,8 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
             : hasSims
               ? 92
               : 122;
-    const mascotBoxH = Math.max(heroCardMinH * 2 + spacing.sm, ms(116));
-    const mascotSize = isCompact ? 96 : isTablet ? 156 : isLarge ? 144 : 132;
+    const mascotBoxH = Math.max(96, ms(104));
+    const mascotSize = isCompact ? 88 : isTablet ? 140 : isLarge ? 128 : 116;
     const streakSimColor =
         streakDelta === null
             ? colors.brand.primary
@@ -95,20 +94,26 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
                         { gap: hasSims ? spacing.sm : spacing.smMd },
                     ]}
                 >
-                    <View style={styles.heroSplitInfoCol}>
+                    <View
+                        style={[
+                            styles.heroGroupedCard,
+                            {
+                                backgroundColor: colors.surface.default,
+                            },
+                        ]}
+                    >
                         <View
                             style={[
-                                styles.heroSplitCard,
+                                styles.heroGroupedRow,
                                 {
-                                    minHeight: heroCardMinH,
                                     paddingHorizontal: cardPadH,
-                                    paddingVertical: cardPadV,
-                                    backgroundColor: colors.surface.default,
+                                    paddingVertical: spacing.smMd,
                                 },
                             ]}
                         >
                             <Text
-                                preset="label.lg"
+                                preset="title.sm"
+                                emphasized
                                 color={colors.text.secondary}
                                 oneLine
                             >
@@ -135,7 +140,7 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
                                 ) : null}
                                 <View style={styles.morphShrink}>
                                     <MorphingText
-                                        preset="headline.sm"
+                                        preset="headline.md"
                                         emphasized
                                         color={
                                             period.realGeneralAverage !== null
@@ -152,22 +157,32 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
 
                         <View
                             style={[
-                                styles.heroSplitCard,
+                                styles.heroDivider,
                                 {
-                                    minHeight: heroCardMinH,
+                                    backgroundColor: colors.border.subtle,
+                                    marginHorizontal: cardPadH,
+                                },
+                            ]}
+                        />
+
+                        <View
+                            style={[
+                                styles.heroGroupedRow,
+                                {
                                     paddingHorizontal: cardPadH,
-                                    paddingVertical: cardPadV,
+                                    paddingVertical: spacing.smMd,
                                     backgroundColor: hasStreak
                                         ? withAlpha(
                                               colors.state.streak,
                                               tint.soft
                                           )
-                                        : colors.surface.default,
+                                        : "transparent",
                                 },
                             ]}
                         >
                             <Text
-                                preset="label.lg"
+                                preset="title.sm"
+                                emphasized
                                 color={
                                     hasStreak
                                         ? amberText
@@ -198,7 +213,7 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
                                         color={hasStreak ? "orange" : "gray"}
                                     />
                                     <Text
-                                        preset="headline.sm"
+                                        preset="headline.md"
                                         emphasized
                                         color={
                                             hasStreak
@@ -333,19 +348,20 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         gap: spacing.sm,
     },
-    heroSplitInfoCol: {
+    heroGroupedCard: {
         flex: 1,
         minWidth: 0,
-        gap: spacing.sm,
-    },
-    heroSplitCard: {
         borderRadius: radius.card,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.smMd,
+        overflow: "hidden",
+    },
+    heroGroupedRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         gap: spacing.sm,
+    },
+    heroDivider: {
+        height: StyleSheet.hairlineWidth,
     },
     heroSplitValueRow: {
         flexDirection: "row",
