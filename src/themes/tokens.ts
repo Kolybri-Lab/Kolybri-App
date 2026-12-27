@@ -81,12 +81,10 @@ export const motion = {
         exitMs: 130,
     },
     spring: {
-        // M3E Spatial Fast (ζ ≈ 0.90): snappy press feedback, chevrons, micro-controls.
-        spatialFast: { damping: 54, stiffness: 900 },
-        // M3E Spatial Default (ζ ≈ 0.81): controlled menus, pills, layout transitions.
-        spatial: { damping: 36, stiffness: 500 },
-        // M3E Spatial Settle (ζ ≈ 0.88): smooth release / return transitions.
-        spatialSettle: { damping: 36, stiffness: 420 },
+        // Critically damped / calm springs (ζ ≥ 1.0): responsive without harsh bounce or overshoot.
+        spatialFast: { damping: 42, stiffness: 440 },
+        spatial: { damping: 34, stiffness: 280 },
+        spatialSettle: { damping: 32, stiffness: 240 },
     },
     effect: {
         enter: [0.2, 0, 0, 1] as const,

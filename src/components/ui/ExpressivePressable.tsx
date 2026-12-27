@@ -5,7 +5,6 @@ import {
     getStateLayerColor,
     getTintAlpha,
     motion,
-    radius,
 } from "@/themes/tokens";
 import { type ReactNode, useCallback } from "react";
 import {
@@ -38,23 +37,20 @@ interface VariantSpec {
 
 const VARIANT_SPECS: Record<ExpressiveVariant, VariantSpec> = {
     card: {
-        pressedScale: 0.985,
-        pressedOpacity: 0.92,
+        pressedScale: 0.99,
+        pressedOpacity: 0.94,
     },
     button: {
-        pressedScale: 0.96,
-        pressedOpacity: 0.9,
-        radiusMorph: [radius.input, radius.sm],
+        pressedScale: 0.975,
+        pressedOpacity: 0.92,
     },
     chip: {
-        pressedScale: 0.94,
-        pressedOpacity: 0.88,
-        radiusMorph: [18, radius.sm],
+        pressedScale: 0.97,
+        pressedOpacity: 0.9,
     },
     icon: {
-        pressedScale: 0.9,
-        pressedOpacity: 0.86,
-        radiusMorph: [20, radius.input],
+        pressedScale: 0.94,
+        pressedOpacity: 0.88,
     },
 };
 
@@ -103,11 +99,6 @@ export function ExpressivePressable({
     const triggerMedium = useHaptic("medium");
 
     const pressed = useSharedValue(0);
-
-    const resolvedMorph =
-        radiusMorph === false
-            ? undefined
-            : (radiusMorph ?? spec.radiusMorph);
 
     const handlePressIn = useCallback(
         (event: GestureResponderEvent) => {
@@ -161,17 +152,6 @@ export function ExpressivePressable({
             Platform.OS === "ios" && !disableRipple
                 ? interpolate(pressed.value, [0, 1], [1, spec.pressedOpacity])
                 : 1;
-        if (!reducedMotion && resolvedMorph) {
-            return {
-                opacity,
-                transform: [{ scale }],
-                borderRadius: interpolate(
-                    pressed.value,
-                    [0, 1],
-                    [resolvedMorph[0], resolvedMorph[1]]
-                ),
-            };
-        }
         return {
             opacity,
             transform: [{ scale }],

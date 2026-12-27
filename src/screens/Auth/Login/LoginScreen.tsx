@@ -45,6 +45,7 @@ import {
     View,
 } from "react-native";
 import Animated, {
+    Easing,
     FadeInDown,
     ReduceMotion,
     useAnimatedStyle,
@@ -161,10 +162,8 @@ export default function LoginScreen() {
 
     const enter = (delay: number) =>
         FadeInDown.delay(delay)
-            .duration(300)
-            .springify()
-            .damping(24)
-            .stiffness(320)
+            .duration(260)
+            .easing(Easing.out(Easing.cubic))
             .reduceMotion(ReduceMotion.System);
 
     return (
@@ -294,9 +293,7 @@ export default function LoginScreen() {
                             >
                                 <Animated.View
                                     entering={ZoomIn.duration(260)
-                                        .springify()
-                                        .damping(motion.spring.spatialSettle.damping)
-                                        .stiffness(motion.spring.spatialSettle.stiffness)
+                                        .easing(Easing.out(Easing.cubic))
                                         .reduceMotion(ReduceMotion.System)}
                                 >
                                     <Kolybri size={96} />

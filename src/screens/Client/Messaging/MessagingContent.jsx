@@ -206,8 +206,8 @@ export default function MessagingContent() {
         searchProgress.value = reducedMotion
             ? 1
             : withTiming(1, {
-                  duration: 380,
-                  easing: Easing.bezier(0.2, 1.12, 0.32, 1),
+                  duration: 280,
+                  easing: Easing.out(Easing.cubic),
               });
     }, [searchProgress, searchPressScale, reducedMotion]);
 
@@ -266,7 +266,7 @@ export default function MessagingContent() {
 
     const handleSearchPressIn = useCallback(() => {
         if (reducedMotion || isSearchOpen) return;
-        searchPressScale.value = withSpring(0.9, motion.spring.spatialFast);
+        searchPressScale.value = withSpring(0.94, motion.spring.spatialFast);
     }, [searchPressScale, reducedMotion, isSearchOpen]);
 
     const handleSearchPressOut = useCallback(() => {
