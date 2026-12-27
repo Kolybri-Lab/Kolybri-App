@@ -63,6 +63,7 @@ export default function DaySummary({ day }: DaySummaryProps) {
             >
                 <Text
                     preset="label.md"
+                    emphasized
                     color={
                         infos.totalCancelled > 0
                             ? colors.text.onBrand
@@ -79,6 +80,7 @@ export default function DaySummary({ day }: DaySummaryProps) {
             >
                 <Text
                     preset="label.md"
+                    emphasized
                     color={
                         infos.totalEdited > 0
                             ? colors.text.onBrand
