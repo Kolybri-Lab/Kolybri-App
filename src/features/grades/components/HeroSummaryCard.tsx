@@ -1,5 +1,4 @@
 import { MorphingText, Text } from "@/components/core";
-import { KolybriFrontTier2_1Lottie } from "@/components/lottie";
 import { Pill } from "@/components/ui";
 import SimpleFlamme from "@/features/grades/components/SimpleFlamme";
 import {
@@ -31,14 +30,7 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
 }: HeroSummaryCardProps) {
     const { colors, isDark } = useTheme();
     const tint = getTintAlpha(isDark);
-    const {
-        isCompact,
-        isLarge,
-        isTablet,
-        cardPadH,
-        cardPadV,
-        ms,
-    } = useResponsive();
+    const { isCompact, cardPadH, cardPadV } = useResponsive();
     const hasSims =
         periodProjection.simCount > 0 && periodProjection.simulated !== null;
     const simDelta = periodProjection.delta;
@@ -59,23 +51,6 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
     const hasStreak = period.globalStreakScore > 0;
     const amberText = colors.state.streakText;
     const hasStreakSim = simulatedStreak !== null && streakDelta !== null;
-    const mascotBoxW = isCompact
-        ? hasSims
-            ? 68
-            : 84
-        : isTablet
-          ? hasSims
-              ? 116
-              : 148
-          : isLarge
-            ? hasSims
-                ? 104
-                : 136
-            : hasSims
-              ? 92
-              : 122;
-    const mascotBoxH = Math.max(96, ms(104));
-    const mascotSize = isCompact ? 88 : isTablet ? 140 : isLarge ? 128 : 116;
     const streakSimColor =
         streakDelta === null
             ? colors.brand.primary
@@ -87,166 +62,99 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
 
     return (
         <View style={styles.heroStack}>
-            <View style={styles.heroCenteredStage}>
+            <View
+                style={[
+                    styles.heroCard,
+                    {
+                        backgroundColor: colors.surface.default,
+                        paddingHorizontal: cardPadH,
+                        paddingVertical: cardPadV,
+                    },
+                ]}
+            >
+                <View style={styles.heroAverageCol}>
+                    <Text
+                        preset="label.md"
+                        emphasized
+                        uppercase
+                        color={colors.text.secondary}
+                        oneLine
+                    >
+                        Moyenne générale
+                    </Text>
+                    <View style={styles.heroValueRow}>
+                        <View style={styles.morphShrink}>
+                            <MorphingText
+                                preset="headline.lg"
+                                emphasized
+                                color={
+                                    period.realGeneralAverage !== null
+                                        ? colors.brand.primary
+                                        : colors.text.secondary
+                                }
+                                value={formatGrade(period.realGeneralAverage)}
+                            />
+                        </View>
+                        {hasSims ? (
+                            <Pill variant="tinted" tone={simColor} size="sm">
+                                <Text
+                                    preset="label.sm"
+                                    emphasized
+                                    color={simColor}
+                                >
+                                    {period.realGeneralAverage !== null &&
+                                    simDelta !== null
+                                        ? `→ ${formatGrade(periodProjection.simulated)}`
+                                        : `Sim. ${formatGrade(periodProjection.simulated)}`}
+                                </Text>
+                            </Pill>
+                        ) : null}
+                    </View>
+                </View>
+
                 <View
-                    style={[
-                        styles.heroSplitRow,
-                        { gap: hasSims ? spacing.sm : spacing.smMd },
-                    ]}
+                    accessibilityLabel={`Streak ${period.globalStreakScore}`}
+                    style={styles.heroStreakCol}
                 >
                     <View
                         style={[
-                            styles.heroGroupedCard,
+                            styles.heroStreakPill,
                             {
-                                backgroundColor: colors.surface.default,
+                                backgroundColor: hasStreak
+                                    ? withAlpha(colors.state.streak, tint.soft)
+                                    : colors.surface.muted,
                             },
                         ]}
                     >
-                        <View
-                            style={[
-                                styles.heroGroupedRow,
-                                {
-                                    paddingHorizontal: cardPadH,
-                                    paddingVertical: spacing.smMd,
-                                },
-                            ]}
+                        <SimpleFlamme
+                            size={iconSize.md}
+                            color={hasStreak ? "orange" : "gray"}
+                        />
+                        <Text
+                            preset="title.lg"
+                            emphasized
+                            color={
+                                hasStreak ? amberText : colors.text.secondary
+                            }
+                        >
+                            {period.globalStreakScore}
+                        </Text>
+                    </View>
+                    {hasStreakSim ? (
+                        <Pill
+                            variant="tinted"
+                            tone={streakSimColor}
+                            size="xs"
                         >
                             <Text
-                                preset="title.sm"
+                                preset="label.sm"
                                 emphasized
-                                color={colors.text.secondary}
-                                oneLine
+                                color={streakSimColor}
                             >
-                                Moyenne
+                                {`→ ${simulatedStreak}`}
                             </Text>
-                            <View style={styles.heroSplitValueRow}>
-                                {hasSims ? (
-                                    <Pill
-                                        variant="tinted"
-                                        tone={simColor}
-                                        size="sm"
-                                    >
-                                        <Text
-                                            preset="label.sm"
-                                            emphasized
-                                            color={simColor}
-                                        >
-                                            {period.realGeneralAverage !==
-                                                null && simDelta !== null
-                                                ? `→ ${formatGrade(periodProjection.simulated)}`
-                                                : `Sim. ${formatGrade(periodProjection.simulated)}`}
-                                        </Text>
-                                    </Pill>
-                                ) : null}
-                                <View style={styles.morphShrink}>
-                                    <MorphingText
-                                        preset="headline.md"
-                                        emphasized
-                                        color={
-                                            period.realGeneralAverage !== null
-                                                ? colors.brand.primary
-                                                : colors.text.secondary
-                                        }
-                                        value={formatGrade(
-                                            period.realGeneralAverage
-                                        )}
-                                    />
-                                </View>
-                            </View>
-                        </View>
-
-                        <View
-                            style={[
-                                styles.heroDivider,
-                                {
-                                    backgroundColor: colors.border.subtle,
-                                    marginHorizontal: cardPadH,
-                                },
-                            ]}
-                        />
-
-                        <View
-                            style={[
-                                styles.heroGroupedRow,
-                                {
-                                    paddingHorizontal: cardPadH,
-                                    paddingVertical: spacing.smMd,
-                                    backgroundColor: hasStreak
-                                        ? withAlpha(
-                                              colors.state.streak,
-                                              tint.soft
-                                          )
-                                        : "transparent",
-                                },
-                            ]}
-                        >
-                            <Text
-                                preset="title.sm"
-                                emphasized
-                                color={
-                                    hasStreak
-                                        ? amberText
-                                        : colors.text.secondary
-                                }
-                            >
-                                Streak
-                            </Text>
-                            <View style={styles.heroSplitValueRow}>
-                                {hasStreakSim ? (
-                                    <Pill
-                                        variant="tinted"
-                                        tone={streakSimColor}
-                                        size="sm"
-                                    >
-                                        <Text
-                                            preset="label.sm"
-                                            emphasized
-                                            color={streakSimColor}
-                                        >
-                                            {`→ ${simulatedStreak}`}
-                                        </Text>
-                                    </Pill>
-                                ) : null}
-                                <View style={styles.heroScoreRow}>
-                                    <SimpleFlamme
-                                        size={iconSize.md}
-                                        color={hasStreak ? "orange" : "gray"}
-                                    />
-                                    <Text
-                                        preset="headline.md"
-                                        emphasized
-                                        color={
-                                            hasStreak
-                                                ? amberText
-                                                : colors.text.secondary
-                                        }
-                                    >
-                                        {period.globalStreakScore}
-                                    </Text>
-                                </View>
-                            </View>
-                        </View>
-                    </View>
-
-                    <View
-                        style={[
-                            styles.heroSplitMascotBox,
-                            {
-                                width: mascotBoxW,
-                                height: mascotBoxH,
-                            },
-                        ]}
-                    >
-                        <KolybriFrontTier2_1Lottie
-                            autoPlay
-                            loop
-                            style={{
-                                width: mascotSize,
-                                height: mascotSize,
-                                transform: [{ scale: 1.7 }],
-                            }}
-                        />
-                    </View>
+                        </Pill>
+                    ) : null}
                 </View>
             </View>
 
@@ -337,50 +245,38 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
 const styles = StyleSheet.create({
     flexOne: { flex: 1 },
     heroStack: { gap: spacing.smMd, marginBottom: spacing.heroGap },
-    heroCenteredStage: {
-        alignItems: "center",
-        gap: spacing.sm,
-    },
-    heroSplitRow: {
+    heroCard: {
         width: "100%",
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: spacing.sm,
+        gap: spacing.smMd,
+        borderRadius: radius.card,
     },
-    heroGroupedCard: {
+    heroAverageCol: {
         flex: 1,
         minWidth: 0,
-        borderRadius: radius.card,
-        overflow: "hidden",
+        justifyContent: "center",
+        gap: spacing.xxs,
     },
-    heroGroupedRow: {
+    heroValueRow: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between",
+        flexWrap: "wrap",
         gap: spacing.sm,
     },
-    heroDivider: {
-        height: StyleSheet.hairlineWidth,
-    },
-    heroSplitValueRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.sm,
-        flexShrink: 0,
-    },
-    heroSplitMascotBox: {
-        alignItems: "center",
-        justifyContent: "center",
-        overflow: "visible",
-        flexShrink: 0,
-    },
-    heroScoreRow: {
-        minHeight: 32,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
+    heroStreakCol: {
+        alignItems: "flex-end",
         gap: spacing.xs,
+        flexShrink: 0,
+    },
+    heroStreakPill: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.xs,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        borderRadius: radius.pill,
     },
     morphShrink: { flexShrink: 1, alignSelf: "center" },
     councilBar: {
