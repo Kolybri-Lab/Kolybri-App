@@ -37,13 +37,14 @@ Conçue pour remplacer l'application officielle, parfois lente et peu agréable 
 
 ## Pourquoi choisir Kolybri ?
 
-| Fonctionnalité | Kolybri | EcoleDirecte officiel | Papillon | École Directe Plus |
-| :--- | :---: | :---: | :---: | :---: |
-| **Application Android native** | Oui | Oui | Oui | Web / Application encapsulée |
-| **100 % côté client (sans serveur intermédiaire)** | Oui | N/A | Variable | Non |
-| **Notifications en temps réel** | Oui | Limitées | Limitées | Non |
-| **Calcul instantané des moyennes** | Oui | Non | Oui | Oui |
-| **Open-source** | Oui (MIT) | Non | Oui | Oui |
+| Fonctionnalité | Kolybri | EcoleDirecte officiel | Papillon | École Directe Plus | MoyennesED |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Application Android native** | Oui | Oui | Oui | Web / Application encapsulée | Oui |
+| **100 % côté client (sans serveur intermédiaire)** | Oui | N/A | Variable | Non | Oui |
+| **Notifications en temps réel** | Oui | Limitées | Limitées | Non | Non |
+| **Calcul instantané des moyennes** | Oui | Non | Oui | Oui | Oui |
+| **Open-source** | Oui (MIT) | Non | Oui | Oui | Oui |
+| **Sans-Pubs** | Oui | Oui | Oui | Oui | Non |
 
 ---
 
