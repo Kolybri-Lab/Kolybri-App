@@ -44,7 +44,7 @@ const TABS: readonly TabDef[] = [
     { key: "privacy", label: "Confidentialité" },
     { key: "terms", label: "CGU" },
     { key: "credits", label: "Crédits" },
-    { key: "license", label: "Licence" },
+    { key: "license", label: "Licence MIT" },
 ];
 
 interface SectionData {
@@ -384,9 +384,11 @@ export default function PrivacyPolicyScreen() {
                     <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
+                        style={{ flexGrow: 0, flexShrink: 0 }}
                         contentContainerStyle={{
                             gap: spacing.cardGap,
                             paddingBottom: spacing.xs,
+                            alignItems: "center",
                         }}
                     >
                         {TABS.map((tab) => {
