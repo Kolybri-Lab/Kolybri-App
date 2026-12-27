@@ -4,7 +4,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useResponsive } from "@/themes/responsive";
 import { iconSize, radius, spacing, typography } from "@/themes/tokens";
 import { useNavigation } from "@react-navigation/native";
-import { Undo2 } from "lucide-react-native";
+import { ArrowLeft } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import Animated, {
@@ -158,22 +158,6 @@ export default function GoBackHeader({
                     minHeight: headerBtnSize,
                 }}
             >
-                {!!title && (
-                    <Animated.View
-                        style={[
-                            { flex: 1, minWidth: 0 },
-                            hasSubtitle
-                                ? scrollY
-                                    ? titleAnimatedStyle
-                                    : { transform: [{ translateY: -titleShift }] }
-                                : null,
-                        ]}
-                    >
-                        <Text preset="headline.sm" emphasized oneLine>
-                            {title}
-                        </Text>
-                    </Animated.View>
-                )}
                 <ExpressivePressable
                     variant="icon"
                     radiusMorph={[headerBtnSize / 2, radius.input]}
@@ -193,12 +177,28 @@ export default function GoBackHeader({
                         flexShrink: 0,
                     }}
                 >
-                    <Undo2
+                    <ArrowLeft
                         size={iconSize.md}
                         strokeWidth={2.5}
                         color={colors.text.primary}
                     />
                 </ExpressivePressable>
+                {!!title && (
+                    <Animated.View
+                        style={[
+                            { flex: 1, minWidth: 0 },
+                            hasSubtitle
+                                ? scrollY
+                                    ? titleAnimatedStyle
+                                    : { transform: [{ translateY: -titleShift }] }
+                                : null,
+                        ]}
+                    >
+                        <Text preset="headline.sm" emphasized oneLine>
+                            {title}
+                        </Text>
+                    </Animated.View>
+                )}
                 {hasSubtitle && (
                     <Animated.View
                         pointerEvents="none"
@@ -206,8 +206,8 @@ export default function GoBackHeader({
                         style={[
                             {
                                 position: "absolute",
-                                left: 0,
-                                right: headerBtnSize + spacing.smMd,
+                                left: headerBtnSize + spacing.smMd,
+                                right: 0,
                                 top: subtitleTopInRow,
                             },
                             scrollY
