@@ -206,19 +206,36 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
 
     if (isLoading) {
         return (
-            <View
-                style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+            <ScreenStack
+                horizontalSpacing={0}
+                style={{ backgroundColor: colors.background.app }}
             >
-                <ActivityIndicator size="large" />
-            </View>
+                <ContentFrame style={{ flex: 1, paddingHorizontal: screenX }}>
+                    <GoBackHeaderView
+                        title="Détail du message"
+                        buttonBackgroundColor={colors.surface.default}
+                        fallbackRoute={routesNames.client.messaging.content}
+                    />
+                    <View
+                        style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+                    >
+                        <ActivityIndicator size="large" color={colors.brand.primary} />
+                    </View>
+                </ContentFrame>
+            </ScreenStack>
         );
     }
 
     if (isError || !messageContent) {
         return (
-            <ScreenStack horizontalSpacing={0}>
+            <ScreenStack
+                horizontalSpacing={0}
+                style={{ backgroundColor: colors.background.app }}
+            >
                 <ContentFrame style={{ flex: 1, paddingHorizontal: screenX }}>
                     <GoBackHeaderView
+                        title="Détail du message"
+                        buttonBackgroundColor={colors.surface.default}
                         fallbackRoute={routesNames.client.messaging.content}
                     />
                     <View
@@ -241,16 +258,21 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
     }
 
     return (
-        <ScreenStack horizontalSpacing={0}>
+        <ScreenStack
+            horizontalSpacing={0}
+            style={{ backgroundColor: colors.background.app }}
+        >
             <ContentFrame style={{ flex: 1, paddingHorizontal: screenX }}>
                 <GoBackHeaderView
+                    title="Détail du message"
+                    buttonBackgroundColor={colors.surface.default}
                     fallbackRoute={routesNames.client.messaging.content}
                 />
                 <ScrollView showsVerticalScrollIndicator={false}>
                     <Text
                         preset="title.lg"
                         emphasized
-                        style={{ marginBottom: spacing.md, marginTop: spacing.mdLg }}
+                        style={{ marginBottom: spacing.md }}
                     >
                         {subject}
                     </Text>
