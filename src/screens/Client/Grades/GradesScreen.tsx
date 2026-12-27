@@ -2,18 +2,19 @@ import { Selector } from "@/components";
 import { Text } from "@/components/core";
 import { BoxMascot, ErrorMascot } from "@/components/svg";
 import { ContentFrame, ExpressivePressable } from "@/components/ui";
-import { DisciplineCard } from "@/features/grades/components/DisciplineCard";
-import { GradesSkeleton } from "@/features/grades/components/GradesSkeleton";
-import { HeroSummaryCard } from "@/features/grades/components/HeroSummaryCard";
 import {
     computePeriodSimulationStats,
-    formatDateCalculFr,
     formatGrade,
     type Grade,
     type Period,
     type SimulatedGrade,
     useGrades,
 } from "@/features/grades";
+import { DisciplineCard } from "@/features/grades/components/DisciplineCard";
+import { GradeDetailModal } from "@/features/grades/components/GradeDetailModal";
+import { GradesSkeleton } from "@/features/grades/components/GradesSkeleton";
+import { HeroSummaryCard } from "@/features/grades/components/HeroSummaryCard";
+import { SimulateGradeModal } from "@/features/grades/components/SimulateGradeModal";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
@@ -32,22 +33,13 @@ import {
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Lock, Plus, RotateCcw } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-    Alert,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    View,
-} from "react-native";
+import { Alert, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
     FadeIn,
     FadeOut,
     useReducedMotion,
 } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { GradeDetailModal } from "@/features/grades/components/GradeDetailModal";
-import { SimulateGradeModal } from "@/features/grades/components/SimulateGradeModal";
 import { GradeDetailsScreen } from "./GradeDetailsScreen";
 
 // Types & constants
@@ -81,21 +73,18 @@ function GradesContent() {
     const hapticLight = useHaptic("light");
     const token = useUserStore((s) => s.token);
     const simulatedGrades = useCustomDataStore((s) => s.simulatedGrades);
-    const removeSimulatedGrade = useCustomDataStore(
-        (s) => s.removeSimulatedGrade
-    );
+    const removeSimulatedGrade = useCustomDataStore((s) => s.removeSimulatedGrade);
 
     const { data, state, isRefetching, refetch } = useGrades(token);
 
     const [selectedPeriodCode, setSelectedPeriodCode] = useState<string | null>(
         null
     );
-    const [expandedDiscCode, setExpandedDiscCode] = useState<string | null>(
+    const [expandedDiscCode, setExpandedDiscCode] = useState<string | null>(null);
+    const [subFilters, setSubFilters] = useState<Record<string, string>>({});
+    const [selectedDetail, setSelectedDetail] = useState<SelectedGradeDetail | null>(
         null
     );
-    const [subFilters, setSubFilters] = useState<Record<string, string>>({});
-    const [selectedDetail, setSelectedDetail] =
-        useState<SelectedGradeDetail | null>(null);
     const [simModalTarget, setSimModalTarget] = useState<SimModalTarget | null>(
         null
     );
@@ -114,8 +103,8 @@ function GradesContent() {
             return data.periodsByCode[selectedPeriodCode];
         }
         return data.defaultPeriodCode
-            ? data.periodsByCode[data.defaultPeriodCode] ?? null
-            : data.periods[0] ?? null;
+            ? (data.periodsByCode[data.defaultPeriodCode] ?? null)
+            : (data.periods[0] ?? null);
     }, [data, selectedPeriodCode]);
 
     const periodOptions = useMemo<PeriodOption[]>(
@@ -135,13 +124,9 @@ function GradesContent() {
     }, [simulatedGrades, activePeriod]);
 
     const targetScale = data?.parametrage.moyenneSur ?? 20;
-    const dateCalculLabel = activePeriod
-        ? formatDateCalculFr(activePeriod.dateCalcul)
-        : null;
 
     const simStats = useMemo(
-        () =>
-            computePeriodSimulationStats(activePeriod, periodSims, targetScale),
+        () => computePeriodSimulationStats(activePeriod, periodSims, targetScale),
         [activePeriod, periodSims, targetScale]
     );
 
@@ -224,11 +209,7 @@ function GradesContent() {
                 <Text preset="title.lg" emphasized align="center">
                     Impossible de charger les notes
                 </Text>
-                <Text
-                    preset="body.md"
-                    align="center"
-                    color={colors.text.secondary}
-                >
+                <Text preset="body.md" align="center" color={colors.text.secondary}>
                     {state.errorKind === "corrupted"
                         ? "Les données reçues semblent corrompues."
                         : state.error?.message ||
@@ -247,11 +228,7 @@ function GradesContent() {
                         { backgroundColor: colors.brand.primary },
                     ]}
                 >
-                    <Text
-                        preset="label.lg"
-                        emphasized
-                        color={colors.text.onBrand}
-                    >
+                    <Text preset="label.lg" emphasized color={colors.text.onBrand}>
                         Réessayer
                     </Text>
                 </ExpressivePressable>
@@ -281,11 +258,7 @@ function GradesContent() {
                 <Text preset="title.lg" emphasized align="center">
                     Aucune note pour le moment
                 </Text>
-                <Text
-                    preset="body.md"
-                    align="center"
-                    color={colors.text.secondary}
-                >
+                <Text preset="body.md" align="center" color={colors.text.secondary}>
                     Tes notes apparaîtront ici dès qu'elles seront publiées.
                 </Text>
             </ScrollView>
@@ -295,10 +268,7 @@ function GradesContent() {
     return (
         <SafeAreaView
             edges={["top"]}
-            style={[
-                styles.screenRoot,
-                { backgroundColor: colors.background.app },
-            ]}
+            style={[styles.screenRoot, { backgroundColor: colors.background.app }]}
         >
             <ContentFrame style={{ paddingHorizontal: screenX }}>
                 <View style={styles.headerRow}>
@@ -465,16 +435,15 @@ function GradesContent() {
                             const groupProj = simStats.byGroup[group.id];
                             const hasGroupSim = Boolean(
                                 groupProj &&
-                                    groupProj.simCount > 0 &&
-                                    groupProj.simulated !== null
+                                groupProj.simCount > 0 &&
+                                groupProj.simulated !== null
                             );
                             return (
                                 <View key={group.id} style={styles.groupBlock}>
                                     <View
                                         style={[
                                             styles.groupHeader,
-                                            gIdx === 0 &&
-                                                styles.groupHeaderFirst,
+                                            gIdx === 0 && styles.groupHeaderFirst,
                                         ]}
                                     >
                                         <Text
@@ -503,23 +472,17 @@ function GradesContent() {
                                             >
                                                 {group.isNamedGroup &&
                                                 group.realAverage !== null
-                                                    ? formatGrade(
-                                                          group.realAverage
-                                                      )
+                                                    ? formatGrade(group.realAverage)
                                                     : `${group.disciplines.length} matière${group.disciplines.length > 1 ? "s" : ""}`}
                                             </Text>
-                                            {group.isNamedGroup &&
-                                            hasGroupSim ? (
+                                            {group.isNamedGroup && hasGroupSim ? (
                                                 <Text
                                                     preset="label.sm"
                                                     emphasized
                                                     color={
-                                                        (groupProj?.delta ??
-                                                            0) >= 0
-                                                            ? colors.state
-                                                                  .success
-                                                            : colors.state
-                                                                  .warning
+                                                        (groupProj?.delta ?? 0) >= 0
+                                                            ? colors.state.success
+                                                            : colors.state.warning
                                                     }
                                                 >
                                                     →{" "}
@@ -537,16 +500,13 @@ function GradesContent() {
                                                 discipline={disc}
                                                 targetScale={targetScale}
                                                 isExpanded={
-                                                    expandedDiscCode ===
-                                                    disc.code
+                                                    expandedDiscCode === disc.code
                                                 }
                                                 activeSubCode={
                                                     subFilters[disc.code] ?? ""
                                                 }
                                                 projection={
-                                                    simStats.byDiscipline[
-                                                        disc.code
-                                                    ]
+                                                    simStats.byDiscipline[disc.code]
                                                 }
                                                 subProjections={
                                                     simStats.bySubDiscipline
@@ -559,9 +519,7 @@ function GradesContent() {
                                                 onToggle={handleToggleDisc}
                                                 onSelectSub={handleSelectSub}
                                                 onOpenGrade={handleOpenGrade}
-                                                onOpenSimulate={
-                                                    handleOpenSimulate
-                                                }
+                                                onOpenSimulate={handleOpenSimulate}
                                                 onEditSim={handleEditSim}
                                             />
                                         ))}
@@ -569,18 +527,7 @@ function GradesContent() {
                                 </View>
                             );
                         })}
-                </View>
-
-                    {dateCalculLabel ? (
-                        <Text
-                            preset="label.sm"
-                            color={colors.text.secondary}
-                            align="center"
-                            style={styles.dateCalculFooter}
-                        >
-                            Moyennes de classe calculées le {dateCalculLabel}
-                        </Text>
-                    ) : null}
+                    </View>
                 </ContentFrame>
             </ScrollView>
 
@@ -624,10 +571,7 @@ export default function GradesScreen() {
             screenOptions={{ headerShown: false, animation: "fade" }}
         >
             <NativeStack.Screen name={content} component={GradesContent} />
-            <NativeStack.Screen
-                name={details}
-                component={GradeDetailsScreen}
-            />
+            <NativeStack.Screen name={details} component={GradeDetailsScreen} />
         </NativeStack.Navigator>
     );
 }
@@ -731,3 +675,4 @@ const styles = StyleSheet.create({
     groupAvgRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
     discCardsStack: { gap: spacing.cardGap },
 });
+

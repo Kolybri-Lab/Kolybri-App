@@ -89,16 +89,13 @@ export default function LoginScreen() {
         transform: [{ translateX: arrowOffset.value }],
     }));
 
-    const canSubmit =
-        username.trim().length > 0 && password.length > 0 && !loading;
+    const canSubmit = username.trim().length > 0 && password.length > 0 && !loading;
 
     const handleConnect = useCallback(() => {
         if (loading) return;
         const trimmedUsername = username.trim();
         if (!trimmedUsername || !password) {
-            setApiError(
-                "Veuillez saisir votre identifiant et votre mot de passe."
-            );
+            setApiError("Veuillez saisir votre identifiant et votre mot de passe.");
             return;
         }
         setApiError(null);
@@ -296,7 +293,7 @@ export default function LoginScreen() {
                                         .easing(Easing.out(Easing.cubic))
                                         .reduceMotion(ReduceMotion.System)}
                                 >
-                                    <Kolybri size={96} />
+                                    <Kolybri size={120} />
                                 </Animated.View>
 
                                 <Animated.View
@@ -356,8 +353,7 @@ export default function LoginScreen() {
                                             minHeight: 52,
                                             paddingHorizontal: spacing.md,
                                             borderRadius: radius.input,
-                                            backgroundColor:
-                                                colors.surface.default,
+                                            backgroundColor: colors.surface.default,
                                             borderWidth: 1.5,
                                             borderColor:
                                                 getFieldBorderColor("username"),
@@ -395,9 +391,7 @@ export default function LoginScreen() {
                                             }
                                             onBlur={() =>
                                                 setFocusedField((prev) =>
-                                                    prev === "username"
-                                                        ? null
-                                                        : prev
+                                                    prev === "username" ? null : prev
                                                 )
                                             }
                                             onChangeText={(text) => {
@@ -450,8 +444,7 @@ export default function LoginScreen() {
                                             paddingLeft: spacing.md,
                                             paddingRight: spacing.xs,
                                             borderRadius: radius.input,
-                                            backgroundColor:
-                                                colors.surface.default,
+                                            backgroundColor: colors.surface.default,
                                             borderWidth: 1.5,
                                             borderColor:
                                                 getFieldBorderColor("password"),
@@ -489,9 +482,7 @@ export default function LoginScreen() {
                                             }
                                             onBlur={() =>
                                                 setFocusedField((prev) =>
-                                                    prev === "password"
-                                                        ? null
-                                                        : prev
+                                                    prev === "password" ? null : prev
                                                 )
                                             }
                                             onChangeText={(text) => {
@@ -518,9 +509,7 @@ export default function LoginScreen() {
                                                     : "Afficher le mot de passe"
                                             }
                                             onPress={() =>
-                                                setPasswordVisible(
-                                                    (prev) => !prev
-                                                )
+                                                setPasswordVisible((prev) => !prev)
                                             }
                                             style={{
                                                 width: touchTarget.min,
@@ -538,9 +527,7 @@ export default function LoginScreen() {
                                             ) : (
                                                 <EyeOff
                                                     size={iconSize.md}
-                                                    color={
-                                                        colors.text.secondary
-                                                    }
+                                                    color={colors.text.secondary}
                                                 />
                                             )}
                                         </ExpressivePressable>
@@ -577,8 +564,7 @@ export default function LoginScreen() {
                                                 height: 22,
                                                 borderRadius: radius.sm,
                                                 borderWidth: 2,
-                                                borderColor:
-                                                    colors.brand.primary,
+                                                borderColor: colors.brand.primary,
                                                 backgroundColor: keepConnected
                                                     ? colors.brand.primary
                                                     : "transparent",
@@ -699,10 +685,8 @@ export default function LoginScreen() {
                                                     emphasized
                                                     color={
                                                         canSubmit
-                                                            ? colors.text
-                                                                  .onBrand
-                                                            : colors.text
-                                                                  .secondary
+                                                            ? colors.text.onBrand
+                                                            : colors.text.secondary
                                                     }
                                                 >
                                                     Se connecter
@@ -715,8 +699,7 @@ export default function LoginScreen() {
                                                         strokeWidth={2.5}
                                                         color={
                                                             canSubmit
-                                                                ? colors.text
-                                                                      .onBrand
+                                                                ? colors.text.onBrand
                                                                 : colors.text
                                                                       .secondary
                                                         }
@@ -783,3 +766,4 @@ export default function LoginScreen() {
         </View>
     );
 }
+

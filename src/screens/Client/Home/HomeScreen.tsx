@@ -4,7 +4,6 @@ import { ContentFrame, ExpressivePressable } from "@/components/ui";
 import { useGrades } from "@/features/grades";
 import ActiveCourseCard from "@/features/home/components/ActiveCourseCard";
 import GeneralAveragePreview from "@/features/home/components/GeneralAveragePreview";
-import HomeMascot from "@/features/home/components/HomeMascot";
 import HomeworksPreview from "@/features/home/components/HomeworksPreview";
 import LastGrades from "@/features/home/components/LastGrades";
 import getGreetingMessage from "@/features/home/utils/getGreetingMessage";
@@ -50,10 +49,10 @@ export default function HomeScreen() {
     const name = profile?.name ?? "";
     const { data: gradesData, state: gradesState } = useGrades(token);
     const activePeriod = gradesData?.defaultPeriodCode
-        ? gradesData.periodsByCode[gradesData.defaultPeriodCode] ??
+        ? (gradesData.periodsByCode[gradesData.defaultPeriodCode] ??
           gradesData.periods[0] ??
-          null
-        : gradesData?.periods[0] ?? null;
+          null)
+        : (gradesData?.periods[0] ?? null);
     const recentGrades = activePeriod
         ? activePeriod.allGradesChronological.slice(0, 10)
         : [];
@@ -89,7 +88,8 @@ export default function HomeScreen() {
         (state) => state.display.showProfilePhoto
     );
     const showsPhoto = showProfilePhoto && localPhotoUri != undefined;
-    const initials = `${profile?.name?.[0] ?? ""}${profile?.surname?.[0] ?? ""}`.toUpperCase();
+    const initials =
+        `${profile?.name?.[0] ?? ""}${profile?.surname?.[0] ?? ""}`.toUpperCase();
 
     const getProfileImageSource = useCallback(
         (): ImageSourcePropType =>
@@ -99,7 +99,6 @@ export default function HomeScreen() {
         [localPhotoUri]
     );
     const insets = useSafeAreaInsets();
-    const mascotSize = ms(370);
     const stateIllustrationSize = ms(240);
 
     return (
@@ -122,15 +121,6 @@ export default function HomeScreen() {
                             marginTop: spacing.smMd,
                         }}
                     >
-                        <HomeMascot
-                            size={mascotSize}
-                            style={{
-                                position: "absolute",
-                                top: -Math.round(mascotSize * 0.16),
-                                right: -Math.round(mascotSize * 0.38),
-                            }}
-                        />
-
                         <ExpressivePressable
                             variant="icon"
                             radiusMorph={[radius.md, radius.input]}
@@ -150,10 +140,7 @@ export default function HomeScreen() {
                                 justifyContent: "center",
                                 backgroundColor: showsPhoto
                                     ? colors.surface.default
-                                    : withAlpha(
-                                          colors.brand.primary,
-                                          tint.soft
-                                      ),
+                                    : withAlpha(colors.brand.primary, tint.soft),
                             }}
                             onPress={() =>
                                 navigation.navigate(
@@ -240,11 +227,7 @@ export default function HomeScreen() {
                             }}
                         >
                             <ErrorMascot size={stateIllustrationSize} />
-                            <Text
-                                preset="title.lg"
-                                emphasized
-                                align="center"
-                            >
+                            <Text preset="title.lg" emphasized align="center">
                                 Impossible de charger tes données
                             </Text>
                             <Text
@@ -290,11 +273,7 @@ export default function HomeScreen() {
                             }}
                         >
                             <BoxMascot size={stateIllustrationSize} />
-                            <Text
-                                preset="title.lg"
-                                emphasized
-                                align="center"
-                            >
+                            <Text preset="title.lg" emphasized align="center">
                                 Rien à afficher pour le moment
                             </Text>
                             <Text
@@ -319,9 +298,7 @@ export default function HomeScreen() {
                                 <View style={{ gap: spacing.tileGap }}>
                                     <GeneralAveragePreviewView
                                         period={activePeriod}
-                                        hasRecentGrades={
-                                            recentGrades.length > 0
-                                        }
+                                        hasRecentGrades={recentGrades.length > 0}
                                     />
                                     {recentGrades.length >= 1 && (
                                         <LastGradesView grades={recentGrades} />
@@ -329,9 +306,7 @@ export default function HomeScreen() {
                                 </View>
                             )}
                             {homeworksState.status === "ready" && (
-                                <HomeworksPreview
-                                    homeworksDatas={homeworksData}
-                                />
+                                <HomeworksPreview homeworksDatas={homeworksData} />
                             )}
                         </View>
                     )}
