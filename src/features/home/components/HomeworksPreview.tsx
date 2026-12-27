@@ -149,6 +149,7 @@ const HomeworkItem = ({
     const { colors, isDark } = useTheme();
     const { cardPadH, cardPadV } = useResponsive();
     const tint = getTintAlpha(isDark);
+    const accent = homework.discipline.color || colors.brand.primary;
     const previewText = (
         homework.isCustom
             ? homework.homeworksContent.content
@@ -200,6 +201,7 @@ const HomeworkItem = ({
                     preset="title.md"
                     emphasized
                     uppercase
+                    color={accent}
                     style={{ flex: 1, minWidth: 0 }}
                     oneLine
                 >

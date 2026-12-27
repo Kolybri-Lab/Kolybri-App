@@ -55,6 +55,7 @@ const GradeCard = ({ grade, isFirst, isLast, onPress }) => {
 
     if (!grade?.disciplineName) return null;
 
+    const accent = grade.disciplineColor || colors.brand.primary;
     const hasNumeric = grade.numericValue !== null;
     const showOutOf = hasNumeric && grade.outOf !== 20;
 
@@ -77,26 +78,36 @@ const GradeCard = ({ grade, isFirst, isLast, onPress }) => {
                 },
             ]}
         >
-            <View style={styles.topRow}>
+            <Text
+                preset="label.md"
+                emphasized
+                uppercase
+                color={accent}
+                oneLine
+            >
+                {grade.disciplineName}
+            </Text>
+
+            <View style={styles.valueRow}>
                 {hasNumeric ? (
                     <>
                         <Text
                             preset="title.md"
                             emphasized
-                            color={colors.text.primary}
+                            color={accent}
                             oneLine
                         >
                             {formatGrade(grade.numericValue)}
                             {showOutOf ? (
                                 <Text
-                                    preset="body.sm"
+                                    preset="label.sm"
                                     color={colors.text.secondary}
                                 >
                                     /{formatGrade(grade.outOf, "auto")}
                                 </Text>
                             ) : null}
                         </Text>
-                        <Text preset="body.sm" color={colors.text.secondary}>
+                        <Text preset="label.sm" color={colors.text.secondary}>
                             ×{formatGrade(grade.coef, "auto")}
                         </Text>
                     </>
@@ -104,17 +115,13 @@ const GradeCard = ({ grade, isFirst, isLast, onPress }) => {
                     <Text
                         preset="title.md"
                         emphasized
-                        color={colors.text.secondary}
+                        color={accent}
                         oneLine
                     >
                         {grade.statusShort ?? "—"}
                     </Text>
                 )}
             </View>
-
-            <Text preset="body.sm" color={colors.text.secondary} oneLine>
-                {grade.disciplineName}
-            </Text>
         </ExpressivePressable>
     );
 };
@@ -130,7 +137,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         gap: spacing.xxs,
     },
-    topRow: {
+    valueRow: {
         flexDirection: "row",
         alignItems: "baseline",
         justifyContent: "space-between",

@@ -220,6 +220,7 @@ export default function ActiveCourseCard() {
 const Course = ({ course, progression, isLast, onPress }) => {
     const { colors, components } = useTheme();
     const { cardPadH, cardPadV } = useResponsive();
+    const accent = course.color || colors.brand.primary;
 
     return (
         <ExpressivePressable
@@ -292,7 +293,7 @@ const Course = ({ course, progression, isLast, onPress }) => {
                         preset="title.md"
                         emphasized
                         oneLine
-                        color={colors.text.primary}
+                        color={accent}
                         style={{ flexShrink: 1 }}
                     >
                         {course.libelle}
@@ -336,6 +337,7 @@ const Course = ({ course, progression, isLast, onPress }) => {
 const NextCourse = ({ course, inClass, onPress }) => {
     const { colors } = useTheme();
     const { cardPadH, cardPadV } = useResponsive();
+    const accent = course.color || colors.brand.primary;
 
     return (
         <ExpressivePressable
@@ -396,7 +398,7 @@ const NextCourse = ({ course, inClass, onPress }) => {
                     gap: spacing.xxs,
                 }}
             >
-                <Text preset="title.md" emphasized oneLine>
+                <Text preset="title.md" emphasized oneLine color={accent}>
                     {course.libelle}
                 </Text>
 
