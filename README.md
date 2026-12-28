@@ -43,7 +43,7 @@ Conçue pour remplacer l'application officielle, parfois lente et peu agréable 
 | **100 % côté client (sans serveur intermédiaire)** | Oui | N/A | Variable | Non | Oui |
 | **Notifications en temps réel** | Oui | Limitées | Limitées | Non | Non |
 | **Calcul instantané des moyennes** | Oui | Non | Oui | Oui | Oui |
-| **Open-source** | Oui (MIT) | Non | Oui | Oui | Oui |
+| **Open-source** | Oui (MIT) | Non | Oui | Oui | Non (Github non mis à jour) |
 | **Sans-Pubs** | Oui | Oui | Oui | Oui | Non |
 
 ---
