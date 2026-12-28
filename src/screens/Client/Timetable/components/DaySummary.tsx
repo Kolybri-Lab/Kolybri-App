@@ -93,4 +93,3 @@ export default function DaySummary({ day }: DaySummaryProps) {
         </View>
     );
 }
-

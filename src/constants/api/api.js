@@ -6,4 +6,3 @@ export const API = {
 
     DEFAULT_PERIOD_KEY: "A001",
 };
-

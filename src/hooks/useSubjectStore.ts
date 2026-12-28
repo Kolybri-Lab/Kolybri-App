@@ -167,9 +167,7 @@ export const useSubjectStore = create<SubjectStoreState>()(
             resetSubjectColors: () =>
                 set((state) => {
                     const nextSubjects: Record<string, OfficialSubject> = {};
-                    for (const [key, subject] of Object.entries(
-                        state.subjects
-                    )) {
+                    for (const [key, subject] of Object.entries(state.subjects)) {
                         nextSubjects[key] = {
                             ...subject,
                             color: generateSubjectColor(

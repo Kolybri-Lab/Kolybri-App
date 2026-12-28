@@ -264,11 +264,7 @@ export async function messageContentResolver({
         } catch (err: any) {
             if (err?.code !== 550) throw err;
             const fallbackMode = mode === "sender" ? "recipient" : "sender";
-            response = await fetchMessageContentRaw(
-                token,
-                messageId,
-                fallbackMode
-            );
+            response = await fetchMessageContentRaw(token, messageId, fallbackMode);
         }
         if (
             !response ||

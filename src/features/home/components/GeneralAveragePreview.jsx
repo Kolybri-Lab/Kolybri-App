@@ -50,7 +50,14 @@ export default function GeneralAveragePreview({ period, hasRecentGrades }) {
                 gap: spacing.sm,
             }}
         >
-            <View style={{ flex: 1, minWidth: 0, justifyContent: "center", gap: spacing.xxs }}>
+            <View
+                style={{
+                    flex: 1,
+                    minWidth: 0,
+                    justifyContent: "center",
+                    gap: spacing.xxs,
+                }}
+            >
                 <Text preset="title.md" emphasized uppercase oneLine>
                     Moyenne générale
                 </Text>
@@ -77,11 +84,7 @@ export default function GeneralAveragePreview({ period, hasRecentGrades }) {
                     </Text>
                 </View>
             </View>
-            <Text
-                preset="headline.md"
-                emphasized
-                color={colors.brand.primary}
-            >
+            <Text preset="headline.md" emphasized color={colors.brand.primary}>
                 {formatGrade(period.realGeneralAverage)}
             </Text>
         </ExpressivePressable>

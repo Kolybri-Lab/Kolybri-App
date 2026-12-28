@@ -30,4 +30,3 @@ function getGreetingMessage() {
 }
 
 export default getGreetingMessage;
-

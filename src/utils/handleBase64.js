@@ -25,4 +25,3 @@ class Base64Handler {
 
 const base64Handler = new Base64Handler();
 export default base64Handler;
-

@@ -196,4 +196,3 @@ Les composants visuels spécifiques à la feature sont déclarés au sein de `Ti
 - Gère la détection du chevauchement de la salle et du nom du cours (`overlap`).
 - Affiche le badge d'annulation/dispense en superposition en cas de modification.
 - Déclenche la navigation vers `CourseDetails` lors d'un clic.
-

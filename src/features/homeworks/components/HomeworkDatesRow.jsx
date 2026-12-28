@@ -52,14 +52,18 @@ export const HomeworkDateItem = memo(
                 >
                     <Text
                         preset="control.lg"
-                        color={isEvaluation ? colors.state.warning : colors.text.primary}
+                        color={
+                            isEvaluation ? colors.state.warning : colors.text.primary
+                        }
                         maxFontSizeMultiplier={1.15}
                     >
                         {contracted[1]}
                     </Text>
                     <Text
                         preset="control.lg"
-                        color={isEvaluation ? colors.state.warning : colors.text.primary}
+                        color={
+                            isEvaluation ? colors.state.warning : colors.text.primary
+                        }
                         maxFontSizeMultiplier={1.15}
                         style={{ marginTop: -2 }}
                     >
@@ -120,4 +124,3 @@ export default function HomeworkDatesRow({
         </View>
     );
 }
-

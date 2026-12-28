@@ -42,8 +42,7 @@ export const StaggerTile = memo(function StaggerTile({
         if (isVisible) {
             const delay =
                 motion.stagger.offsetMs +
-                Math.min(index, motion.stagger.maxItems) *
-                    motion.stagger.stepMs;
+                Math.min(index, motion.stagger.maxItems) * motion.stagger.stepMs;
             progress.value = withDelay(
                 delay,
                 withTiming(1, {

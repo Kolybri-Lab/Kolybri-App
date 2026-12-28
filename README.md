@@ -37,14 +37,14 @@ Conçue pour remplacer l'application officielle, parfois lente et peu agréable 
 
 ## Pourquoi choisir Kolybri ?
 
-| Fonctionnalité | Kolybri | EcoleDirecte officiel | Papillon | École Directe Plus | MoyennesED |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Application Android native** | Oui | Oui | Oui | Web / Application encapsulée | Oui |
-| **100 % côté client (sans serveur intermédiaire)** | Oui | N/A | Variable | Non | Oui |
-| **Notifications en temps réel** | Oui | Limitées | Limitées | Non | Non |
-| **Calcul instantané des moyennes** | Oui | Non | Oui | Oui | Oui |
-| **Open-source** | Oui (MIT) | Non | Oui | Oui | Non (Github non mis à jour) |
-| **Sans-Pubs** | Oui | Oui | Oui | Oui | Non |
+| Fonctionnalité                                     |  Kolybri  | EcoleDirecte officiel | Papillon |      École Directe Plus      |         MoyennesED          |
+| :------------------------------------------------- | :-------: | :-------------------: | :------: | :--------------------------: | :-------------------------: |
+| **Application Android native**                     |    Oui    |          Oui          |   Oui    | Web / Application encapsulée |             Oui             |
+| **100 % côté client (sans serveur intermédiaire)** |    Oui    |          N/A          | Variable |             Non              |             Oui             |
+| **Notifications en temps réel**                    |    Oui    |       Limitées        | Limitées |             Non              |             Non             |
+| **Calcul instantané des moyennes**                 |    Oui    |          Non          |   Oui    |             Oui              |             Oui             |
+| **Open-source**                                    | Oui (MIT) |          Non          |   Oui    |             Oui              | Non (Github non mis à jour) |
+| **Sans-Pubs**                                      |    Oui    |          Oui          |   Oui    |             Oui              |             Non             |
 
 ---
 
@@ -60,19 +60,19 @@ Conçue pour remplacer l'application officielle, parfois lente et peu agréable 
 
 - **Vous rencontrez une erreur ou un bug ?**
 
-  Rejoignez notre [serveur Discord](https://discord.gg/eGc9XD7kmt) ou ouvrez une issue sur GitHub afin de signaler le problème et d'obtenir de l'aide.
+    Rejoignez notre [serveur Discord](https://discord.gg/eGc9XD7kmt) ou ouvrez une issue sur GitHub afin de signaler le problème et d'obtenir de l'aide.
 
 - **Qu'en est-il de mes données et de ma vie privée ?**
 
-  Nous ne collectons aucune donnée personnelle vous concernant et nous n'avons pas l'intention de le faire. Kolybri communique directement avec les serveurs d'EcoleDirecte depuis votre appareil. Retrouvez davantage d'informations dans notre [politique de confidentialité](https://kolybri-lab.github.io/legal/privacy-policy.html).
+    Nous ne collectons aucune donnée personnelle vous concernant et nous n'avons pas l'intention de le faire. Kolybri communique directement avec les serveurs d'EcoleDirecte depuis votre appareil. Retrouvez davantage d'informations dans notre [politique de confidentialité](https://kolybri-lab.github.io/legal/privacy-policy.html).
 
 - **Dois-je créer un compte Kolybri ?**
 
-  Non ! Connectez-vous simplement avec vos identifiants EcoleDirecte habituels. Aucun compte supplémentaire n'est nécessaire.
+    Non ! Connectez-vous simplement avec vos identifiants EcoleDirecte habituels. Aucun compte supplémentaire n'est nécessaire.
 
 - **L'application est-elle disponible sur iOS ?**
 
-  Pour le moment, Kolybri est uniquement disponible sur Android, via le Google Play Store et les fichiers APK.
+    Pour le moment, Kolybri est uniquement disponible sur Android, via le Google Play Store et les fichiers APK.
 
 ---
 

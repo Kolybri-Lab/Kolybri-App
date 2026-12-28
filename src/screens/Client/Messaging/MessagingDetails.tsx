@@ -3,7 +3,10 @@ import { CopyButton } from "@/components/core";
 import { File as FileIcon } from "@/components/svg";
 import { ContentFrame, ExpressivePressable, Pill } from "@/components/ui";
 import { useMessageContent } from "@/features/messaging/hooks/useMessaging";
-import type { FormattedMessage, MessageAttachment } from "@/features/messaging/types";
+import type {
+    FormattedMessage,
+    MessageAttachment,
+} from "@/features/messaging/types";
 import { downloadDocument, openDocument } from "@/helpers/documents/documentsHelper";
 import { useNetworkStore } from "@/hooks/useNetworkStore";
 import { useTheme } from "@/hooks/useThemeStore";
@@ -94,7 +97,11 @@ const File = memo(({ item, progress, colors, onOpen, onDownload }: FileProps) =>
                     }}
                 />
             )}
-            <FileIcon fill={colors.text.primary} size={iconSize.md} extention={ext} />
+            <FileIcon
+                fill={colors.text.primary}
+                size={iconSize.md}
+                extention={ext}
+            />
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text preset="label.lg" decoration="underline" oneLine>
                     {libelle}
@@ -147,15 +154,26 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
     const { screenX, cardPadH } = useResponsive();
     const { width } = useWindowDimensions();
 
-    const [downloadProgress, setDownloadProgress] = useState<Record<string | number, number>>({});
+    const [downloadProgress, setDownloadProgress] = useState<
+        Record<string | number, number>
+    >({});
 
     const tagsStyles = useMemo(
         () => ({
             u: { textDecorationLine: "underline" as const },
             i: { fontStyle: "italic" as const },
-            a: { textDecorationLine: "underline" as const, color: colors.brand.primary },
-            strong: { fontFamily: FONT_FAMILIES.baloo.bold, fontWeight: "normal" as const },
-            b: { fontFamily: FONT_FAMILIES.baloo.bold, fontWeight: "normal" as const },
+            a: {
+                textDecorationLine: "underline" as const,
+                color: colors.brand.primary,
+            },
+            strong: {
+                fontFamily: FONT_FAMILIES.baloo.bold,
+                fontWeight: "normal" as const,
+            },
+            b: {
+                fontFamily: FONT_FAMILIES.baloo.bold,
+                fontWeight: "normal" as const,
+            },
         }),
         [colors.brand.primary]
     );
@@ -217,9 +235,16 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
                         fallbackRoute={routesNames.client.messaging.content}
                     />
                     <View
-                        style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+                        style={{
+                            flex: 1,
+                            alignItems: "center",
+                            justifyContent: "center",
+                        }}
                     >
-                        <ActivityIndicator size="large" color={colors.brand.primary} />
+                        <ActivityIndicator
+                            size="large"
+                            color={colors.brand.primary}
+                        />
                     </View>
                 </ContentFrame>
             </ScreenStack>
@@ -246,7 +271,11 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
                             padding: spacing.lg,
                         }}
                     >
-                        <Text preset="body.lg" align="center" color={colors.text.secondary}>
+                        <Text
+                            preset="body.lg"
+                            align="center"
+                            color={colors.text.secondary}
+                        >
                             {isOfflineMode
                                 ? "Contenu du message non disponible hors connexion."
                                 : "Une erreur est survenue lors du chargement du message."}
@@ -312,11 +341,21 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
                                         flexShrink: 0,
                                     }}
                                 >
-                                    <Text preset="label.lg" emphasized color={colors.text.onBrand}>
+                                    <Text
+                                        preset="label.lg"
+                                        emphasized
+                                        color={colors.text.onBrand}
+                                    >
                                         {sender.initials ?? "??"}
                                     </Text>
                                 </View>
-                                <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                                <View
+                                    style={{
+                                        flex: 1,
+                                        minWidth: 0,
+                                        gap: spacing.xxs,
+                                    }}
+                                >
                                     <Text
                                         preset="title.md"
                                         emphasized
@@ -360,7 +399,9 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
                                     </Text>
                                 </Pill>
                                 <CopyButton
-                                    getText={() => htmlToPlainText(messageContent?.content)}
+                                    getText={() =>
+                                        htmlToPlainText(messageContent?.content)
+                                    }
                                 />
                             </View>
                         </View>

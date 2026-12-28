@@ -22,7 +22,10 @@ const nativeModule = requireOptionalNativeModule<NativeBatteryStatusModule>(
  * Returns null on iOS or when the native module is not yet compiled in the binary.
  */
 export async function getBatteryRestrictionStatusAsync(): Promise<BatteryRestrictionStatus | null> {
-    if (Platform.OS !== "android" || !nativeModule?.getBatteryRestrictionStatusAsync) {
+    if (
+        Platform.OS !== "android" ||
+        !nativeModule?.getBatteryRestrictionStatusAsync
+    ) {
         return null;
     }
     try {

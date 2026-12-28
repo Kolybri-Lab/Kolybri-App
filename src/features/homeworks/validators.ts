@@ -52,15 +52,10 @@ function isValidHomeworkItem(item: unknown): item is Homework {
     );
 }
 
-export function isValidResolvedHomeworks(
-    data: unknown
-): data is ResolvedHomeworks {
+export function isValidResolvedHomeworks(data: unknown): data is ResolvedHomeworks {
     if (!isPlainObject(data)) return false;
 
-    if (
-        data.formatedDates !== undefined &&
-        !isPlainObject(data.formatedDates)
-    ) {
+    if (data.formatedDates !== undefined && !isPlainObject(data.formatedDates)) {
         return false;
     }
 

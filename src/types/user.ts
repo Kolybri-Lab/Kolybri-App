@@ -45,4 +45,3 @@ export interface NetworkInfo {
     inAirplaneMode: boolean;
     isOnline: boolean;
 }
-

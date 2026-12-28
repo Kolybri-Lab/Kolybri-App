@@ -1,7 +1,4 @@
-import {
-    KolybriFreeLottie,
-    type AnimatedLottieHandle,
-} from "@/components/lottie";
+import { KolybriFreeLottie, type AnimatedLottieHandle } from "@/components/lottie";
 import { ExpressivePressable } from "@/components/ui";
 import { useResponsive } from "@/themes/responsive";
 import { spacing } from "@/themes/tokens";
@@ -94,4 +91,3 @@ function DayViewLeaveComponent({
 }
 
 export const DayViewLeave = memo(DayViewLeaveComponent);
-

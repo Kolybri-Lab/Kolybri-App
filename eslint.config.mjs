@@ -29,6 +29,7 @@ export default defineConfig(
             globals: {
                 ...globals.es2021,
                 ...globals.node,
+                __DEV__: "readonly",
             },
         },
 
@@ -62,6 +63,13 @@ export default defineConfig(
             "react/prop-types": "off",
             "react/display-name": "off",
             "@typescript-eslint/no-require-imports": "off",
+            "no-empty-pattern": "off",
+            "react-hooks/immutability": "off",
+            "react-hooks/set-state-in-effect": "warn",
+            "react-hooks/refs": "warn",
+            "react-hooks/purity": "warn",
+            "react-hooks/preserve-manual-memoization": "warn",
+            "@typescript-eslint/no-explicit-any": "off",
         },
     }
 );

@@ -92,7 +92,10 @@ export default function DocumentModal({
                                 top: 0,
                                 bottom: 0,
                                 width: `${prog}%`,
-                                backgroundColor: withAlpha(colors.brand.primary, 0.4),
+                                backgroundColor: withAlpha(
+                                    colors.brand.primary,
+                                    0.4
+                                ),
                                 borderRadius: 9,
                             }}
                         />
@@ -110,7 +113,9 @@ export default function DocumentModal({
                         }}
                     >
                         <View style={{ flex: 1 }}>
-                            <Text preset="cardTitle.sm" weight="medium">{libelle}</Text>
+                            <Text preset="cardTitle.sm" weight="medium">
+                                {libelle}
+                            </Text>
                             <Text preset="meta.sm">{assignUnit(size)}</Text>
                         </View>
                         <File fill={colors.text.primary} size={25} extention={ext} />
@@ -136,7 +141,12 @@ export default function DocumentModal({
 
     return (
         <Modal visible={visible} handleClose={onClose}>
-            <Text preset="heading.section" size={18} weight="bold" style={{ marginBottom: 12 }}>
+            <Text
+                preset="heading.section"
+                size={18}
+                weight="bold"
+                style={{ marginBottom: 12 }}
+            >
                 Documents associés
             </Text>
             <Text
@@ -159,4 +169,3 @@ export default function DocumentModal({
         </Modal>
     );
 }
-

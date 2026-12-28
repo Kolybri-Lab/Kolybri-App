@@ -124,10 +124,7 @@ export default function HomeworkCard({
                                     flexShrink: 0,
                                 }}
                             >
-                                <Text
-                                    preset="badge.md"
-                                    color={colors.text.onBrand}
-                                >
+                                <Text preset="badge.md" color={colors.text.onBrand}>
                                     Contrôle
                                 </Text>
                             </View>
@@ -245,4 +242,3 @@ export default function HomeworkCard({
         </AnimatedTouchableOpacity>
     );
 }
-

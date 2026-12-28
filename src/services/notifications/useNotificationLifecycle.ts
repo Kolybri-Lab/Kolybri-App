@@ -13,9 +13,7 @@ import { flushDirtyDomainsToQueryClient } from "./queryNotificationBridge";
  */
 export function useNotificationLifecycle(): void {
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-    const notificationsEnabled = useSettingsStore(
-        (s) => s.notifications.enabled
-    );
+    const notificationsEnabled = useSettingsStore((s) => s.notifications.enabled);
     const notificationInterval = useSettingsStore(
         (s) => s.notifications.intervalMinutes
     );

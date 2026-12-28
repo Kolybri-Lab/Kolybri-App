@@ -41,7 +41,11 @@ export default function ContributorsScreen({ route }) {
                         alignItems: "center",
                     }}
                 >
-                    <Text preset="body.md" color={colors.text.secondary} align="center">
+                    <Text
+                        preset="body.md"
+                        color={colors.text.secondary}
+                        align="center"
+                    >
                         {error}
                     </Text>
                 </View>

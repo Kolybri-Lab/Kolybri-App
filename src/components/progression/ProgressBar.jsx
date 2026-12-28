@@ -56,8 +56,7 @@ export const ProgressBar = ({
     const fillStyle = useAnimatedStyle(() => {
         const w = trackWidth.value;
         const p = progress.value;
-        const visible =
-            w > 0 ? Math.min(w, Math.max(minWidth, p * w)) : minWidth;
+        const visible = w > 0 ? Math.min(w, Math.max(minWidth, p * w)) : minWidth;
 
         if (isAuto) {
             return {
@@ -99,4 +98,3 @@ export const ProgressBar = ({
         </View>
     );
 };
-

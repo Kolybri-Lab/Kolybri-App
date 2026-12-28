@@ -4,9 +4,7 @@ import { QueryProvider } from "./QueryProvider";
 export default function RootProviders({ children }) {
     return (
         <QueryProvider>
-            <SafeAreaProvider>
-                {children}
-            </SafeAreaProvider>
+            <SafeAreaProvider>{children}</SafeAreaProvider>
         </QueryProvider>
     );
 }

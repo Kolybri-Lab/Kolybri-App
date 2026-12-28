@@ -50,4 +50,3 @@ export const sendResponseChoice = async (token, choice) => {
 
     return fetchDoubleAuth;
 };
-

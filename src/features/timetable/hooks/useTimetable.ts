@@ -92,9 +92,7 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
     });
 
     const firstQueryBusy = Boolean(
-        !isEnabled ||
-        queries[0]?.isPending ||
-        queries[0]?.isFetching
+        !isEnabled || queries[0]?.isPending || queries[0]?.isFetching
     );
     const lastQueryBusy = Boolean(
         !isEnabled ||
@@ -163,8 +161,9 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
         if (hasCorruptedWeek) {
             return resolveFeatureState<Week[]>({
                 feature: "timetable",
-                data: queries.find((q) => q.data !== undefined && !isValidResolvedWeeks(q.data))
-                    ?.data as unknown as Week[],
+                data: queries.find(
+                    (q) => q.data !== undefined && !isValidResolvedWeeks(q.data)
+                )?.data as unknown as Week[],
                 isLoading: false,
                 isError: false,
                 isRestoring,
@@ -189,7 +188,9 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
         return resolveFeatureState<Week[]>({
             feature: "timetable",
             data: effectiveData,
-            isLoading: anyLoading || (allWeeks.length === 0 && anyPending && !allError && !allPaused),
+            isLoading:
+                anyLoading ||
+                (allWeeks.length === 0 && anyPending && !allError && !allPaused),
             isPending: anyPending,
             isFetching: anyFetching,
             isRefetching: anyRefetching,
@@ -247,4 +248,3 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
         range,
     };
 }
-

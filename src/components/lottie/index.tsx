@@ -140,19 +140,49 @@ export const KolybriFreeLottie = createLottie(kolybriFreeJson, ({ colors }) => (
     "#000000": "#000000", // black details (gamepad / football)
 }));
 
-export const KolybriFrontTier1_1Lottie = createLottie(kolybriFrontTier1_1Json, kolybriColors);
-export const KolybriFrontTier1_2Lottie = createLottie(kolybriFrontTier1_2Json, kolybriColors);
-export const KolybriFrontTier2_1Lottie = createLottie(kolybriFrontTier2_1Json, ({ colors }) => ({
-    ...getKolybriColors(colors),
-    "#f28a31": "#f28a31", // outer flame
-    "#f7a962": "#f7a962", // middle flame
-    "#f5bb86": "#f5bb86", // flame core
-    "#fbbf24": "#fbbf24", // glow halo (Flame_Glow_Halo)
-}));
-export const KolybriInclineTier1_1Lottie = createLottie(kolybriInclineTier1_1Json, kolybriColors);
-export const KolybriInclineTier1_2Lottie = createLottie(kolybriInclineTier1_2Json, kolybriColors);
-export const KolybriInclineTier1_3Lottie = createLottie(kolybriInclineTier1_3Json, kolybriColors);
-export const KolybriInclineTier2_1Lottie = createLottie(kolybriInclineTier2_1Json, kolybriColors);
-export const KolybriProfileTier1_1Lottie = createLottie(kolybriProfileTier1_1Json, kolybriColors);
-export const KolybriProfileTier1_2Lottie = createLottie(kolybriProfileTier1_2Json, kolybriColors);
-export const KolybriProfileTier1_3Lottie = createLottie(kolybriProfileTier1_3Json, kolybriColors);
+export const KolybriFrontTier1_1Lottie = createLottie(
+    kolybriFrontTier1_1Json,
+    kolybriColors
+);
+export const KolybriFrontTier1_2Lottie = createLottie(
+    kolybriFrontTier1_2Json,
+    kolybriColors
+);
+export const KolybriFrontTier2_1Lottie = createLottie(
+    kolybriFrontTier2_1Json,
+    ({ colors }) => ({
+        ...getKolybriColors(colors),
+        "#f28a31": "#f28a31", // outer flame
+        "#f7a962": "#f7a962", // middle flame
+        "#f5bb86": "#f5bb86", // flame core
+        "#fbbf24": "#fbbf24", // glow halo (Flame_Glow_Halo)
+    })
+);
+export const KolybriInclineTier1_1Lottie = createLottie(
+    kolybriInclineTier1_1Json,
+    kolybriColors
+);
+export const KolybriInclineTier1_2Lottie = createLottie(
+    kolybriInclineTier1_2Json,
+    kolybriColors
+);
+export const KolybriInclineTier1_3Lottie = createLottie(
+    kolybriInclineTier1_3Json,
+    kolybriColors
+);
+export const KolybriInclineTier2_1Lottie = createLottie(
+    kolybriInclineTier2_1Json,
+    kolybriColors
+);
+export const KolybriProfileTier1_1Lottie = createLottie(
+    kolybriProfileTier1_1Json,
+    kolybriColors
+);
+export const KolybriProfileTier1_2Lottie = createLottie(
+    kolybriProfileTier1_2Json,
+    kolybriColors
+);
+export const KolybriProfileTier1_3Lottie = createLottie(
+    kolybriProfileTier1_3Json,
+    kolybriColors
+);

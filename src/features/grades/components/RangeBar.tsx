@@ -47,8 +47,7 @@ export const RangeBar = memo(function RangeBar({
     const tint = getTintAlpha(isDark);
     const reducedMotion = useReducedMotion();
     const playAnimations =
-        useSettingsStore((s) => s.interactions.playAnimations) &&
-        !reducedMotion;
+        useSettingsStore((s) => s.interactions.playAnimations) && !reducedMotion;
     const safeScale = scale > 0 ? scale : 20;
 
     const trackWidth = useSharedValue(0);
@@ -116,12 +115,8 @@ export const RangeBar = memo(function RangeBar({
 
     const hasSim = simulatedValue !== null;
     const simDeltaPositive =
-        hasSim && studentValue !== null
-            ? simulatedValue >= studentValue
-            : true;
-    const simColor = simDeltaPositive
-        ? colors.state.success
-        : colors.state.warning;
+        hasSim && studentValue !== null ? simulatedValue >= studentValue : true;
+    const simColor = simDeltaPositive ? colors.state.success : colors.state.warning;
 
     return (
         <View>
@@ -142,10 +137,7 @@ export const RangeBar = memo(function RangeBar({
                         style={[
                             styles.rangeSpreadBand,
                             {
-                                backgroundColor: withAlpha(
-                                    accentColor,
-                                    tint.band
-                                ),
+                                backgroundColor: withAlpha(accentColor, tint.band),
                             },
                             bandStyle,
                         ]}
@@ -210,10 +202,7 @@ export const RangeBar = memo(function RangeBar({
                         </Text>
                     </View>
                     <View
-                        style={[
-                            styles.rangeCaptionItem,
-                            styles.rangeCaptionCenter,
-                        ]}
+                        style={[styles.rangeCaptionItem, styles.rangeCaptionCenter]}
                     >
                         <Text preset="label.sm" color={colors.text.secondary}>
                             Classe
@@ -223,10 +212,7 @@ export const RangeBar = memo(function RangeBar({
                         </Text>
                     </View>
                     <View
-                        style={[
-                            styles.rangeCaptionItem,
-                            styles.rangeCaptionRight,
-                        ]}
+                        style={[styles.rangeCaptionItem, styles.rangeCaptionRight]}
                     >
                         <Text preset="label.sm" color={colors.text.secondary}>
                             Max
@@ -239,7 +225,8 @@ export const RangeBar = memo(function RangeBar({
             ) : null}
 
             {/* Compact visual legend matching active markers */}
-            {showCaption && (hasRange || classAvg !== null || studentValue !== null || hasSim) ? (
+            {showCaption &&
+            (hasRange || classAvg !== null || studentValue !== null || hasSim) ? (
                 <View style={styles.rangeLegendRow}>
                     {hasRange ? (
                         <View style={styles.rangeLegendItem}>

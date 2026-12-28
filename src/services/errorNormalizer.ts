@@ -111,4 +111,3 @@ export function errorNormalizer(rawError: any): AppError | null {
 
     return createUnknownError(rawError.message, rawError);
 }
-

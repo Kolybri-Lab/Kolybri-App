@@ -10,8 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
  */
 export function GradesSkeleton() {
     const { colors } = useTheme();
-    const { screenX, heroCardMinH, headerBtnSize, isCompact, ms } =
-        useResponsive();
+    const { screenX, heroCardMinH, headerBtnSize, isCompact, ms } = useResponsive();
 
     return (
         <SafeAreaView
@@ -34,14 +33,8 @@ export function GradesSkeleton() {
 
                 <View style={styles.heroRow}>
                     <View style={styles.heroLeftCol}>
-                        <Skeleton
-                            height={heroCardMinH}
-                            borderRadius={radius.card}
-                        />
-                        <Skeleton
-                            height={heroCardMinH}
-                            borderRadius={radius.card}
-                        />
+                        <Skeleton height={heroCardMinH} borderRadius={radius.card} />
+                        <Skeleton height={heroCardMinH} borderRadius={radius.card} />
                     </View>
                     <Skeleton
                         width={isCompact ? 84 : ms(112)}
@@ -63,11 +56,7 @@ export function GradesSkeleton() {
 
                 <View style={styles.list}>
                     {[0, 1, 2, 3, 4].map((idx) => (
-                        <Skeleton
-                            key={idx}
-                            height={64}
-                            borderRadius={radius.card}
-                        />
+                        <Skeleton key={idx} height={64} borderRadius={radius.card} />
                     ))}
                 </View>
             </ContentFrame>

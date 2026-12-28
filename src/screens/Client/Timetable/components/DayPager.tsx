@@ -269,18 +269,10 @@ function DayPager({
                 }}
             >
                 <WifiOff size={iconSize.lg} color={colors.text.secondary} />
-                <Text
-                    preset="body.lg"
-                    align="left"
-                    color={colors.text.primary}
-                >
+                <Text preset="body.lg" align="left" color={colors.text.primary}>
                     Hors connexion
                 </Text>
-                <Text
-                    preset="body.sm"
-                    align="left"
-                    color={colors.text.secondary}
-                >
+                <Text preset="body.sm" align="left" color={colors.text.secondary}>
                     Reconnectez-vous pour voir la suite.
                 </Text>
             </View>
@@ -322,4 +314,3 @@ function DayPager({
 }
 
 export default memo(DayPager);
-

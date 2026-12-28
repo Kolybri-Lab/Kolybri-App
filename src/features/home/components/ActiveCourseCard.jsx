@@ -185,9 +185,7 @@ export default function ActiveCourseCard() {
                             color={colors.brand.primary}
                             style={{ flex: 1, minWidth: 0 }}
                         >
-                            {isLastCourseOfTheDay
-                                ? "Dernier cours !"
-                                : message}
+                            {isLastCourseOfTheDay ? "Dernier cours !" : message}
                         </Text>
                     </View>
                     <Course
@@ -249,10 +247,7 @@ const Course = ({ course, progression, isLast, onPress }) => {
                     paddingVertical: cardPadV,
                 }}
             >
-                <Text
-                    preset="body.sm"
-                    color={colors.text.secondary}
-                >
+                <Text preset="body.sm" color={colors.text.secondary}>
                     {course.schedules.start.time}
                 </Text>
                 <View
@@ -263,10 +258,7 @@ const Course = ({ course, progression, isLast, onPress }) => {
                         backgroundColor: colors.border.subtle,
                     }}
                 />
-                <Text
-                    preset="body.sm"
-                    color={colors.text.secondary}
-                >
+                <Text preset="body.sm" color={colors.text.secondary}>
                     {course.schedules.end.time}
                 </Text>
             </View>
@@ -312,10 +304,7 @@ const Course = ({ course, progression, isLast, onPress }) => {
                             fill={colors.text.secondary}
                             size={iconSize.md}
                         />
-                        <Text
-                            preset="body.sm"
-                            color={colors.text.secondary}
-                        >
+                        <Text preset="body.sm" color={colors.text.secondary}>
                             {course.schedules.end.time}
                         </Text>
                     </View>
@@ -366,10 +355,7 @@ const NextCourse = ({ course, inClass, onPress }) => {
                     paddingVertical: cardPadV,
                 }}
             >
-                <Text
-                    preset="body.sm"
-                    color={colors.text.secondary}
-                >
+                <Text preset="body.sm" color={colors.text.secondary}>
                     {course.schedules.start.time}
                 </Text>
                 <View
@@ -380,10 +366,7 @@ const NextCourse = ({ course, inClass, onPress }) => {
                         backgroundColor: colors.text.secondary,
                     }}
                 />
-                <Text
-                    preset="body.sm"
-                    color={colors.text.secondary}
-                >
+                <Text preset="body.sm" color={colors.text.secondary}>
                     {course.schedules.end.time}
                 </Text>
             </View>
@@ -431,4 +414,3 @@ const NextCourse = ({ course, inClass, onPress }) => {
         </ExpressivePressable>
     );
 };
-

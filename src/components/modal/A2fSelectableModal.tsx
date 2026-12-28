@@ -6,7 +6,13 @@ import { getTintAlpha, radius, spacing, touchTarget } from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
 import { Check } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, Modal, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+    FlatList,
+    Modal,
+    StyleSheet,
+    useWindowDimensions,
+    View,
+} from "react-native";
 import { Text } from "../core";
 
 export interface A2fSelectableModalProps {
@@ -55,12 +61,7 @@ export default function A2fSelectableModal({
             const isSelected = selectedItem === item;
             const tileRadius = isSelected
                 ? { borderRadius: radius.card }
-                : dynamicBorderRadius(
-                      index,
-                      items.length,
-                      radius.tile,
-                      radius.card
-                  );
+                : dynamicBorderRadius(index, items.length, radius.tile, radius.card);
             return (
                 <ExpressivePressable
                     variant="card"
@@ -83,9 +84,7 @@ export default function A2fSelectableModal({
                         preset={isSelected ? "title.sm" : "body.md"}
                         emphasized={isSelected}
                         color={
-                            isSelected
-                                ? colors.brand.primary
-                                : colors.text.primary
+                            isSelected ? colors.brand.primary : colors.text.primary
                         }
                         style={styles.optionLabel}
                     >

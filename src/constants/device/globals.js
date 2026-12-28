@@ -11,4 +11,3 @@ export const GLOBALS_DATAS = {
         height,
     },
 };
-

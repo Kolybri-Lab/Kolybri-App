@@ -166,9 +166,7 @@ export default function AccountScreen({ route }) {
                                             colors.text.primary,
                                             0.35
                                         )}
-                                        onFocus={() =>
-                                            setFocusedField(field.key)
-                                        }
+                                        onFocus={() => setFocusedField(field.key)}
                                         onBlur={() =>
                                             setFocusedField((prev) =>
                                                 prev === field.key ? null : prev
@@ -194,8 +192,8 @@ export default function AccountScreen({ route }) {
                             paddingHorizontal: spacing.sm,
                         }}
                     >
-                        La modification du prénom et du nom reste locale et
-                        n'affecte pas votre compte École Directe.
+                        La modification du prénom et du nom reste locale et n'affecte
+                        pas votre compte École Directe.
                     </Text>
 
                     <ExpressivePressable
@@ -279,10 +277,7 @@ export default function AccountScreen({ route }) {
                             <Text preset="title.md">
                                 Afficher la photo de profil
                             </Text>
-                            <Text
-                                preset="body.sm"
-                                color={colors.text.secondary}
-                            >
+                            <Text preset="body.sm" color={colors.text.secondary}>
                                 Affiche vos initiales si désactivé
                             </Text>
                         </View>

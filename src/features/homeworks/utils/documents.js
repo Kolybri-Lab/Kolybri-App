@@ -33,18 +33,15 @@ const fetchAndConvertToBase64 = async (
 ) => {
     const url = `https://api.ecoledirecte.com/v3/telechargement.awp?verbe=get&fichierId=${fileId}&leTypeDeFichier=${fileType}&v=${API.API_VERSION}`;
     logger.log(`[FETCH] POST ${url}`);
-    const response = await fetch(
-        url,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-                "User-Agent": API.USER_AGENT,
-                "X-Token": userAccesToken,
-            },
-            body: `data=${JSON.stringify({ forceDownload: 0 })}`,
-        }
-    );
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": API.USER_AGENT,
+            "X-Token": userAccesToken,
+        },
+        body: `data=${JSON.stringify({ forceDownload: 0 })}`,
+    });
 
     if (!response.ok) throw new Error(`Erreur HTTP : ${response.status}`);
 

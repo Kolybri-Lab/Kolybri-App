@@ -78,9 +78,7 @@ export async function setupDevMenu() {
                 shouldCollapse: true,
                 callback: () => {
                     const preset = useDevViewportStore.getState().cycle();
-                    console.log(
-                        `[DevMenu] Viewport simulé : ${preset.label}`
-                    );
+                    console.log(`[DevMenu] Viewport simulé : ${preset.label}`);
                     setupDevMenu();
                 },
             },

@@ -63,11 +63,11 @@ const isVisibleCourse = (c: any) =>
 const isActiveCourseAt = (c: any, nowStr: string) =>
     Boolean(
         c.start_date &&
-            c.end_date &&
-            c.start_date <= nowStr &&
-            c.end_date >= nowStr &&
-            !c.isTestCourse &&
-            isVisibleCourse(c)
+        c.end_date &&
+        c.start_date <= nowStr &&
+        c.end_date >= nowStr &&
+        !c.isTestCourse &&
+        isVisibleCourse(c)
     );
 
 export const toggleGuestActiveCourse = () => {
@@ -284,16 +284,24 @@ export const getGuestData = (url: string, body?: any): any => {
         if (!hasSimulations) {
             return mockGrades;
         }
-        const baseNotes = (mockGrades.data?.notes || []).map((n: any, idx: number) =>
-            idx === 0 && guestNotificationSimulations.modifiedFirstGradeValue !== null
-                ? { ...n, valeur: guestNotificationSimulations.modifiedFirstGradeValue }
-                : n
+        const baseNotes = (mockGrades.data?.notes || []).map(
+            (n: any, idx: number) =>
+                idx === 0 &&
+                guestNotificationSimulations.modifiedFirstGradeValue !== null
+                    ? {
+                          ...n,
+                          valeur: guestNotificationSimulations.modifiedFirstGradeValue,
+                      }
+                    : n
         );
         return {
             ...mockGrades,
             data: {
                 ...mockGrades.data,
-                notes: [...guestNotificationSimulations.injectedGrades, ...baseNotes],
+                notes: [
+                    ...guestNotificationSimulations.injectedGrades,
+                    ...baseNotes,
+                ],
             },
         };
     }
@@ -541,7 +549,8 @@ const getGuestHomeworksForDate = (date: string) => {
                     ? [
                           {
                               id: 1000 + hw.idDevoir,
-                              libelle: meta?.docName || `Consignes_${hw.codeMatiere}.pdf`,
+                              libelle:
+                                  meta?.docName || `Consignes_${hw.codeMatiere}.pdf`,
                               type: "PDF",
                               taille: meta?.docSize || 512000,
                           },
@@ -608,7 +617,12 @@ const handleToggleHomework = (body?: any) => {
 const formatEdDateTime = (date: dayjs.Dayjs): string =>
     date.format("YYYY-MM-DD HH:mm:ss");
 
-const makeGuestAttachment = (id: number, libelle: string, type = "PDF", taille = 428610) => ({
+const makeGuestAttachment = (
+    id: number,
+    libelle: string,
+    type = "PDF",
+    taille = 428610
+) => ({
     id,
     libelle,
     type,
@@ -629,29 +643,50 @@ const getGuestDynamicReceivedDates = (count: number, page: number): string[] => 
 
     if (page === 0) {
         // Aujourd'hui (always strictly >= startOfToday and <= now)
-        const todayFirst = now.subtract(Math.min(45, Math.max(5, now.diff(startOfToday, "minute") / 3)), "minute");
+        const todayFirst = now.subtract(
+            Math.min(45, Math.max(5, now.diff(startOfToday, "minute") / 3)),
+            "minute"
+        );
         const todaySecond = startOfToday.add(
-            Math.max(1, Math.min(todayFirst.diff(startOfToday, "minute") - 5, now.diff(startOfToday, "minute") / 2)),
+            Math.max(
+                1,
+                Math.min(
+                    todayFirst.diff(startOfToday, "minute") - 5,
+                    now.diff(startOfToday, "minute") / 2
+                )
+            ),
             "minute"
         );
         dates.push(formatEdDateTime(todayFirst));
         dates.push(formatEdDateTime(todaySecond));
 
         // Hier
-        dates.push(formatEdDateTime(startOfToday.subtract(1, "day").hour(17).minute(24)));
-        dates.push(formatEdDateTime(startOfToday.subtract(1, "day").hour(10).minute(12)));
+        dates.push(
+            formatEdDateTime(startOfToday.subtract(1, "day").hour(17).minute(24))
+        );
+        dates.push(
+            formatEdDateTime(startOfToday.subtract(1, "day").hour(10).minute(12))
+        );
 
         // Cette semaine (between startOfThisWeek and yesterday)
         if (weekdayOffset >= 2) {
             dates.push(formatEdDateTime(startOfThisWeek.hour(16).minute(40)));
             if (weekdayOffset >= 3) {
-                dates.push(formatEdDateTime(startOfThisWeek.add(1, "day").hour(9).minute(18)));
+                dates.push(
+                    formatEdDateTime(
+                        startOfThisWeek.add(1, "day").hour(9).minute(18)
+                    )
+                );
             }
         }
 
         // Semaine dernière
-        dates.push(formatEdDateTime(startOfLastWeek.add(4, "day").hour(18).minute(5)));
-        dates.push(formatEdDateTime(startOfLastWeek.add(2, "day").hour(14).minute(32)));
+        dates.push(
+            formatEdDateTime(startOfLastWeek.add(4, "day").hour(18).minute(5))
+        );
+        dates.push(
+            formatEdDateTime(startOfLastWeek.add(2, "day").hour(14).minute(32))
+        );
         dates.push(formatEdDateTime(startOfLastWeek.hour(8).minute(50)));
 
         // Mois précédents (-1 à -3 mois)
@@ -707,19 +742,34 @@ const getShiftedReceivedMessages = (page: number): any[] => {
             if (idx === 0) {
                 enriched.read = false;
                 enriched.files = [
-                    makeGuestAttachment(91001, "Programme_sortie_Paris.pdf", "PDF", 684200),
+                    makeGuestAttachment(
+                        91001,
+                        "Programme_sortie_Paris.pdf",
+                        "PDF",
+                        684200
+                    ),
                 ];
             } else if (idx === 1 || idx === 2 || idx === 6) {
                 enriched.read = false;
             }
             if (idx === 3) {
                 enriched.files = [
-                    makeGuestAttachment(91002, "Fiche_exercices_CH4.pdf", "PDF", 312450),
+                    makeGuestAttachment(
+                        91002,
+                        "Fiche_exercices_CH4.pdf",
+                        "PDF",
+                        312450
+                    ),
                 ];
             }
             if (idx === 7) {
                 enriched.files = [
-                    makeGuestAttachment(91003, "Emploi_du_temps_examens.pdf", "PDF", 198120),
+                    makeGuestAttachment(
+                        91003,
+                        "Emploi_du_temps_examens.pdf",
+                        "PDF",
+                        198120
+                    ),
                     makeGuestAttachment(91004, "Plan_salle_B12.jpg", "JPG", 524800),
                 ];
             }
@@ -749,7 +799,9 @@ const getGuestFolderMessages = (type: "sent" | "draft" | "archived"): any[] => {
                 canAnswer: false,
                 subject: "Question sur l'exercice 4 page 112",
                 content: "",
-                date: formatEdDateTime(startOfToday.hour(Math.max(1, now.hour() - 1)).minute(12)),
+                date: formatEdDateTime(
+                    startOfToday.hour(Math.max(1, now.hour() - 1)).minute(12)
+                ),
                 to: [
                     {
                         nom: "Martin",
@@ -781,7 +833,9 @@ const getGuestFolderMessages = (type: "sent" | "draft" | "archived"): any[] => {
                 canAnswer: false,
                 subject: "Rendu exposé d'Histoire",
                 content: "",
-                date: formatEdDateTime(startOfLastWeek.add(3, "day").hour(19).minute(30)),
+                date: formatEdDateTime(
+                    startOfLastWeek.add(3, "day").hour(19).minute(30)
+                ),
                 to: [
                     {
                         nom: "Lefèvre",
@@ -792,7 +846,12 @@ const getGuestFolderMessages = (type: "sent" | "draft" | "archived"): any[] => {
                     },
                 ],
                 files: [
-                    makeGuestAttachment(91010, "Expose_Histoire_Final.pdf", "PDF", 1420500),
+                    makeGuestAttachment(
+                        91010,
+                        "Expose_Histoire_Final.pdf",
+                        "PDF",
+                        1420500
+                    ),
                 ],
                 from: {
                     nom: "Démo",
@@ -815,7 +874,14 @@ const getGuestFolderMessages = (type: "sent" | "draft" | "archived"): any[] => {
                 canAnswer: false,
                 subject: "Justification absence mardi matin",
                 content: "",
-                date: formatEdDateTime(now.startOf("month").subtract(1, "month").date(14).hour(11).minute(15)),
+                date: formatEdDateTime(
+                    now
+                        .startOf("month")
+                        .subtract(1, "month")
+                        .date(14)
+                        .hour(11)
+                        .minute(15)
+                ),
                 to: [
                     {
                         nom: "Vie Scolaire",
@@ -852,7 +918,9 @@ const getGuestFolderMessages = (type: "sent" | "draft" | "archived"): any[] => {
                 canAnswer: true,
                 subject: "Inscription au club informatique",
                 content: "",
-                date: formatEdDateTime(startOfToday.subtract(1, "day").hour(18).minute(42)),
+                date: formatEdDateTime(
+                    startOfToday.subtract(1, "day").hour(18).minute(42)
+                ),
                 to: [
                     {
                         nom: "Bernard",
@@ -888,7 +956,14 @@ const getGuestFolderMessages = (type: "sent" | "draft" | "archived"): any[] => {
             canAnswer: false,
             subject: "Rappel photo de classe",
             content: "",
-            date: formatEdDateTime(now.startOf("month").subtract(2, "month").date(18).hour(15).minute(20)),
+            date: formatEdDateTime(
+                now
+                    .startOf("month")
+                    .subtract(2, "month")
+                    .date(18)
+                    .hour(15)
+                    .minute(20)
+            ),
             to: [],
             files: [
                 makeGuestAttachment(91020, "Bon_commande_photo.pdf", "PDF", 245000),
@@ -914,7 +989,9 @@ const getGuestFolderMessages = (type: "sent" | "draft" | "archived"): any[] => {
             canAnswer: false,
             subject: "Réunion parents-professeurs du 1er trimestre",
             content: "",
-            date: formatEdDateTime(now.startOf("month").subtract(3, "month").date(9).hour(10).minute(5)),
+            date: formatEdDateTime(
+                now.startOf("month").subtract(3, "month").date(9).hour(10).minute(5)
+            ),
             to: [],
             files: [],
             from: {
@@ -929,7 +1006,10 @@ const getGuestFolderMessages = (type: "sent" | "draft" | "archived"): any[] => {
 };
 
 const getGuestMessagesResponse = (url: string, requestedPage: number) => {
-    if (url.includes("typeRecuperation=classeur") && url.includes("idClasseur=564")) {
+    if (
+        url.includes("typeRecuperation=classeur") &&
+        url.includes("idClasseur=564")
+    ) {
         const rawFolder = mockMessagesFolder?.data?.messages?.received || [];
         const dynamicDates = getGuestDynamicReceivedDates(rawFolder.length, 0);
         return {
@@ -980,7 +1060,12 @@ const getGuestMessagesResponse = (url: string, requestedPage: number) => {
             ...mockMessagesReceivedPage1,
             data: {
                 ...mockMessagesReceivedPage1.data,
-                messages: { received: [], sent: [], draft: draftItems, archived: [] },
+                messages: {
+                    received: [],
+                    sent: [],
+                    draft: draftItems,
+                    archived: [],
+                },
                 pagination: basePagination,
             },
         };
@@ -991,7 +1076,12 @@ const getGuestMessagesResponse = (url: string, requestedPage: number) => {
             ...mockMessagesReceivedPage1,
             data: {
                 ...mockMessagesReceivedPage1.data,
-                messages: { received: [], sent: [], draft: [], archived: archivedItems },
+                messages: {
+                    received: [],
+                    sent: [],
+                    draft: [],
+                    archived: archivedItems,
+                },
                 pagination: basePagination,
             },
         };
@@ -1224,4 +1314,3 @@ export const loginAsGuest = async (keepConnected: boolean = true) => {
     useAuthStore.getState().setAuthenticated(true);
     useAuthStore.getState().setBooting(false);
 };
-

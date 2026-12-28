@@ -217,4 +217,3 @@ export const adjustSaturation = (hslString, amount) => {
 
     return `hsl(${h}, ${newS}%, ${l}%)`;
 };
-

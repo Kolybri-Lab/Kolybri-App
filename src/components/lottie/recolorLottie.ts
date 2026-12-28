@@ -63,10 +63,7 @@ function lottieColorToHex(arr: number[]): string | null {
     return `#${toByte(arr[0])}${toByte(arr[1])}${toByte(arr[2])}`;
 }
 
-function replaceColorArray(
-    arr: number[],
-    target: ParsedTargetColor
-): void {
+function replaceColorArray(arr: number[], target: ParsedTargetColor): void {
     const max = Math.max(arr[0], arr[1], arr[2]);
     const scale = max > 1 ? 255 : 1;
     arr[0] = target.rgb[0] * scale;
@@ -141,19 +138,11 @@ function walkShapeNode(
             for (const kf of k) {
                 if (!kf || typeof kf !== "object") continue;
                 if (Array.isArray(kf.s) && typeof kf.s[0] === "number") {
-                    const target = resolveTarget(
-                        kf.s,
-                        normalizedMap,
-                        nextAncestors
-                    );
+                    const target = resolveTarget(kf.s, normalizedMap, nextAncestors);
                     if (target) replaceColorArray(kf.s, target);
                 }
                 if (Array.isArray(kf.e) && typeof kf.e[0] === "number") {
-                    const target = resolveTarget(
-                        kf.e,
-                        normalizedMap,
-                        nextAncestors
-                    );
+                    const target = resolveTarget(kf.e, normalizedMap, nextAncestors);
                     if (target) replaceColorArray(kf.e, target);
                 }
             }

@@ -1,10 +1,7 @@
 import * as Updates from "expo-updates";
 import { useEffect, useRef } from "react";
 import { Alert, AppState } from "react-native";
-import {
-    isPreviewChannel,
-    isProductionUpdatesChannel,
-} from "../updateConfig";
+import { isPreviewChannel, isProductionUpdatesChannel } from "../updateConfig";
 import { useUpdateStore } from "../useUpdateStore";
 
 function PreviewUpdateNotifier() {
@@ -42,10 +39,7 @@ function ProductionUpdateManager() {
     const appStateRef = useRef(AppState.currentState);
     const isBusyRef = useRef(false);
     isBusyRef.current =
-        isStartupProcedureRunning ||
-        isChecking ||
-        isDownloading ||
-        isUpdatePending;
+        isStartupProcedureRunning || isChecking || isDownloading || isUpdatePending;
 
     // Synchronise les MAJ déjà téléchargées par ON_LOAD natif (zéro double fetch)
     useEffect(() => {
@@ -65,20 +59,17 @@ function ProductionUpdateManager() {
             checkForProdUpdate({ manual: false });
         }
 
-        const subscription = AppState.addEventListener(
-            "change",
-            (nextAppState) => {
-                const prev = appStateRef.current;
-                appStateRef.current = nextAppState;
-                if (
-                    (prev === "background" || prev === "inactive") &&
-                    nextAppState === "active" &&
-                    !isBusyRef.current
-                ) {
-                    checkForProdUpdate({ manual: false });
-                }
+        const subscription = AppState.addEventListener("change", (nextAppState) => {
+            const prev = appStateRef.current;
+            appStateRef.current = nextAppState;
+            if (
+                (prev === "background" || prev === "inactive") &&
+                nextAppState === "active" &&
+                !isBusyRef.current
+            ) {
+                checkForProdUpdate({ manual: false });
             }
-        );
+        });
 
         return () => subscription.remove();
     }, [checkForProdUpdate]);
@@ -87,12 +78,8 @@ function ProductionUpdateManager() {
 }
 
 export function UpdateNotifier() {
-    const showPreview =
-        Updates.isEnabled && isPreviewChannel(Updates.channel);
-    const showProd = isProductionUpdatesChannel(
-        Updates.isEnabled,
-        Updates.channel
-    );
+    const showPreview = Updates.isEnabled && isPreviewChannel(Updates.channel);
+    const showProd = isProductionUpdatesChannel(Updates.isEnabled, Updates.channel);
 
     if (showPreview) {
         return <PreviewUpdateNotifier />;

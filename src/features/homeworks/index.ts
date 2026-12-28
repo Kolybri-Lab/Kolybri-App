@@ -1,2 +1,2 @@
-export { useHomeworks } from './hooks/useHomeworks';
-export * from './types';
+export { useHomeworks } from "./hooks/useHomeworks";
+export * from "./types";

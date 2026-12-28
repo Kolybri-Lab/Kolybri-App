@@ -77,7 +77,9 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
 
     clearNetworkErrors: () => {
         set((state) => {
-            const hasNetworkErrors = state.errors.some((e) => e.error.type === "network");
+            const hasNetworkErrors = state.errors.some(
+                (e) => e.error.type === "network"
+            );
             if (!hasNetworkErrors) {
                 return state;
             }
@@ -91,4 +93,3 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => ({
         set({ errors: [] });
     },
 }));
-

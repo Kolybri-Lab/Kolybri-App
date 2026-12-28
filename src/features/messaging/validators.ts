@@ -75,9 +75,7 @@ export function validateApiMessaging(
     }
 }
 
-export function isValidResolvedMessaging(
-    data: unknown
-): data is ResolvedMessaging {
+export function isValidResolvedMessaging(data: unknown): data is ResolvedMessaging {
     if (!isPlainObject(data)) return false;
 
     const standardKeys = ["received", "sent", "draft", "archived"] as const;

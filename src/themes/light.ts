@@ -95,4 +95,3 @@ export const lightTheme: Theme = {
     },
     ...shared,
 };
-

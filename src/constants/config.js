@@ -23,4 +23,3 @@ export const DISCORD_URL =
 export const GITHUB_URL =
     process.env.EXPO_PUBLIC_GITHUB_URL ||
     "https://github.com/Kolybri-Lab/Kolybri-App";
-

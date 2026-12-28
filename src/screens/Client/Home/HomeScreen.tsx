@@ -19,7 +19,7 @@ import { useResponsive } from "@/themes/responsive";
 import { getTintAlpha, radius, spacing, touchTarget } from "@/themes/tokens";
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ComponentType, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import {
     ActivityIndicator,
     Image,
@@ -29,12 +29,6 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-
-const ScreenStackView = ScreenStack as ComponentType<any>;
-const ActiveCourseCardView = ActiveCourseCard as ComponentType<any>;
-const GeneralAveragePreviewView = GeneralAveragePreview as ComponentType<any>;
-const LastGradesView = LastGrades as ComponentType<any>;
-const GuestTestButtonsView = GuestTestButtons as ComponentType<any>;
 
 export default function HomeScreen() {
     const navigation = useNavigation<any>();
@@ -102,7 +96,7 @@ export default function HomeScreen() {
     const stateIllustrationSize = ms(240);
 
     return (
-        <ScreenStackView>
+        <ScreenStack>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 scrollEventThrottle={16}
@@ -292,16 +286,16 @@ export default function HomeScreen() {
                             }}
                         >
                             {timetableState.status === "ready" && (
-                                <ActiveCourseCardView />
+                                <ActiveCourseCard />
                             )}
                             {gradesState.status === "ready" && activePeriod && (
                                 <View style={{ gap: spacing.tileGap }}>
-                                    <GeneralAveragePreviewView
+                                    <GeneralAveragePreview
                                         period={activePeriod}
                                         hasRecentGrades={recentGrades.length > 0}
                                     />
                                     {recentGrades.length >= 1 && (
-                                        <LastGradesView grades={recentGrades} />
+                                        <LastGrades grades={recentGrades} />
                                     )}
                                 </View>
                             )}
@@ -310,11 +304,10 @@ export default function HomeScreen() {
                             )}
                         </View>
                     )}
-                    {token === "guest_token" && <GuestTestButtonsView />}
+                    {token === "guest_token" && <GuestTestButtons />}
                     <View style={{ height: spacing.xl }} />
                 </ContentFrame>
             </ScrollView>
-        </ScreenStackView>
+        </ScreenStack>
     );
 }
-

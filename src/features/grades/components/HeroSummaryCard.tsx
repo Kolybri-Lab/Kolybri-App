@@ -73,11 +73,7 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
                         />
                         {hasSims ? (
                             <Pill variant="tinted" tone={simColor} size="xs">
-                                <Text
-                                    preset="label.sm"
-                                    emphasized
-                                    color={simColor}
-                                >
+                                <Text preset="label.sm" emphasized color={simColor}>
                                     {period.realGeneralAverage !== null &&
                                     simDelta !== null
                                         ? `→ ${formatGrade(periodProjection.simulated)}`
@@ -110,18 +106,12 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
                         <Text
                             preset="headline.lg"
                             emphasized
-                            color={
-                                hasStreak ? amberText : colors.text.secondary
-                            }
+                            color={hasStreak ? amberText : colors.text.secondary}
                         >
                             {period.globalStreakScore}
                         </Text>
                         {hasStreakSim ? (
-                            <Pill
-                                variant="tinted"
-                                tone={streakSimColor}
-                                size="xs"
-                            >
+                            <Pill variant="tinted" tone={streakSimColor} size="xs">
                                 <Text
                                     preset="label.sm"
                                     emphasized
@@ -139,11 +129,7 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
             </View>
 
             {councilLabel ? (
-                <Text
-                    preset="body.sm"
-                    align="center"
-                    color={colors.text.secondary}
-                >
+                <Text preset="body.sm" align="center" color={colors.text.secondary}>
                     Conseil le {councilLabel}
                 </Text>
             ) : null}

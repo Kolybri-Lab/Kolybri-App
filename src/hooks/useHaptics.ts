@@ -35,4 +35,3 @@ export const useHaptic = (feedbackType: FeedbackType = "selection") => {
         }
     }, [feedbackType, hapticsEnabled]);
 };
-
