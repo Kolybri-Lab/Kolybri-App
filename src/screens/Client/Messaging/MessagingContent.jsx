@@ -419,8 +419,8 @@ export default function MessagingContent() {
                             alignItems: "center",
                             justifyContent: "space-between",
                             gap: spacing.sm,
-                            marginTop: spacing.mdLg,
-                            marginBottom: spacing.heroGap,
+                            marginTop: spacing.md,
+                            marginBottom: spacing.lg,
                             minHeight: headerBtnSize,
                             position: "relative",
                         }}

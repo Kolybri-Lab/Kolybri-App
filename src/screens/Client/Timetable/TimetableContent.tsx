@@ -188,7 +188,7 @@ export default function TimetableContent() {
             <ContentFrame style={{ flex: 1, paddingHorizontal: screenX }}>
                 <View
                     style={{
-                        marginTop: spacing.mdLg,
+                        marginTop: spacing.md,
                         flexDirection: "row",
                         alignItems: "center",
                         width: "100%",
@@ -429,7 +429,7 @@ const DayView = memo(
         );
 
         return (
-            <View style={{ marginTop: spacing.md, width: "100%", flex: 1 }}>
+            <View style={{ marginTop: spacing.lg, width: "100%", flex: 1 }}>
                 <View style={{ marginBottom: spacing.smMd }}>
                     {day && <DaySummary day={day} />}
                 </View>
