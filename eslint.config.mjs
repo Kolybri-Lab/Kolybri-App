@@ -1,13 +1,67 @@
+import js from "@eslint/js";
+import react from "eslint-plugin-react";
+import reactHooks from "eslint-plugin-react-hooks";
+import { defineConfig } from "eslint/config";
 import globals from "globals";
-import pluginJs from "@eslint/js";
-import pluginReact from "eslint-plugin-react";
+import tseslint from "typescript-eslint";
 
+export default defineConfig(
+    {
+        ignores: [
+            "node_modules/**",
+            ".expo/**",
+            "dist/**",
+            "coverage/**",
+            "android/**",
+            "ios/**",
+        ],
+    },
 
-/** @type {import('eslint').Linter.Config[]} */
-export default [
-  {files: ["**/*.{js,mjs,cjs,jsx}"]},
-  {files: ["**/*.js"], languageOptions: {sourceType: "commonjs"}},
-  {languageOptions: { globals: globals.browser }},
-  pluginJs.configs.recommended,
-  pluginReact.configs.flat.recommended,
-];
+    js.configs.recommended,
+    tseslint.configs.recommended,
+
+    {
+        files: ["**/*.{js,jsx,ts,tsx}"],
+
+        languageOptions: {
+            ecmaVersion: "latest",
+            sourceType: "module",
+            globals: {
+                ...globals.es2021,
+                ...globals.node,
+            },
+        },
+
+        plugins: {
+            react,
+            "react-hooks": reactHooks,
+        },
+
+        settings: {
+            react: {
+                version: "detect",
+            },
+        },
+
+        rules: {
+            ...react.configs.flat.recommended.rules,
+            ...reactHooks.configs.recommended.rules,
+
+            "no-unused-vars": "off",
+
+            "@typescript-eslint/no-unused-vars": [
+                "warn",
+                {
+                    argsIgnorePattern: "^_",
+                    varsIgnorePattern: "^_",
+                },
+            ],
+            "react/react-in-jsx-scope": "off",
+            "react/jsx-uses-react": "off",
+            "react/no-unescaped-entities": "off",
+            "react/prop-types": "off",
+            "react/display-name": "off",
+            "@typescript-eslint/no-require-imports": "off",
+        },
+    }
+);
