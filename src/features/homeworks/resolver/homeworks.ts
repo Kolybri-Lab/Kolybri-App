@@ -177,10 +177,11 @@ export async function toggleHomeworkInApi({
     id: number;
     state: boolean;
 }): Promise<void> {
-    const numericId = Number(id);
     const body = {
-        idDevoirsEffectues: state ? [numericId] : [],
-        idDevoirsNonEffectues: state ? [] : [numericId],
+        ...(state && {
+            idDevoirsEffectues: [id],
+        }),
+        ...(!state && { idDevoirsNonEffectues: [id] }),
     };
     return await fetchApi(
         `https://api.ecoledirecte.com/v3/Eleves/{USER_ID}/cahierdetexte.awp?verbe=put&{API_VERSION}`,
