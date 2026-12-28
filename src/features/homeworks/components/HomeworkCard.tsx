@@ -107,7 +107,7 @@ export const HomeworkCard = memo(function HomeworkCard({
                         </View>
                     )}
 
-                    {isCustom ? (
+                    {isCustom && (
                         <Pill
                             variant="tinted"
                             tone={colors.brand.primary}
@@ -121,7 +121,9 @@ export const HomeworkCard = memo(function HomeworkCard({
                                 Perso
                             </Text>
                         </Pill>
-                    ) : homework.isEvaluation ? (
+                    )}
+
+                    {homework.isEvaluation && (
                         <Pill
                             variant="tinted"
                             tone={colors.state.warning}
@@ -135,7 +137,7 @@ export const HomeworkCard = memo(function HomeworkCard({
                                 Contrôle
                             </Text>
                         </Pill>
-                    ) : null}
+                    )}
                 </View>
 
                 {!!previewText && (

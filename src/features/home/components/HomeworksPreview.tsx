@@ -6,6 +6,7 @@ import type {
     Homework as HomeworkModel,
     ResolvedHomeworks,
 } from "@/features/homeworks/types";
+import { sortHomeworks } from "@/features/homeworks/utils/homeworks";
 import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
@@ -40,7 +41,9 @@ export default function HomeworksPreview({ homeworksDatas }: HomeworksPreviewPro
             .sort(([a], [b]) => new Date(a).getTime() - new Date(b).getTime())
             .map(([date, all]) => {
                 const list = Array.isArray(all) ? all : [];
-                const todo = list.filter((item) => item.isDone === "todo");
+                const todo = sortHomeworks(
+                    list.filter((item) => item.isDone === "todo")
+                );
                 return {
                     date,
                     homeworks: todo,

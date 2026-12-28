@@ -18,7 +18,10 @@ import {
     HomeworkDatesRow,
     HomeworkModal,
 } from "@/features/homeworks/components";
-import { serializeHomework } from "@/features/homeworks/utils/homeworks";
+import {
+    serializeHomework,
+    sortHomeworks,
+} from "@/features/homeworks/utils/homeworks";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
@@ -218,7 +221,8 @@ function HomeworkGroups({
 
     const groups = datesList
         .map((date) => {
-            const all = Array.isArray(sourceMap[date]) ? sourceMap[date] : [];
+            const raw = Array.isArray(sourceMap[date]) ? sourceMap[date] : [];
+            const all = sortHomeworks(raw);
             const completed = all.filter((hw) => hw.isDone === "done").length;
             return { date, all, completed };
         })

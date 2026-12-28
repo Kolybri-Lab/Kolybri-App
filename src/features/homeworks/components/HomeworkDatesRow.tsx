@@ -30,7 +30,8 @@ interface DateTileProps {
     dayShort?: string;
     isAllTile?: boolean;
     allLabel?: string;
-    isEvaluation?: boolean;
+    hasPendingEvaluation?: boolean;
+    allEvaluationsCompleted?: boolean;
     isActive?: boolean;
     allTasksCompleted?: boolean;
     onPress: () => void;
@@ -41,7 +42,8 @@ const DateTile = memo(function DateTile({
     dayShort,
     isAllTile = false,
     allLabel = "À venir",
-    isEvaluation = false,
+    hasPendingEvaluation = false,
+    allEvaluationsCompleted = false,
     isActive = false,
     allTasksCompleted = false,
     onPress,
@@ -65,7 +67,7 @@ const DateTile = memo(function DateTile({
 
     const textColor = allTasksCompleted
         ? colors.state.success
-        : isEvaluation
+        : hasPendingEvaluation
           ? colors.state.warning
           : isActive
             ? colors.brand.primary
@@ -73,14 +75,14 @@ const DateTile = memo(function DateTile({
 
     const subTextColor = allTasksCompleted
         ? colors.state.success
-        : isEvaluation
+        : hasPendingEvaluation
           ? colors.state.warning
           : isActive
             ? colors.brand.primary
             : colors.text.secondary;
 
-    const showEvalDot = allTasksCompleted && isEvaluation;
-    const accentColor = isEvaluation
+    const showEvalDot = allEvaluationsCompleted;
+    const accentColor = hasPendingEvaluation
         ? colors.state.warning
         : colors.brand.primary;
 
@@ -106,7 +108,7 @@ const DateTile = memo(function DateTile({
                     accessibilityLabel={
                         isAllTile
                             ? allLabel
-                            : `${dayNum} ${dayShort}${isEvaluation ? ", contrôle" : ""}${allTasksCompleted ? ", terminé" : ""}`
+                            : `${dayNum} ${dayShort}${hasPendingEvaluation ? ", contrôle" : allEvaluationsCompleted ? ", contrôle terminé" : ""}${allTasksCompleted ? ", terminé" : ""}`
                     }
                     onPress={onPress}
                     style={[
@@ -225,18 +227,27 @@ export default function HomeworkDatesRow({
                         const list = Array.isArray(homeworksByDate[date])
                             ? homeworksByDate[date]
                             : [];
-                        const isEvaluation = list.some((hw) => hw.isEvaluation);
+                        const evaluations = list.filter(
+                            (hw) => hw.isEvaluation
+                        );
                         const allTasksCompleted =
                             showCompletionState &&
                             list.length > 0 &&
                             list.every((hw) => hw.isDone === "done");
+                        const allEvaluationsCompleted =
+                            showCompletionState &&
+                            evaluations.length > 0 &&
+                            evaluations.every((hw) => hw.isDone === "done");
+                        const hasPendingEvaluation =
+                            evaluations.length > 0 && !allEvaluationsCompleted;
 
                         return (
                             <DateTile
                                 key={date}
                                 dayNum={dayNum}
                                 dayShort={dayShort.toLowerCase()}
-                                isEvaluation={isEvaluation}
+                                hasPendingEvaluation={hasPendingEvaluation}
+                                allEvaluationsCompleted={allEvaluationsCompleted}
                                 allTasksCompleted={allTasksCompleted}
                                 isActive={activeKey === date}
                                 onPress={() => onSelectKey?.(date)}

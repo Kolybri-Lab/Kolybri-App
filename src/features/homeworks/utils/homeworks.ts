@@ -179,6 +179,14 @@ export function buildCustomHomework({
     });
 }
 
+export function sortHomeworks(list: Homework[]): Homework[] {
+    const priority = (hw: Homework) =>
+        (hw.isDone === "done" ? 4 : 0) +
+        (hw.isEvaluation ? 0 : 2) +
+        (hw.isCustom ? 1 : 0);
+    return [...list].sort((a, b) => priority(a) - priority(b));
+}
+
 export function serializeHomework(homework: Homework): Homework {
     if (!homework.isCustom) return homework;
     return {
