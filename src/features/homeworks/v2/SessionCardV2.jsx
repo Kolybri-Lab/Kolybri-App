@@ -1,5 +1,5 @@
 import { Text } from "@/components/core";
-import { ExpressivePressable, Pill, SubjectTitle } from "@/components/ui";
+import { ExpressivePressable, SubjectTitle } from "@/components/ui";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
@@ -62,22 +62,6 @@ const SessionCardV2 = memo(function SessionCardV2({
                         </Text>
                     )}
                 </View>
-
-                {session.hasHomework && (
-                    <Pill
-                        variant="tinted"
-                        tone={colors.brand.primary}
-                        size="xs"
-                    >
-                        <Text
-                            preset="label.sm"
-                            emphasized
-                            color={colors.brand.primary}
-                        >
-                            Devoir
-                        </Text>
-                    </Pill>
-                )}
             </View>
 
             {!!session.plainText && (

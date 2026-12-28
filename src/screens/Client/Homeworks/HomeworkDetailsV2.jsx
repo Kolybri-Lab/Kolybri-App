@@ -1,7 +1,6 @@
 import { GoBackHeader } from "@/components";
 import { CopyButton, Text } from "@/components/core";
 import {
-    AppModalCard,
     ContentFrame,
     ExpressivePressable,
     Pill,
@@ -10,12 +9,16 @@ import {
 import AnimatedToggle from "@/features/homeworks/components/AnimatedToggle";
 import { useHomeworks } from "@/features/homeworks";
 import {
+    downloadDocument,
+    openDocument,
+} from "@/features/homeworks/utils/documents";
+import {
+    assignUnit,
     createHomework,
     decodeHomeworkContent,
     extractPlainText,
     serializeHomework,
 } from "@/features/homeworks/utils/homeworks";
-import DocumentModalV2 from "@/features/homeworks/v2/DocumentModalV2";
 import HomeworkModalV2 from "@/features/homeworks/v2/HomeworkModalV2";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import { useHaptic } from "@/hooks/useHaptics";
@@ -34,12 +37,13 @@ import {
     touchTarget,
     typography,
 } from "@/themes/tokens";
+import dynamicBorderRadius from "@/utils/borderRadius";
 import { formatFrenchDate, formatShortDate } from "@/utils/date";
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Paperclip, Pencil, Trash2 } from "lucide-react-native";
+import { Download, FileText, Pencil, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Modal, ScrollView, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import Animated, {
     useAnimatedScrollHandler,
     useSharedValue,
@@ -52,14 +56,25 @@ const systemFonts = [
 ];
 const EMPTY_SESSION_MARKER = "Vous n'avez pas de contenu de séance";
 
+function normalizeDoc(doc) {
+    return {
+        ...doc,
+        fileId: doc?.fileId ?? doc?.id,
+        fileName: doc?.fileName ?? doc?.libelle ?? doc?.nom ?? "Document",
+        fileType: doc?.fileType ?? doc?.type ?? "FICHIER_CDT",
+    };
+}
+
 export default function HomeworkDetailsV2({ route }) {
     const { homeworksData = {} } = route?.params || {};
     const navigation = useNavigation();
     const { colors, isDark } = useTheme();
     const tint = getTintAlpha(isDark);
-    const { width, screenX, cardPadH, cardPadV, modalMaxW } = useResponsive();
+    const { width, screenX, cardPadH, cardPadV, headerBtnSize } =
+        useResponsive();
     const haptic = useHaptic("success");
     const token = useUserStore((state) => state.token);
+    const isOfflineMode = useUserStore((state) => state.isOfflineMode);
     const { userId } = useAccountQueryContext(token);
     const queryClient = useQueryClient();
 
@@ -91,9 +106,8 @@ export default function HomeworkDetailsV2({ route }) {
         (state) => state.removeCustomHomework
     );
 
-    const [docsVisible, setDocsVisible] = useState(false);
-    const [courseVisible, setCourseVisible] = useState(false);
     const [editVisible, setEditVisible] = useState(false);
+    const [progressById, setProgressById] = useState({});
     const [subtitleOverflow, setSubtitleOverflow] = useState(0);
     const scrollY = useSharedValue(0);
 
@@ -221,17 +235,72 @@ export default function HomeworkDetailsV2({ route }) {
         );
     }, [homework, removeCustomHomework, navigation]);
 
-    const contentPaddingTop = spacing.sm + subtitleOverflow;
+    const handleOpenDoc = useCallback(
+        (rawDoc) => {
+            if (isOfflineMode) return;
+            const doc = normalizeDoc(rawDoc);
+            if (!doc.fileId) return;
+            openDocument(doc, token, setProgressById);
+        },
+        [isOfflineMode, token]
+    );
+
+    const handleDownloadDoc = useCallback(
+        (rawDoc) => {
+            if (isOfflineMode) return;
+            const doc = normalizeDoc(rawDoc);
+            if (!doc.fileId) return;
+            downloadDocument(doc, token, setProgressById);
+        },
+        [isOfflineMode, token]
+    );
+
+    const contentPaddingTop = spacing.lg + subtitleOverflow;
     const isDone = homework.isDone === "done";
+
+    const headerActions = homework.isCustom ? (
+        <>
+            <ExpressivePressable
+                variant="icon"
+                radiusMorph={[headerBtnSize / 2, radius.input]}
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityLabel="Modifier ce devoir"
+                onPress={() => setEditVisible(true)}
+                style={{
+                    width: headerBtnSize,
+                    height: headerBtnSize,
+                    borderRadius: radius.pill,
+                    backgroundColor: colors.surface.default,
+                    alignItems: "center",
+                    justifyContent: "center",
+                }}
+            >
+                <Pencil size={iconSize.sm} color={colors.text.primary} />
+            </ExpressivePressable>
+            <ExpressivePressable
+                variant="icon"
+                radiusMorph={[headerBtnSize / 2, radius.input]}
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityLabel="Supprimer ce devoir"
+                onPress={handleDelete}
+                style={{
+                    width: headerBtnSize,
+                    height: headerBtnSize,
+                    borderRadius: radius.pill,
+                    backgroundColor: withAlpha(colors.state.warning, tint.soft),
+                    alignItems: "center",
+                    justifyContent: "center",
+                }}
+            >
+                <Trash2 size={iconSize.sm} color={colors.state.warning} />
+            </ExpressivePressable>
+        </>
+    ) : null;
 
     return (
         <View style={{ flex: 1, backgroundColor: colors.background.app }}>
-            <DocumentModalV2
-                visible={docsVisible}
-                documents={docs}
-                onClose={() => setDocsVisible(false)}
-            />
-
             <HomeworkModalV2
                 visible={editVisible}
                 editingHomework={homework}
@@ -240,64 +309,6 @@ export default function HomeworkDetailsV2({ route }) {
                     updateCustomHomework(homework.id, updated);
                 }}
             />
-
-            <Modal
-                visible={courseVisible}
-                animationType="fade"
-                transparent
-                onRequestClose={() => setCourseVisible(false)}
-            >
-                <View
-                    style={{
-                        flex: 1,
-                        justifyContent: "center",
-                        alignItems: "center",
-                        padding: spacing.mdLg,
-                        backgroundColor: colors.background.modal,
-                    }}
-                >
-                    <AppModalCard
-                        style={{
-                            width: "100%",
-                            maxWidth: modalMaxW,
-                            maxHeight: "82%",
-                            padding: spacing.lg,
-                            gap: spacing.md,
-                        }}
-                    >
-                        <Text preset="title.lg" emphasized>
-                            Contenu de séance
-                        </Text>
-                        <ScrollView showsVerticalScrollIndicator={false}>
-                            <RenderHTML
-                                contentWidth={htmlWidth}
-                                source={{
-                                    html: homework.decodedHTMLCourseContent,
-                                }}
-                                ignoredDomTags={["script", "iframe", "object"]}
-                                systemFonts={systemFonts}
-                                baseStyle={baseStyle}
-                                tagsStyles={tagsStyles}
-                            />
-                        </ScrollView>
-                        <ExpressivePressable
-                            variant="button"
-                            onPress={() => setCourseVisible(false)}
-                            style={{
-                                minHeight: touchTarget.comfortable,
-                                borderRadius: radius.input,
-                                backgroundColor: colors.surface.muted,
-                                alignItems: "center",
-                                justifyContent: "center",
-                            }}
-                        >
-                            <Text preset="label.lg" emphasized>
-                                Fermer
-                            </Text>
-                        </ExpressivePressable>
-                    </AppModalCard>
-                </View>
-            </Modal>
 
             <ContentFrame style={{ paddingHorizontal: screenX }}>
                 <GoBackHeader
@@ -312,6 +323,7 @@ export default function HomeworkDetailsV2({ route }) {
                     scrollY={scrollY}
                     contentPaddingTop={contentPaddingTop}
                     onSubtitleOverflowChange={setSubtitleOverflow}
+                    rightSlot={headerActions}
                 />
             </ContentFrame>
 
@@ -327,284 +339,324 @@ export default function HomeworkDetailsV2({ route }) {
                 <ContentFrame
                     style={{
                         paddingHorizontal: screenX,
-                        gap: spacing.cardGap,
+                        gap: spacing.md,
                     }}
                 >
-                    {/* Carte récap matière + toggle */}
-                    <View
-                        style={[
-                            {
-                                backgroundColor: homework.isCustom
-                                    ? withAlpha(colors.brand.primary, tint.soft)
-                                    : colors.surface.default,
-                                borderRadius: radius.card,
-                                paddingHorizontal: cardPadH,
-                                paddingVertical: cardPadV,
-                                flexDirection: "row",
-                                alignItems: "center",
-                                gap: spacing.smMd,
-                            },
-                            homework.isCustom && {
-                                borderWidth: 1.5,
-                                borderStyle: "dashed",
-                                borderColor: withAlpha(
-                                    colors.brand.primary,
-                                    tint.border
-                                ),
-                            },
-                        ]}
-                    >
-                        <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                            <View
-                                style={{
-                                    flexDirection: "row",
-                                    alignItems: "center",
-                                    flexWrap: "wrap",
-                                    gap: spacing.xs,
-                                }}
-                            >
-                                <SubjectTitle
-                                    color={
-                                        homework.discipline?.color ??
-                                        colors.brand.primary
-                                    }
-                                    size="md"
-                                    lineThrough={isDone}
-                                >
-                                    {homework.discipline?.name ?? "Matière"}
-                                </SubjectTitle>
-                                {homework.isCustom && (
-                                    <Pill
-                                        variant="solid"
-                                        tone={colors.brand.primary}
-                                        size="xs"
-                                    >
-                                        <Text
-                                            preset="label.sm"
-                                            emphasized
-                                            color={colors.text.onBrand}
-                                        >
-                                            PERSO
-                                        </Text>
-                                    </Pill>
-                                )}
-                                {homework.isEvaluation && (
-                                    <Pill
-                                        variant="solid"
-                                        tone={colors.state.warning}
-                                        size="xs"
-                                    >
-                                        <Text
-                                            preset="label.sm"
-                                            emphasized
-                                            color={colors.text.onBrand}
-                                        >
-                                            Contrôle
-                                        </Text>
-                                    </Pill>
-                                )}
-                            </View>
-                            <Text preset="body.sm" color={colors.text.secondary}>
-                                {[
-                                    homework.givenOn
-                                        ? `Donné le ${formatShortDate(homework.givenOn)}`
-                                        : null,
-                                    homework.isCustom
-                                        ? "Ajouté par vous"
-                                        : homework.discipline?.teacher,
-                                ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                            </Text>
-                        </View>
-
-                        <AnimatedToggle
-                            isDone={homework.isDone}
-                            loadingState={homework.loadingState}
-                            onToggle={handleToggle}
-                            size={34}
-                        />
-                    </View>
-
-                    {/* Consigne */}
+                    {/* Carte unique récap + consigne */}
                     <View
                         style={{
                             backgroundColor: colors.surface.default,
                             borderRadius: radius.card,
-                            paddingHorizontal: cardPadH,
-                            paddingVertical: cardPadV,
-                            gap: spacing.sm,
+                            paddingHorizontal: spacing.mdLg,
+                            paddingVertical: spacing.mdLg,
+                            gap: spacing.lg,
                         }}
                     >
                         <View
                             style={{
                                 flexDirection: "row",
                                 alignItems: "center",
-                                justifyContent: "space-between",
+                                gap: spacing.smMd,
                             }}
                         >
+                            <View
+                                style={{
+                                    flex: 1,
+                                    minWidth: 0,
+                                    gap: spacing.xxs,
+                                }}
+                            >
+                                <View
+                                    style={{
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        flexWrap: "wrap",
+                                        gap: spacing.xs,
+                                    }}
+                                >
+                                    <SubjectTitle
+                                        color={
+                                            homework.discipline?.color ??
+                                            colors.brand.primary
+                                        }
+                                        size="md"
+                                        lineThrough={isDone}
+                                    >
+                                        {homework.discipline?.name ?? "Matière"}
+                                    </SubjectTitle>
+                                    {homework.isCustom && (
+                                        <Pill
+                                            variant="tinted"
+                                            tone={colors.brand.primary}
+                                            size="xs"
+                                        >
+                                            <Text
+                                                preset="label.sm"
+                                                emphasized
+                                                color={colors.brand.primary}
+                                            >
+                                                Perso
+                                            </Text>
+                                        </Pill>
+                                    )}
+                                    {homework.isEvaluation && (
+                                        <Pill
+                                            variant="tinted"
+                                            tone={colors.state.warning}
+                                            size="xs"
+                                        >
+                                            <Text
+                                                preset="label.sm"
+                                                emphasized
+                                                color={colors.state.warning}
+                                            >
+                                                Contrôle
+                                            </Text>
+                                        </Pill>
+                                    )}
+                                </View>
+                                <Text
+                                    preset="body.sm"
+                                    color={colors.text.secondary}
+                                >
+                                    {[
+                                        homework.givenOn
+                                            ? `Donné le ${formatShortDate(homework.givenOn)}`
+                                            : null,
+                                        homework.isCustom
+                                            ? "Ajouté manuellement"
+                                            : homework.discipline?.teacher,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                </Text>
+                            </View>
+
+                            <AnimatedToggle
+                                isDone={homework.isDone}
+                                loadingState={homework.loadingState}
+                                onToggle={handleToggle}
+                                size={34}
+                            />
+                        </View>
+
+                        <View
+                            style={{
+                                borderTopWidth: StyleSheet.hairlineWidth,
+                                borderTopColor: colors.border.subtle,
+                                paddingTop: spacing.md,
+                                gap: spacing.smMd,
+                            }}
+                        >
+                            <View
+                                style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    justifyContent: "space-between",
+                                }}
+                            >
+                                <Text
+                                    preset="label.lg"
+                                    emphasized
+                                    color={colors.text.secondary}
+                                >
+                                    Consigne
+                                </Text>
+                                {!!plainText && (
+                                    <CopyButton
+                                        text={plainText}
+                                        size={iconSize.sm}
+                                        color={colors.text.secondary}
+                                    />
+                                )}
+                            </View>
+
+                            {homework.isCustom ? (
+                                <Text
+                                    preset="body.lg"
+                                    color={colors.text.primary}
+                                >
+                                    {htmlContent}
+                                </Text>
+                            ) : (
+                                <RenderHTML
+                                    contentWidth={htmlWidth}
+                                    source={{ html: htmlContent }}
+                                    ignoredDomTags={[
+                                        "script",
+                                        "iframe",
+                                        "object",
+                                    ]}
+                                    systemFonts={systemFonts}
+                                    baseStyle={baseStyle}
+                                    tagsStyles={tagsStyles}
+                                />
+                            )}
+                        </View>
+                    </View>
+
+                    {/* Documents inline */}
+                    {docs.length > 0 && (
+                        <View style={{ gap: spacing.xs }}>
                             <Text
                                 preset="title.sm"
                                 emphasized
                                 uppercase
                                 color={colors.text.primary}
+                                style={{
+                                    paddingHorizontal: spacing.sm,
+                                }}
                             >
-                                Consigne
+                                Documents ({docs.length})
                             </Text>
-                            {!!plainText && (
-                                <CopyButton
-                                    text={plainText}
-                                    size={iconSize.sm}
+                            {isOfflineMode && (
+                                <Text
+                                    preset="body.sm"
                                     color={colors.text.secondary}
-                                />
-                            )}
-                        </View>
-
-                        {homework.isCustom ? (
-                            <Text preset="body.lg" color={colors.text.primary}>
-                                {htmlContent}
-                            </Text>
-                        ) : (
-                            <RenderHTML
-                                contentWidth={htmlWidth}
-                                source={{ html: htmlContent }}
-                                ignoredDomTags={["script", "iframe", "object"]}
-                                systemFonts={systemFonts}
-                                baseStyle={baseStyle}
-                                tagsStyles={tagsStyles}
-                            />
-                        )}
-                    </View>
-
-                    {/* Actions */}
-                    {(docs.length > 0 || homework.hasCourseContent) && (
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                gap: spacing.cardGap,
-                            }}
-                        >
-                            {docs.length > 0 && (
-                                <ExpressivePressable
-                                    variant="button"
-                                    accessibilityRole="button"
-                                    onPress={() => setDocsVisible(true)}
-                                    style={{
-                                        flex: 1,
-                                        minHeight: touchTarget.comfortable,
-                                        borderRadius: radius.input,
-                                        backgroundColor: colors.surface.default,
-                                        flexDirection: "row",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        gap: spacing.sm,
-                                    }}
+                                    style={{ paddingHorizontal: spacing.sm }}
                                 >
-                                    <Paperclip
-                                        size={iconSize.sm}
-                                        color={colors.brand.primary}
-                                    />
-                                    <Text preset="label.lg" emphasized>
-                                        Documents ({docs.length})
-                                    </Text>
-                                </ExpressivePressable>
+                                    Connexion requise pour télécharger.
+                                </Text>
                             )}
-
-                            {homework.hasCourseContent && (
-                                <ExpressivePressable
-                                    variant="button"
-                                    accessibilityRole="button"
-                                    onPress={() => setCourseVisible(true)}
-                                    style={{
-                                        flex: 1,
-                                        minHeight: touchTarget.comfortable,
-                                        borderRadius: radius.input,
-                                        backgroundColor: colors.brand.primary,
-                                        flexDirection: "row",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        gap: spacing.sm,
-                                    }}
-                                >
-                                    <BookOpen
-                                        size={iconSize.sm}
-                                        color={colors.text.onBrand}
-                                    />
-                                    <Text
-                                        preset="label.lg"
-                                        emphasized
-                                        color={colors.text.onBrand}
+                            <View style={{ gap: spacing.tileGap }}>
+                            {docs.map((rawDoc, idx) => {
+                                const doc = normalizeDoc(rawDoc);
+                                const progress = progressById[doc.fileId];
+                                return (
+                                    <ExpressivePressable
+                                        key={String(
+                                            doc.fileId ?? `doc-${idx}`
+                                        )}
+                                        variant="card"
+                                        radiusMorph={false}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Ouvrir ${doc.fileName}`}
+                                        onPress={() => handleOpenDoc(rawDoc)}
+                                        onLongPress={() =>
+                                            handleDownloadDoc(rawDoc)
+                                        }
+                                        style={[
+                                            {
+                                                flexDirection: "row",
+                                                alignItems: "center",
+                                                minHeight: 56,
+                                                paddingLeft: cardPadH,
+                                                paddingRight: spacing.xs,
+                                                paddingVertical: spacing.sm,
+                                                gap: spacing.smMd,
+                                                backgroundColor:
+                                                    colors.surface.default,
+                                            },
+                                            dynamicBorderRadius(
+                                                idx,
+                                                docs.length,
+                                                radius.tile,
+                                                radius.card
+                                            ),
+                                        ]}
                                     >
-                                        Séance
-                                    </Text>
-                                </ExpressivePressable>
-                            )}
+                                        <FileText
+                                            size={iconSize.md}
+                                            color={colors.brand.primary}
+                                        />
+                                        <View
+                                            style={{
+                                                flex: 1,
+                                                minWidth: 0,
+                                                gap: spacing.xxs,
+                                            }}
+                                        >
+                                            <Text
+                                                preset="title.sm"
+                                                emphasized
+                                                oneLine
+                                            >
+                                                {doc.fileName}
+                                            </Text>
+                                            <Text
+                                                preset="body.sm"
+                                                color={colors.text.secondary}
+                                            >
+                                                {progress != null &&
+                                                progress > 0 &&
+                                                progress < 100
+                                                    ? `Téléchargement : ${Math.round(progress)} %`
+                                                    : rawDoc?.taille
+                                                      ? assignUnit(
+                                                            rawDoc.taille
+                                                        )
+                                                      : "Toucher pour ouvrir"}
+                                            </Text>
+                                        </View>
+                                        <ExpressivePressable
+                                            variant="icon"
+                                            disabled={isOfflineMode}
+                                            accessibilityRole="button"
+                                            accessibilityLabel="Télécharger"
+                                            onPress={() =>
+                                                handleDownloadDoc(rawDoc)
+                                            }
+                                            style={{
+                                                width: touchTarget.min,
+                                                height: touchTarget.min,
+                                                borderRadius: radius.pill,
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                            }}
+                                        >
+                                            <Download
+                                                size={iconSize.sm}
+                                                color={
+                                                    isOfflineMode
+                                                        ? colors.text.secondary
+                                                        : colors.brand.primary
+                                                }
+                                            />
+                                        </ExpressivePressable>
+                                    </ExpressivePressable>
+                                );
+                            })}
+                            </View>
                         </View>
                     )}
 
-                    {/* Actions devoir personnalisé */}
-                    {homework.isCustom && (
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                gap: spacing.cardGap,
-                                marginTop: spacing.xs,
-                            }}
-                        >
-                            <ExpressivePressable
-                                variant="button"
-                                accessibilityRole="button"
-                                onPress={() => setEditVisible(true)}
+                    {/* Contenu de séance inline */}
+                    {homework.hasCourseContent && (
+                        <View style={{ gap: spacing.xs }}>
+                            <Text
+                                preset="title.sm"
+                                emphasized
+                                uppercase
+                                color={colors.text.primary}
                                 style={{
-                                    flex: 1,
-                                    minHeight: touchTarget.comfortable,
-                                    borderRadius: radius.input,
+                                    paddingHorizontal: spacing.sm,
+                                }}
+                            >
+                                Contenu de séance
+                            </Text>
+                            <View
+                                style={{
                                     backgroundColor: colors.surface.default,
-                                    flexDirection: "row",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    gap: spacing.sm,
+                                    borderRadius: radius.card,
+                                    paddingHorizontal: cardPadH,
+                                    paddingVertical: cardPadV,
                                 }}
                             >
-                                <Pencil
-                                    size={iconSize.sm}
-                                    color={colors.text.primary}
+                                <RenderHTML
+                                    contentWidth={htmlWidth}
+                                    source={{
+                                        html: homework.decodedHTMLCourseContent,
+                                    }}
+                                    ignoredDomTags={[
+                                        "script",
+                                        "iframe",
+                                        "object",
+                                    ]}
+                                    systemFonts={systemFonts}
+                                    baseStyle={baseStyle}
+                                    tagsStyles={tagsStyles}
                                 />
-                                <Text preset="label.lg" emphasized>
-                                    Modifier
-                                </Text>
-                            </ExpressivePressable>
-
-                            <ExpressivePressable
-                                variant="button"
-                                accessibilityRole="button"
-                                onPress={handleDelete}
-                                style={{
-                                    flex: 1,
-                                    minHeight: touchTarget.comfortable,
-                                    borderRadius: radius.input,
-                                    backgroundColor: withAlpha(
-                                        colors.state.warning,
-                                        tint.soft
-                                    ),
-                                    flexDirection: "row",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    gap: spacing.sm,
-                                }}
-                            >
-                                <Trash2
-                                    size={iconSize.sm}
-                                    color={colors.state.warning}
-                                />
-                                <Text
-                                    preset="label.lg"
-                                    emphasized
-                                    color={colors.state.warning}
-                                >
-                                    Supprimer
-                                </Text>
-                            </ExpressivePressable>
+                            </View>
                         </View>
                     )}
                 </ContentFrame>
