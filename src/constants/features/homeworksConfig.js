@@ -17,7 +17,7 @@ export const motivationSentences = {
         "Ça avance !",
         "À la moitié ! on persévère...",
         "Doucement mais sûrement.",
-        "C'est pas si dûr hein ?",
+        "C'est pas si dur hein ?",
         "Étape par étape...",
     ],
     0.75: [

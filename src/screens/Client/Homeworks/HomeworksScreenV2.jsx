@@ -10,20 +10,20 @@ import {
 } from "@/components/ui";
 import { useHomeworks } from "@/features/homeworks";
 import { serializeHomework } from "@/features/homeworks/utils/homeworks";
-import DocumentModalV2 from "@/features/homeworks/v2/DocumentModalV2";
 import HomeworkCardV2 from "@/features/homeworks/v2/HomeworkCardV2";
 import HomeworkDatesRowV2, {
     ALL_DATES_KEY,
 } from "@/features/homeworks/v2/HomeworkDatesRowV2";
 import HomeworkModalV2 from "@/features/homeworks/v2/HomeworkModalV2";
 import { usePastHomeworksV2 } from "@/features/homeworks/v2/homeworksV2";
-import SessionCardV2 from "@/features/homeworks/v2/SessionCardV2";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
+import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
 import {
+    getTintAlpha,
     iconSize,
     radius,
     spacing,
@@ -47,22 +47,7 @@ const PREFETCH_THRESHOLD_DAYS = 7;
 const MODE_OPTIONS = [
     { id: "upcoming", name: "Devoirs" },
     { id: "past", name: "Passés" },
-    { id: "sessions", name: "Séances" },
 ];
-
-const ALL_FILTER_CYCLE = ["all", "todo", "eval"];
-
-function matchesAllFilter(hw, filterId) {
-    if (filterId === "todo") return hw.isDone === "todo";
-    if (filterId === "eval") return Boolean(hw.isEvaluation);
-    return true;
-}
-
-function getAllFilterLabel(filterId, baseLabel) {
-    if (filterId === "todo") return "À faire";
-    if (filterId === "eval") return "Contrôles";
-    return baseLabel;
-}
 
 function getMotivationBucket(progression) {
     if (progression === 0) return 0;
@@ -180,14 +165,14 @@ function HomeworksSkeleton({ screenX }) {
 
 function HomeworksContentV2() {
     const navigation = useNavigation();
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
     const { screenX, headerBtnSize, ms } = useResponsive();
     const token = useUserStore((state) => state.token);
 
     const {
         data: upcomingData,
         state: upcomingState,
-        isRefetching: isRefetchingUpcoming,
         refetch: refetchUpcoming,
         toggleHomework,
     } = useHomeworks(token);
@@ -206,20 +191,14 @@ function HomeworksContentV2() {
     const pastQuery = usePastHomeworksV2(
         token,
         pastDaysBack,
-        mode === "past" || mode === "sessions"
+        mode === "past"
     );
 
     const [activeUpcomingKey, setActiveUpcomingKey] = useState(ALL_DATES_KEY);
     const [activePastKey, setActivePastKey] = useState(ALL_DATES_KEY);
-    const [activeSessionDate, setActiveSessionDate] = useState("");
-    const [upcomingFilter, setUpcomingFilter] = useState("all");
-    const [pastFilter, setPastFilter] = useState("all");
 
     const [modalVisible, setModalVisible] = useState(false);
-    const [docsModal, setDocsModal] = useState({
-        visible: false,
-        documents: [],
-    });
+    const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
     const freeAnimRef = useRef(null);
     const lastAutoLoadForRef = useRef(0);
@@ -257,23 +236,20 @@ function HomeworksContentV2() {
 
     // Auto-fetch next week when viewing a date within 1 week of the oldest loaded day
     useEffect(() => {
-        if (mode !== "past" && mode !== "sessions") return;
+        if (mode !== "past") return;
         if (pastQuery.isLoading || pastQuery.isFetching) return;
-        const selectedDate =
-            mode === "past" ? activePastKey : activeSessionDate;
-        if (!selectedDate || selectedDate === ALL_DATES_KEY) return;
+        if (!activePastKey || activePastKey === ALL_DATES_KEY) return;
         const windowStart = dayjs(pastQuery.today).subtract(
             pastDaysBack,
             "day"
         );
-        const daysFromEnd = dayjs(selectedDate).diff(windowStart, "day");
+        const daysFromEnd = dayjs(activePastKey).diff(windowStart, "day");
         if (daysFromEnd <= PREFETCH_THRESHOLD_DAYS) {
             loadMorePast(true);
         }
     }, [
         mode,
         activePastKey,
-        activeSessionDate,
         pastDaysBack,
         pastQuery.today,
         pastQuery.isLoading,
@@ -293,81 +269,6 @@ function HomeworksContentV2() {
             )
             .sort((a, b) => a.localeCompare(b));
     }, [upcomingData]);
-
-    const availableUpcomingFilters = useMemo(() => {
-        const all = upcomingDates.flatMap((d) => upcomingData?.[d] ?? []);
-        const hasTodo = all.some((hw) => hw.isDone === "todo");
-        const hasEval = all.some((hw) => hw.isEvaluation);
-        return ALL_FILTER_CYCLE.filter((id) => {
-            if (id === "todo") return hasTodo;
-            if (id === "eval") return hasEval;
-            return true;
-        });
-    }, [upcomingData, upcomingDates]);
-
-    const effectiveUpcomingFilter = availableUpcomingFilters.includes(
-        upcomingFilter
-    )
-        ? upcomingFilter
-        : "all";
-
-    const availablePastFilters = useMemo(() => {
-        const all = pastQuery.sortedHwDates.flatMap(
-            (d) => pastQuery.homeworksByDate[d] ?? []
-        );
-        const hasEval = all.some((hw) => hw.isEvaluation);
-        return ALL_FILTER_CYCLE.filter((id) => {
-            if (id === "todo") return false;
-            if (id === "eval") return hasEval;
-            return true;
-        });
-    }, [pastQuery.sortedHwDates, pastQuery.homeworksByDate]);
-
-    const effectivePastFilter = availablePastFilters.includes(pastFilter)
-        ? pastFilter
-        : "all";
-
-    const cycleUpcomingFilter = useCallback(() => {
-        if (availableUpcomingFilters.length <= 1) return;
-        const idx = availableUpcomingFilters.indexOf(effectiveUpcomingFilter);
-        setUpcomingFilter(
-            availableUpcomingFilters[(idx + 1) % availableUpcomingFilters.length]
-        );
-    }, [availableUpcomingFilters, effectiveUpcomingFilter]);
-
-    const cyclePastFilter = useCallback(() => {
-        if (availablePastFilters.length <= 1) return;
-        const idx = availablePastFilters.indexOf(effectivePastFilter);
-        setPastFilter(
-            availablePastFilters[(idx + 1) % availablePastFilters.length]
-        );
-    }, [availablePastFilters, effectivePastFilter]);
-
-    useEffect(() => {
-        if (upcomingFilter !== effectiveUpcomingFilter) {
-            setUpcomingFilter(effectiveUpcomingFilter);
-        }
-    }, [upcomingFilter, effectiveUpcomingFilter]);
-
-    useEffect(() => {
-        if (pastFilter !== effectivePastFilter) {
-            setPastFilter(effectivePastFilter);
-        }
-    }, [pastFilter, effectivePastFilter]);
-
-    // Auto-select latest date with sessions when entering Séances mode
-    useEffect(() => {
-        if (mode !== "sessions") return;
-        if (
-            activeSessionDate &&
-            pastQuery.sortedSessionDates.includes(activeSessionDate)
-        ) {
-            return;
-        }
-        if (pastQuery.sortedSessionDates.length > 0) {
-            setActiveSessionDate(pastQuery.sortedSessionDates[0]);
-        }
-    }, [mode, pastQuery.sortedSessionDates, activeSessionDate]);
 
     const handleToggleDone = useCallback(
         (hw) => {
@@ -389,10 +290,6 @@ function HomeworksContentV2() {
         [navigation]
     );
 
-    const handleOpenDocuments = useCallback((documents) => {
-        setDocsModal({ visible: true, documents });
-    }, []);
-
     const handleOpenCreate = useCallback(() => {
         setModalVisible(true);
     }, []);
@@ -413,9 +310,59 @@ function HomeworksContentV2() {
         datesList,
         sourceMap,
         showDateHeader,
-        activeFilter = "all",
-        showProgressBanner = true
+        showProgressBanner = true,
+        showAddButton = false
     ) => {
+        const renderAddButton = (isStandalone = false) =>
+            showAddButton ? (
+                <ExpressivePressable
+                    variant="button"
+                    radiusMorph={false}
+                    accessibilityRole="button"
+                    accessibilityLabel="Ajouter un devoir pour ce jour"
+                    onPress={handleOpenCreate}
+                    style={{
+                        alignSelf: "stretch",
+                        minHeight: touchTarget.min,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: spacing.sm,
+                        paddingVertical: spacing.smMd,
+                        borderTopLeftRadius: isStandalone
+                            ? radius.card
+                            : radius.tile,
+                        borderTopRightRadius: isStandalone
+                            ? radius.card
+                            : radius.tile,
+                        borderBottomLeftRadius: radius.card,
+                        borderBottomRightRadius: radius.card,
+                        borderWidth: 1,
+                        backgroundColor: withAlpha(
+                            colors.brand.primary,
+                            tint.soft
+                        ),
+                        borderColor: withAlpha(
+                            colors.brand.primary,
+                            tint.border
+                        ),
+                    }}
+                >
+                    <Plus
+                        size={iconSize.sm}
+                        strokeWidth={2.5}
+                        color={colors.brand.primary}
+                    />
+                    <Text
+                        preset="label.lg"
+                        emphasized
+                        color={colors.brand.primary}
+                    >
+                        Ajouter un devoir
+                    </Text>
+                </ExpressivePressable>
+            ) : null;
+
         const groups = datesList
             .map((date) => {
                 const all = Array.isArray(sourceMap[date])
@@ -424,116 +371,94 @@ function HomeworksContentV2() {
                 const completed = all.filter(
                     (hw) => hw.isDone === "done"
                 ).length;
-                const visibleFlags = all.map((hw) =>
-                    matchesAllFilter(hw, activeFilter)
-                );
-                const visibleCount = visibleFlags.filter(Boolean).length;
-                return { date, all, completed, visibleFlags, visibleCount };
+                return { date, all, completed };
             })
             .filter((g) => g.all.length > 0);
 
-        const hasAnyVisible = groups.some((g) => g.visibleCount > 0);
+        if (groups.length === 0) {
+            return (
+                <View
+                    style={{
+                        paddingVertical: spacing.xl,
+                        alignItems: "center",
+                        gap: spacing.sm,
+                    }}
+                >
+                    <Text preset="title.md" emphasized align="center">
+                        Aucun devoir
+                    </Text>
+                    <Text
+                        preset="body.sm"
+                        color={colors.text.secondary}
+                        align="center"
+                    >
+                        Rien de prévu.
+                    </Text>
+                    {renderAddButton(true)}
+                </View>
+            );
+        }
 
         return (
             <View style={{ gap: spacing.lg }}>
-                {!hasAnyVisible && (
-                    <View
-                        style={{
-                            paddingVertical: spacing.xl,
-                            alignItems: "center",
-                            gap: spacing.sm,
-                        }}
-                    >
-                        <Text preset="title.md" emphasized align="center">
-                            Aucun devoir
-                        </Text>
-                        <Text
-                            preset="body.sm"
-                            color={colors.text.secondary}
-                            align="center"
-                        >
-                            Rien de prévu.
-                        </Text>
+                {groups.map(({ date, all, completed }) => (
+                    <View key={date} style={{ gap: spacing.tileGap }}>
+                        {showDateHeader ? (
+                            <DayProgressRow
+                                completed={completed}
+                                total={all.length}
+                                label={formatFrenchDate(date)}
+                            />
+                        ) : showProgressBanner ? (
+                            <DayProgressBanner
+                                completed={completed}
+                                total={all.length}
+                                date={date}
+                            />
+                        ) : null}
+                        {all.map((hw, idx) => {
+                            const key =
+                                hw.customHomeworkMd5Key ?? `${date}-${hw.id}`;
+                            return (
+                                <HomeworkCardV2
+                                    key={key}
+                                    homework={hw}
+                                    index={idx}
+                                    totalCount={
+                                        showAddButton
+                                            ? all.length + 1
+                                            : all.length
+                                    }
+                                    onToggleDone={handleToggleDone}
+                                    onOpenDetails={handleOpenDetails}
+                                />
+                            );
+                        })}
+                        {renderAddButton(false)}
                     </View>
-                )}
-                {groups.map(
-                    ({ date, all, completed, visibleFlags, visibleCount }) => {
-                        let visibleIdx = 0;
-                        return (
-                            <View
-                                key={date}
-                                style={{
-                                    gap: spacing.tileGap,
-                                    display: visibleCount > 0 ? "flex" : "none",
-                                }}
-                            >
-                                {showDateHeader ? (
-                                    <DayProgressRow
-                                        completed={completed}
-                                        total={all.length}
-                                        label={formatFrenchDate(date)}
-                                    />
-                                ) : showProgressBanner ? (
-                                    <DayProgressBanner
-                                        completed={completed}
-                                        total={all.length}
-                                        date={date}
-                                    />
-                                ) : null}
-                                {all.map((hw, rawIdx) => {
-                                    const isVisible = visibleFlags[rawIdx];
-                                    const cardIdx = isVisible
-                                        ? visibleIdx++
-                                        : 0;
-                                    const key =
-                                        hw.customHomeworkMd5Key ??
-                                        `${date}-${hw.id}`;
-                                    return (
-                                        <View
-                                            key={key}
-                                            style={{
-                                                display: isVisible
-                                                    ? "flex"
-                                                    : "none",
-                                            }}
-                                        >
-                                            <HomeworkCardV2
-                                                homework={hw}
-                                                index={cardIdx}
-                                                totalCount={
-                                                    isVisible ? visibleCount : 1
-                                                }
-                                                onToggleDone={handleToggleDone}
-                                                onOpenDetails={
-                                                    handleOpenDetails
-                                                }
-                                            />
-                                        </View>
-                                    );
-                                })}
-                            </View>
-                        );
-                    }
-                )}
+                ))}
             </View>
         );
     };
 
-    const currentRefresh =
-        mode === "upcoming"
-            ? {
-                  refreshing: isRefetchingUpcoming,
-                  onRefresh: () => void refetchUpcoming(),
-              }
-            : {
-                  refreshing: pastQuery.isRefetching,
-                  onRefresh: () => void pastQuery.refetch(),
-              };
+    const refetchPast = pastQuery.refetch;
+    const handleManualRefresh = useCallback(async () => {
+        setIsManualRefreshing(true);
+        try {
+            if (mode === "upcoming") {
+                await refetchUpcoming();
+            } else {
+                await refetchPast();
+            }
+        } finally {
+            setIsManualRefreshing(false);
+        }
+    }, [mode, refetchUpcoming, refetchPast]);
 
-    const activeSessions =
-        activeSessionDate && pastQuery.sessionsByDate[activeSessionDate]
-            ? pastQuery.sessionsByDate[activeSessionDate]
-            : [];
+    const currentRefresh = {
+        refreshing: isManualRefreshing,
+        onRefresh: handleManualRefresh,
+    };
 
     return (
         <View style={{ flex: 1, backgroundColor: colors.background.app }}>
@@ -542,12 +467,6 @@ function HomeworksContentV2() {
                 defaultDate={defaultModalDate}
                 onClose={() => setModalVisible(false)}
                 onSubmit={handleModalSubmit}
-            />
-
-            <DocumentModalV2
-                visible={docsModal.visible}
-                documents={docsModal.documents}
-                onClose={() => setDocsModal({ visible: false, documents: [] })}
             />
 
             {/* Header unifié (Grades / Messaging / Timetable) */}
@@ -713,20 +632,7 @@ function HomeworksContentV2() {
                                     dates={upcomingDates}
                                     activeKey={activeUpcomingKey}
                                     onSelectKey={setActiveUpcomingKey}
-                                    allLabel={getAllFilterLabel(
-                                        effectiveUpcomingFilter,
-                                        "À venir"
-                                    )}
-                                    allTone={
-                                        effectiveUpcomingFilter === "eval"
-                                            ? colors.state.warning
-                                            : null
-                                    }
-                                    cycleCount={availableUpcomingFilters.length}
-                                    cycleIndex={availableUpcomingFilters.indexOf(
-                                        effectiveUpcomingFilter
-                                    )}
-                                    onAllPress={cycleUpcomingFilter}
+                                    allLabel="À venir"
                                     homeworksByDate={upcomingData}
                                 />
 
@@ -741,9 +647,8 @@ function HomeworksContentV2() {
                                             : [activeUpcomingKey],
                                         upcomingData,
                                         activeUpcomingKey === ALL_DATES_KEY,
-                                        activeUpcomingKey === ALL_DATES_KEY
-                                            ? effectiveUpcomingFilter
-                                            : "all"
+                                        true,
+                                        activeUpcomingKey !== ALL_DATES_KEY
                                     )}
                                 </ContentFrame>
                             </View>
@@ -797,20 +702,7 @@ function HomeworksContentV2() {
                                     dates={pastQuery.sortedHwDates}
                                     activeKey={activePastKey}
                                     onSelectKey={setActivePastKey}
-                                    allLabel={getAllFilterLabel(
-                                        effectivePastFilter,
-                                        "Tous"
-                                    )}
-                                    allTone={
-                                        effectivePastFilter === "eval"
-                                            ? colors.state.warning
-                                            : null
-                                    }
-                                    cycleCount={availablePastFilters.length}
-                                    cycleIndex={availablePastFilters.indexOf(
-                                        effectivePastFilter
-                                    )}
-                                    onAllPress={cyclePastFilter}
+                                    allLabel="Tous"
                                     showCompletionState={false}
                                     homeworksByDate={pastQuery.homeworksByDate}
                                     onLoadMore={loadMorePast}
@@ -828,99 +720,8 @@ function HomeworksContentV2() {
                                             : [activePastKey],
                                         pastQuery.homeworksByDate,
                                         activePastKey === ALL_DATES_KEY,
-                                        activePastKey === ALL_DATES_KEY
-                                            ? effectivePastFilter
-                                            : "all",
                                         false
                                     )}
-                                </ContentFrame>
-                            </View>
-                        )}
-                    </>
-                )}
-
-                {/* MODE 3 : CONTENUS DE SÉANCE */}
-                {mode === "sessions" && (
-                    <>
-                        {pastQuery.isLoading ? (
-                            <HomeworksSkeleton screenX={screenX} />
-                        ) : pastQuery.sortedSessionDates.length === 0 ? (
-                            <ContentFrame
-                                style={{
-                                    paddingHorizontal: screenX,
-                                    paddingTop: spacing.xl,
-                                    alignItems: "center",
-                                    gap: spacing.smMd,
-                                }}
-                            >
-                                <Text preset="title.md" emphasized align="center">
-                                    Aucun contenu de séance sur les{" "}
-                                    {pastDaysBack} derniers jours
-                                </Text>
-                                <ExpressivePressable
-                                    variant="button"
-                                    onPress={() =>
-                                        setPastDaysBack((d) => d + 7)
-                                    }
-                                    style={{
-                                        minHeight: touchTarget.min,
-                                        paddingHorizontal: spacing.mdLg,
-                                        borderRadius: radius.input,
-                                        backgroundColor: colors.surface.default,
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                    }}
-                                >
-                                    <Text
-                                        preset="label.lg"
-                                        emphasized
-                                        color={colors.brand.primary}
-                                    >
-                                        Charger 7 jours de plus
-                                    </Text>
-                                </ExpressivePressable>
-                            </ContentFrame>
-                        ) : (
-                            <View style={{ gap: spacing.xl }}>
-                                <HomeworkDatesRowV2
-                                    dates={pastQuery.sortedSessionDates}
-                                    activeKey={activeSessionDate}
-                                    onSelectKey={setActiveSessionDate}
-                                    showAllTile={false}
-                                    onLoadMore={loadMorePast}
-                                    isLoadingMore={pastQuery.isFetching}
-                                />
-
-                                <ContentFrame
-                                    style={{
-                                        paddingHorizontal: screenX,
-                                        gap: spacing.tileGap,
-                                    }}
-                                >
-                                    {activeSessions.map((session, idx) => (
-                                        <SessionCardV2
-                                            key={session.id}
-                                            session={session}
-                                            index={idx}
-                                            totalCount={activeSessions.length}
-                                            onOpenDocuments={
-                                                handleOpenDocuments
-                                            }
-                                            onOpenHomework={(s) => {
-                                                const match = (
-                                                    pastQuery.homeworksByDate[
-                                                        s.date
-                                                    ] ?? []
-                                                ).find(
-                                                    (hw) =>
-                                                        hw.id === s.homeworkId
-                                                );
-                                                if (match) {
-                                                    handleOpenDetails(match);
-                                                }
-                                            }}
-                                        />
-                                    ))}
                                 </ContentFrame>
                             </View>
                         )}

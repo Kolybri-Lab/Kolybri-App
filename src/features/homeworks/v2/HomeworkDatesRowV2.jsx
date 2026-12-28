@@ -6,7 +6,7 @@ import { useResponsive } from "@/themes/responsive";
 import { getTintAlpha, motion, radius, spacing } from "@/themes/tokens";
 import { LinearGradient } from "expo-linear-gradient";
 import { Plus } from "lucide-react-native";
-import { memo, useCallback, useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import Animated, {
     useAnimatedStyle,
@@ -27,9 +27,6 @@ const DateTile = memo(function DateTile({
     dayShort,
     isAllTile = false,
     allLabel = "À venir",
-    allTone = null,
-    cycleCount = 0,
-    cycleIndex = 0,
     isEvaluation = false,
     isActive = false,
     allTasksCompleted = false,
@@ -70,12 +67,9 @@ const DateTile = memo(function DateTile({
             : colors.text.secondary;
 
     const showEvalDot = allTasksCompleted && isEvaluation;
-    const showCycleDots = isAllTile && isActive && cycleCount > 1;
-    const accentColor = isAllTile
-        ? (allTone ?? colors.brand.primary)
-        : isEvaluation
-          ? colors.state.warning
-          : colors.brand.primary;
+    const accentColor = isEvaluation
+        ? colors.state.warning
+        : colors.brand.primary;
 
     const tileBg = allTasksCompleted
         ? withAlpha(colors.state.success, isActive ? tint.medium : tint.soft)
@@ -105,60 +99,22 @@ const DateTile = memo(function DateTile({
                         backgroundColor: tileBg,
                         borderRadius: radius.card,
                         paddingHorizontal: spacing.xs,
-                        paddingBottom:
-                            showEvalDot || showCycleDots ? spacing.xs : 0,
+                        paddingBottom: showEvalDot ? spacing.xs : 0,
                     }}
                 >
                     {isAllTile ? (
-                        <>
-                            <Text
-                                preset="title.sm"
-                                emphasized
-                                color={
-                                    isActive
-                                        ? accentColor
-                                        : colors.text.primary
-                                }
-                                oneLine
-                            >
-                                {allLabel}
-                            </Text>
-                            {showCycleDots && (
-                                <View
-                                    style={{
-                                        position: "absolute",
-                                        bottom: spacing.xs + 1,
-                                        flexDirection: "row",
-                                        alignItems: "center",
-                                        gap: 3,
-                                    }}
-                                >
-                                    {Array.from(
-                                        { length: cycleCount },
-                                        (_, i) => (
-                                            <View
-                                                key={i}
-                                                style={{
-                                                    width:
-                                                        i === cycleIndex
-                                                            ? 8
-                                                            : 4,
-                                                    height: 4,
-                                                    borderRadius: radius.pill,
-                                                    backgroundColor:
-                                                        i === cycleIndex
-                                                            ? accentColor
-                                                            : withAlpha(
-                                                                  accentColor,
-                                                                  0.3
-                                                              ),
-                                                }}
-                                            />
-                                        )
-                                    )}
-                                </View>
-                            )}
-                        </>
+                        <Text
+                            preset="title.sm"
+                            emphasized
+                            color={
+                                isActive
+                                    ? colors.brand.primary
+                                    : colors.text.primary
+                            }
+                            oneLine
+                        >
+                            {allLabel}
+                        </Text>
                     ) : (
                         <>
                             <Text preset="title.lg" emphasized color={textColor}>
@@ -196,11 +152,6 @@ export default function HomeworkDatesRowV2({
     activeKey = ALL_DATES_KEY,
     onSelectKey,
     allLabel = "À venir",
-    allTone = null,
-    cycleCount = 0,
-    cycleIndex = 0,
-    onAllPress,
-    showAllTile = true,
     showCompletionState = true,
     homeworksByDate = {},
     onLoadMore,
@@ -210,21 +161,6 @@ export default function HomeworkDatesRowV2({
     const { screenX } = useResponsive();
     const scrollRef = useRef(null);
 
-    const handleScroll = useCallback(
-        (event) => {
-            if (!onLoadMore || isLoadingMore) return;
-            const { layoutMeasurement, contentOffset, contentSize } =
-                event.nativeEvent;
-            if (contentOffset.x <= 0) return;
-            const distanceFromEnd =
-                contentSize.width - (layoutMeasurement.width + contentOffset.x);
-            if (distanceFromEnd < 180) {
-                onLoadMore(true);
-            }
-        },
-        [onLoadMore, isLoadingMore]
-    );
-
     useEffect(() => {
         if (!scrollRef.current || activeKey === ALL_DATES_KEY) return;
         const idx = dates.indexOf(activeKey);
@@ -233,104 +169,8 @@ export default function HomeworkDatesRowV2({
         scrollRef.current.scrollTo({ x: offset, animated: true });
     }, [activeKey, dates]);
 
-    if (!showAllTile) {
-        return (
-            <ScrollView
-                ref={scrollRef}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                onScroll={handleScroll}
-                scrollEventThrottle={100}
-                contentContainerStyle={{
-                    paddingHorizontal: screenX,
-                    gap: spacing.smMd,
-                    paddingTop: spacing.md,
-                    paddingBottom: spacing.xxs,
-                    alignItems: "flex-end",
-                }}
-            >
-                {dates.map((date) => {
-                    const { dayShort, dayNum } = getShortDateParts(date);
-                    const list = Array.isArray(homeworksByDate[date])
-                        ? homeworksByDate[date]
-                        : [];
-                    const isEvaluation = list.some((hw) => hw.isEvaluation);
-                    const allTasksCompleted =
-                        showCompletionState &&
-                        list.length > 0 &&
-                        list.every((hw) => hw.isDone === "done");
-
-                    return (
-                        <DateTile
-                            key={date}
-                            dayNum={dayNum}
-                            dayShort={dayShort.toLowerCase()}
-                            isEvaluation={isEvaluation}
-                            allTasksCompleted={allTasksCompleted}
-                            isActive={activeKey === date}
-                            onPress={() => onSelectKey?.(date)}
-                        />
-                    );
-                })}
-
-                {onLoadMore && (
-                    <View
-                        style={{
-                            width: 64,
-                            height: TOTAL_HEIGHT,
-                            justifyContent: "flex-end",
-                        }}
-                    >
-                        <ExpressivePressable
-                            variant="card"
-                            radiusMorph={false}
-                            disabled={isLoadingMore}
-                            accessibilityRole="button"
-                            accessibilityLabel="Charger 7 jours de plus"
-                            onPress={() => onLoadMore(false)}
-                            style={{
-                                width: 64,
-                                height: BASE_HEIGHT,
-                                borderRadius: radius.card,
-                                backgroundColor: colors.surface.default,
-                                alignItems: "center",
-                                justifyContent: "center",
-                                gap: spacing.xxs,
-                            }}
-                        >
-                            {isLoadingMore ? (
-                                <ActivityIndicator
-                                    size="small"
-                                    color={colors.brand.primary}
-                                />
-                            ) : (
-                                <>
-                                    <Plus
-                                        size={18}
-                                        color={colors.brand.primary}
-                                    />
-                                    <Text
-                                        preset="label.sm"
-                                        color={colors.brand.primary}
-                                    >
-                                        7 j
-                                    </Text>
-                                </>
-                            )}
-                        </ExpressivePressable>
-                    </View>
-                )}
-            </ScrollView>
-        );
-    }
-
     return (
-        <View
-            style={{
-                flexDirection: "row",
-                alignItems: "flex-end",
-            }}
-        >
+        <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
             <View
                 style={{
                     paddingLeft: screenX,
@@ -343,17 +183,8 @@ export default function HomeworkDatesRowV2({
                 <DateTile
                     isAllTile
                     allLabel={allLabel}
-                    allTone={allTone}
-                    cycleCount={cycleCount}
-                    cycleIndex={cycleIndex}
                     isActive={activeKey === ALL_DATES_KEY}
-                    onPress={() => {
-                        if (activeKey === ALL_DATES_KEY && onAllPress) {
-                            onAllPress();
-                        } else {
-                            onSelectKey?.(ALL_DATES_KEY);
-                        }
-                    }}
+                    onPress={() => onSelectKey?.(ALL_DATES_KEY)}
                 />
             </View>
 
@@ -362,8 +193,6 @@ export default function HomeworkDatesRowV2({
                     ref={scrollRef}
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    onScroll={handleScroll}
-                    scrollEventThrottle={100}
                     contentContainerStyle={{
                         paddingLeft: spacing.smMd,
                         paddingRight: screenX,

@@ -348,6 +348,7 @@ export default function HomeworkModalV2({
                             <Switch
                                 value={isEvaluation}
                                 onValueChange={setIsEvaluation}
+                                activeColor={colors.state.warning}
                             />
                         </ExpressivePressable>
                     </ScrollView>

@@ -116,9 +116,10 @@ export async function fetchHomeworksDayV2({ token, date }) {
 
     const matieres = Array.isArray(payload.matieres) ? payload.matieres : [];
     const homeworks = [];
-    const sessions = [];
 
     for (const m of matieres) {
+        if (m.aFaire === undefined) continue;
+
         const subjectColor = getStoreSubjectColor(m.codeMatiere);
         const discipline = {
             name: m.matiere,
@@ -137,45 +138,30 @@ export async function fetchHomeworksDayV2({ token, date }) {
         const hasCourseContent =
             sessionPlainText.length > 0 || sessionDocs.length > 0;
 
-        if (m.aFaire !== undefined) {
-            const hw = createHomework({
-                id: m.id,
-                date,
-                discipline,
-                student: {
-                    class: m.entityLibelle,
-                    classCode: m.entityCode,
-                },
-                isEvaluation: m.interrogation,
-                isDone: m.aFaire?.effectue,
-                returnOnline: m.aFaire?.rendreEnLigne,
-                givenOn: m.aFaire?.donneLe,
-                homeworksContent: {
-                    content: m.aFaire?.contenu,
-                    joinedDocuments: m.aFaire?.documents || [],
-                },
-                courseContent: hasCourseContent ? rawSessionHtml : null,
-            });
-            hw.hasCourseContent = hasCourseContent;
-            hw.decodedHTMLCourseContent = decodedSessionHtml;
-            homeworks.push(hw);
-        }
-
-        if (hasCourseContent) {
-            sessions.push({
-                id: `session-${date}-${m.id ?? m.codeMatiere}`,
-                homeworkId: m.aFaire !== undefined ? m.id : null,
-                date,
-                discipline,
-                htmlContent: decodedSessionHtml,
-                plainText: sessionPlainText,
-                joinedDocuments: sessionDocs,
-                hasHomework: m.aFaire !== undefined,
-            });
-        }
+        const hw = createHomework({
+            id: m.id,
+            date,
+            discipline,
+            student: {
+                class: m.entityLibelle,
+                classCode: m.entityCode,
+            },
+            isEvaluation: m.interrogation,
+            isDone: m.aFaire?.effectue,
+            returnOnline: m.aFaire?.rendreEnLigne,
+            givenOn: m.aFaire?.donneLe,
+            homeworksContent: {
+                content: m.aFaire?.contenu,
+                joinedDocuments: m.aFaire?.documents || [],
+            },
+            courseContent: hasCourseContent ? rawSessionHtml : null,
+        });
+        hw.hasCourseContent = hasCourseContent;
+        hw.decodedHTMLCourseContent = decodedSessionHtml;
+        homeworks.push(hw);
     }
 
-    return { date, homeworks, sessions };
+    return { date, homeworks };
 }
 
 /**
@@ -206,26 +192,21 @@ export function usePastHomeworksV2(token, daysBack = 14, enabled = true) {
                 )
             );
             const homeworksByDate = {};
-            const sessionsByDate = {};
 
             for (const item of settled) {
                 if (item.status !== "fulfilled") continue;
-                const { date, homeworks, sessions } = item.value;
+                const { date, homeworks } = item.value;
                 if (homeworks.length > 0) {
                     homeworksByDate[date] = homeworks;
                 }
-                if (sessions.length > 0) {
-                    sessionsByDate[date] = sessions;
-                }
             }
 
-            return { homeworksByDate, sessionsByDate };
+            return { homeworksByDate };
         },
     });
 
     const colorized = useMemo(() => {
         const hwMap = {};
-        const sessMap = {};
 
         const rawHw = query.data?.homeworksByDate ?? {};
         for (const [date, list] of Object.entries(rawHw)) {
@@ -259,33 +240,13 @@ export function usePastHomeworksV2(token, daysBack = 14, enabled = true) {
             hwMap[custom.date] = [...(hwMap[custom.date] ?? []), colored];
         }
 
-        const rawSess = query.data?.sessionsByDate ?? {};
-        for (const [date, list] of Object.entries(rawSess)) {
-            sessMap[date] = list.map((s) =>
-                s.discipline
-                    ? {
-                          ...s,
-                          discipline: {
-                              ...s.discipline,
-                              color: getStoreSubjectColor(s.discipline.code),
-                          },
-                      }
-                    : s
-            );
-        }
-
         const sortedHwDates = Object.keys(hwMap).sort((a, b) =>
-            b.localeCompare(a)
-        );
-        const sortedSessionDates = Object.keys(sessMap).sort((a, b) =>
             b.localeCompare(a)
         );
 
         return {
             homeworksByDate: hwMap,
-            sessionsByDate: sessMap,
             sortedHwDates,
-            sortedSessionDates,
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [query.data, customHomeworks, datesToFetch, today, isDark, officialVersion]);
@@ -294,58 +255,5 @@ export function usePastHomeworksV2(token, daysBack = 14, enabled = true) {
         ...query,
         ...colorized,
         today,
-    };
-}
-
-/**
- * Fetches a single arbitrary date's session logs (for Seances mode date picker).
- */
-export function useDaySessionsV2(token, date, enabled = true) {
-    const { userId, token: activeToken, isEnabled } = useAccountQueryContext(token);
-    const { isDark, officialVersion } = useSubjectColorDependencies();
-
-    const query = useQuery({
-        queryKey: ["homeworks-v2-day", userId, date],
-        enabled: isEnabled && enabled && Boolean(date),
-        staleTime: 1000 * 60 * 10,
-        queryFn: () => fetchHomeworksDayV2({ token: activeToken, date }),
-    });
-
-    const sessions = useMemo(() => {
-        const list = query.data?.sessions ?? [];
-        return list.map((s) =>
-            s.discipline
-                ? {
-                      ...s,
-                      discipline: {
-                          ...s.discipline,
-                          color: getStoreSubjectColor(s.discipline.code),
-                      },
-                  }
-                : s
-        );
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [query.data, isDark, officialVersion]);
-
-    const homeworks = useMemo(() => {
-        const list = query.data?.homeworks ?? [];
-        return list.map((hw) =>
-            hw.discipline
-                ? {
-                      ...hw,
-                      discipline: {
-                          ...hw.discipline,
-                          color: getStoreSubjectColor(hw.discipline.code),
-                      },
-                  }
-                : hw
-        );
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [query.data, isDark, officialVersion]);
-
-    return {
-        ...query,
-        sessions,
-        homeworks,
     };
 }
