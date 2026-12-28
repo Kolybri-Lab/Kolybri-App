@@ -15,7 +15,7 @@ import {
 } from "@/themes/tokens";
 import { formatDate, formatFrenchDate } from "@/utils/date";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { CalendarDays } from "lucide-react-native";
+import { CalendarDays, Flag } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import {
     KeyboardAvoidingView,
@@ -136,7 +136,7 @@ export default function HomeworkModalV2({
                                 : "Nouveau devoir"}
                         </Text>
                         <Text preset="body.sm" color={colors.text.secondary}>
-                            Enregistré sur ton appareil.
+                            Ajouté localement sur votre appareil.
                         </Text>
                     </View>
 
@@ -148,9 +148,10 @@ export default function HomeworkModalV2({
                         {/* Matière */}
                         <View style={styles.field}>
                             <Text
-                                preset="label.lg"
+                                preset="title.sm"
                                 emphasized
-                                color={colors.text.secondary}
+                                uppercase
+                                color={colors.text.primary}
                             >
                                 Matière
                             </Text>
@@ -225,8 +226,8 @@ export default function HomeworkModalV2({
                                     preset="body.sm"
                                     color={colors.text.secondary}
                                 >
-                                    Ouvre d'abord l'onglet Notes pour charger
-                                    tes matières.
+                                    Ouvrez d'abord l'onglet Notes pour charger
+                                    vos matières.
                                 </Text>
                             )}
                         </View>
@@ -234,9 +235,10 @@ export default function HomeworkModalV2({
                         {/* Date */}
                         <View style={styles.field}>
                             <Text
-                                preset="label.lg"
+                                preset="title.sm"
                                 emphasized
-                                color={colors.text.secondary}
+                                uppercase
+                                color={colors.text.primary}
                             >
                                 Pour le
                             </Text>
@@ -292,9 +294,10 @@ export default function HomeworkModalV2({
                         {/* Contenu */}
                         <View style={styles.field}>
                             <Text
-                                preset="label.lg"
+                                preset="title.sm"
                                 emphasized
-                                color={colors.text.secondary}
+                                uppercase
+                                color={colors.text.primary}
                             >
                                 Contenu
                             </Text>
@@ -342,9 +345,25 @@ export default function HomeworkModalV2({
                                     : colors.surface.muted,
                             }}
                         >
-                            <Text preset="title.sm" emphasized>
-                                Contrôle
-                            </Text>
+                            <View
+                                style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    gap: spacing.smMd,
+                                }}
+                            >
+                                <Flag
+                                    size={iconSize.sm}
+                                    color={
+                                        isEvaluation
+                                            ? colors.state.warning
+                                            : colors.text.secondary
+                                    }
+                                />
+                                <Text preset="title.sm" emphasized>
+                                    Évaluation / Contrôle
+                                </Text>
+                            </View>
                             <Switch
                                 value={isEvaluation}
                                 onValueChange={setIsEvaluation}
@@ -357,13 +376,12 @@ export default function HomeworkModalV2({
                             variant="button"
                             accessibilityRole="button"
                             onPress={onClose}
-                            style={styles.cancelBtn}
+                            style={[
+                                styles.btn,
+                                { backgroundColor: colors.surface.muted },
+                            ]}
                         >
-                            <Text
-                                preset="label.lg"
-                                emphasized
-                                color={colors.text.secondary}
-                            >
+                            <Text preset="label.lg" emphasized>
                                 Annuler
                             </Text>
                         </ExpressivePressable>
@@ -375,7 +393,7 @@ export default function HomeworkModalV2({
                             accessibilityState={{ disabled: !canSubmit }}
                             onPress={handleSubmit}
                             style={[
-                                styles.submitBtn,
+                                styles.btn,
                                 { backgroundColor: colors.brand.primary },
                             ]}
                         >
@@ -422,18 +440,10 @@ const styles = StyleSheet.create({
     },
     footer: {
         flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.sm,
+        gap: spacing.smMd,
         paddingTop: spacing.xs,
     },
-    cancelBtn: {
-        minHeight: touchTarget.comfortable,
-        paddingHorizontal: spacing.md,
-        borderRadius: radius.input,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    submitBtn: {
+    btn: {
         flex: 1,
         minHeight: touchTarget.comfortable,
         borderRadius: radius.input,

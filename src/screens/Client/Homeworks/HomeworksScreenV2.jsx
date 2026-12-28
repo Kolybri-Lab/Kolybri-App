@@ -2,7 +2,6 @@ import { Selector, Text } from "@/components";
 import { KolybriFreeLottie } from "@/components/lottie";
 import { ProgressBar } from "@/components/progression/ProgressBar";
 import { ErrorMascot } from "@/components/svg";
-import { motivationSentences } from "@/constants/features/homeworksConfig";
 import {
     ContentFrame,
     ExpressivePressable,
@@ -22,8 +21,10 @@ import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
+import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
 import {
+    getTintAlpha,
     iconSize,
     radius,
     spacing,
@@ -50,81 +51,21 @@ const MODE_OPTIONS = [
     { id: "sessions", name: "Séances" },
 ];
 
-const ALL_FILTER_CYCLE = ["all", "todo", "eval"];
+const FILTER_OPTIONS = [
+    { id: "all", label: "Tous" },
+    { id: "todo", label: "À faire" },
+    { id: "eval", label: "Contrôles" },
+];
 
-function matchesAllFilter(hw, filterId) {
-    if (filterId === "todo") return hw.isDone === "todo";
-    if (filterId === "eval") return Boolean(hw.isEvaluation);
-    return true;
-}
-
-function getAllFilterLabel(filterId, baseLabel) {
-    if (filterId === "todo") return "À faire";
-    if (filterId === "eval") return "Contrôles";
-    return baseLabel;
-}
-
-function getMotivationBucket(progression) {
-    if (progression === 0) return 0;
-    if (progression < 0.25) return 0.25;
-    if (progression < 0.5) return 0.5;
-    if (progression < 1) return 0.75;
-    return 1;
-}
-
-function DayProgressBanner({ completed, total, date }) {
-    const { colors, components } = useTheme();
-    const progression =
-        total > 0 ? Math.round((completed / total) * 100) / 100 : 0;
-    const bucket = getMotivationBucket(progression);
-
-    const sentence = useMemo(() => {
-        const list = motivationSentences[bucket];
-        if (!Array.isArray(list) || list.length === 0) return "";
-        return list[Math.floor(Math.random() * list.length)];
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [bucket, date]);
-
-    const allDone = total > 0 && completed === total;
-
-    return (
-        <View
-            style={{
-                paddingBottom: spacing.md,
-                gap: spacing.sm,
-            }}
-        >
-            {!!sentence && (
-                <Text
-                    preset="body.lg"
-                    align="center"
-                    color={colors.text.primary}
-                >
-                    {sentence}
-                </Text>
-            )}
-            <ProgressBar
-                progression={progression}
-                minWidth={10}
-                color={
-                    allDone
-                        ? colors.state.success
-                        : components.progressBar.progress
-                }
-                style={{
-                    width: "80%",
-                    height: 14,
-                    alignSelf: "center",
-                    backgroundColor: components.progressBar.track,
-                }}
-            />
-        </View>
-    );
+function applyFilter(list, filter) {
+    if (filter === "todo") return list.filter((hw) => hw.isDone === "todo");
+    if (filter === "eval") return list.filter((hw) => hw.isEvaluation);
+    return list;
 }
 
 function DayProgressRow({ completed, total, label }) {
-    const { colors } = useTheme();
-    const allDone = total > 0 && completed === total;
+    const { colors, components } = useTheme();
+    const progression = total > 0 ? completed / total : 0;
     return (
         <View
             style={{
@@ -144,13 +85,30 @@ function DayProgressRow({ completed, total, label }) {
             >
                 {label}
             </Text>
-            <Text
-                preset="label.sm"
-                emphasized={allDone}
-                color={allDone ? colors.state.success : colors.text.secondary}
+            <View
+                style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: spacing.sm,
+                }}
             >
-                {completed}/{total}
-            </Text>
+                <Text preset="label.sm" color={colors.text.secondary}>
+                    {completed}/{total}
+                </Text>
+                <ProgressBar
+                    progression={progression}
+                    color={
+                        progression === 1
+                            ? colors.state.success
+                            : components.progressBar.progress
+                    }
+                    style={{
+                        backgroundColor: components.progressBar.track,
+                        width: 64,
+                        height: 8,
+                    }}
+                />
+            </View>
         </View>
     );
 }
@@ -180,7 +138,8 @@ function HomeworksSkeleton({ screenX }) {
 
 function HomeworksContentV2() {
     const navigation = useNavigation();
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
     const { screenX, headerBtnSize, ms } = useResponsive();
     const token = useUserStore((state) => state.token);
 
@@ -212,8 +171,7 @@ function HomeworksContentV2() {
     const [activeUpcomingKey, setActiveUpcomingKey] = useState(ALL_DATES_KEY);
     const [activePastKey, setActivePastKey] = useState(ALL_DATES_KEY);
     const [activeSessionDate, setActiveSessionDate] = useState("");
-    const [upcomingFilter, setUpcomingFilter] = useState("all");
-    const [pastFilter, setPastFilter] = useState("all");
+    const [filter, setFilter] = useState("all");
 
     const [modalVisible, setModalVisible] = useState(false);
     const [docsModal, setDocsModal] = useState({
@@ -294,66 +252,38 @@ function HomeworksContentV2() {
             .sort((a, b) => a.localeCompare(b));
     }, [upcomingData]);
 
-    const availableUpcomingFilters = useMemo(() => {
-        const all = upcomingDates.flatMap((d) => upcomingData?.[d] ?? []);
-        const hasTodo = all.some((hw) => hw.isDone === "todo");
-        const hasEval = all.some((hw) => hw.isEvaluation);
-        return ALL_FILTER_CYCLE.filter((id) => {
-            if (id === "todo") return hasTodo;
-            if (id === "eval") return hasEval;
+    const visibleUpcomingHomeworks = useMemo(() => {
+        if (!upcomingData) return [];
+        const dates =
+            activeUpcomingKey === ALL_DATES_KEY
+                ? upcomingDates
+                : [activeUpcomingKey];
+        return dates.flatMap((date) =>
+            Array.isArray(upcomingData[date]) ? upcomingData[date] : []
+        );
+    }, [upcomingData, upcomingDates, activeUpcomingKey]);
+
+    const availableFilterOptions = useMemo(() => {
+        const hasTodo = visibleUpcomingHomeworks.some(
+            (hw) => hw.isDone === "todo"
+        );
+        const hasEval = visibleUpcomingHomeworks.some((hw) => hw.isEvaluation);
+        return FILTER_OPTIONS.filter((opt) => {
+            if (opt.id === "todo") return hasTodo;
+            if (opt.id === "eval") return hasEval;
             return true;
         });
-    }, [upcomingData, upcomingDates]);
+    }, [visibleUpcomingHomeworks]);
 
-    const effectiveUpcomingFilter = availableUpcomingFilters.includes(
-        upcomingFilter
-    )
-        ? upcomingFilter
+    const activeFilter = availableFilterOptions.some((opt) => opt.id === filter)
+        ? filter
         : "all";
 
-    const availablePastFilters = useMemo(() => {
-        const all = pastQuery.sortedHwDates.flatMap(
-            (d) => pastQuery.homeworksByDate[d] ?? []
-        );
-        const hasEval = all.some((hw) => hw.isEvaluation);
-        return ALL_FILTER_CYCLE.filter((id) => {
-            if (id === "todo") return false;
-            if (id === "eval") return hasEval;
-            return true;
-        });
-    }, [pastQuery.sortedHwDates, pastQuery.homeworksByDate]);
-
-    const effectivePastFilter = availablePastFilters.includes(pastFilter)
-        ? pastFilter
-        : "all";
-
-    const cycleUpcomingFilter = useCallback(() => {
-        if (availableUpcomingFilters.length <= 1) return;
-        const idx = availableUpcomingFilters.indexOf(effectiveUpcomingFilter);
-        setUpcomingFilter(
-            availableUpcomingFilters[(idx + 1) % availableUpcomingFilters.length]
-        );
-    }, [availableUpcomingFilters, effectiveUpcomingFilter]);
-
-    const cyclePastFilter = useCallback(() => {
-        if (availablePastFilters.length <= 1) return;
-        const idx = availablePastFilters.indexOf(effectivePastFilter);
-        setPastFilter(
-            availablePastFilters[(idx + 1) % availablePastFilters.length]
-        );
-    }, [availablePastFilters, effectivePastFilter]);
-
     useEffect(() => {
-        if (upcomingFilter !== effectiveUpcomingFilter) {
-            setUpcomingFilter(effectiveUpcomingFilter);
+        if (filter !== activeFilter) {
+            setFilter(activeFilter);
         }
-    }, [upcomingFilter, effectiveUpcomingFilter]);
-
-    useEffect(() => {
-        if (pastFilter !== effectivePastFilter) {
-            setPastFilter(effectivePastFilter);
-        }
-    }, [pastFilter, effectivePastFilter]);
+    }, [filter, activeFilter]);
 
     // Auto-select latest date with sessions when entering Séances mode
     useEffect(() => {
@@ -409,112 +339,72 @@ function HomeworksContentV2() {
             ? activeUpcomingKey
             : upcomingDates[0];
 
-    const renderHomeworkGroups = (
-        datesList,
-        sourceMap,
-        showDateHeader,
-        activeFilter = "all",
-        showProgressBanner = true
-    ) => {
+    const renderHomeworkGroups = (datesList, sourceMap, selectedFilter) => {
+        const isFiltered = selectedFilter !== "all";
         const groups = datesList
             .map((date) => {
                 const all = Array.isArray(sourceMap[date])
                     ? sourceMap[date]
                     : [];
+                const filtered = applyFilter(all, selectedFilter);
                 const completed = all.filter(
                     (hw) => hw.isDone === "done"
                 ).length;
-                const visibleFlags = all.map((hw) =>
-                    matchesAllFilter(hw, activeFilter)
-                );
-                const visibleCount = visibleFlags.filter(Boolean).length;
-                return { date, all, completed, visibleFlags, visibleCount };
+                return { date, all, filtered, completed };
             })
-            .filter((g) => g.all.length > 0);
+            .filter((g) => g.filtered.length > 0);
 
-        const hasAnyVisible = groups.some((g) => g.visibleCount > 0);
+        if (groups.length === 0) {
+            return (
+                <View
+                    style={{
+                        paddingVertical: spacing.xl,
+                        alignItems: "center",
+                        gap: spacing.sm,
+                    }}
+                >
+                    <Text preset="title.md" emphasized align="center">
+                        {isFiltered
+                            ? "Aucun devoir pour ce filtre"
+                            : "Aucun devoir"}
+                    </Text>
+                    <Text
+                        preset="body.sm"
+                        color={colors.text.secondary}
+                        align="center"
+                    >
+                        {isFiltered
+                            ? "Essaie de passer le filtre sur « Tous »."
+                            : "Profite-en pour souffler un peu."}
+                    </Text>
+                </View>
+            );
+        }
 
         return (
-            <View style={{ gap: spacing.lg }}>
-                {!hasAnyVisible && (
-                    <View
-                        style={{
-                            paddingVertical: spacing.xl,
-                            alignItems: "center",
-                            gap: spacing.sm,
-                        }}
-                    >
-                        <Text preset="title.md" emphasized align="center">
-                            Aucun devoir
-                        </Text>
-                        <Text
-                            preset="body.sm"
-                            color={colors.text.secondary}
-                            align="center"
-                        >
-                            Rien de prévu.
-                        </Text>
+            <View style={{ gap: spacing.sectionGap }}>
+                {groups.map(({ date, all, filtered, completed }) => (
+                    <View key={date} style={{ gap: spacing.tileGap }}>
+                        <DayProgressRow
+                            completed={completed}
+                            total={all.length}
+                            label={formatFrenchDate(date)}
+                        />
+                        {filtered.map((hw, idx) => {
+                            const key = hw.customHomeworkMd5Key ?? `${date}-${hw.id}`;
+                            return (
+                                <HomeworkCardV2
+                                    key={key}
+                                    homework={hw}
+                                    index={idx}
+                                    totalCount={filtered.length}
+                                    onToggleDone={handleToggleDone}
+                                    onOpenDetails={handleOpenDetails}
+                                />
+                            );
+                        })}
                     </View>
-                )}
-                {groups.map(
-                    ({ date, all, completed, visibleFlags, visibleCount }) => {
-                        let visibleIdx = 0;
-                        return (
-                            <View
-                                key={date}
-                                style={{
-                                    gap: spacing.tileGap,
-                                    display: visibleCount > 0 ? "flex" : "none",
-                                }}
-                            >
-                                {showDateHeader ? (
-                                    <DayProgressRow
-                                        completed={completed}
-                                        total={all.length}
-                                        label={formatFrenchDate(date)}
-                                    />
-                                ) : showProgressBanner ? (
-                                    <DayProgressBanner
-                                        completed={completed}
-                                        total={all.length}
-                                        date={date}
-                                    />
-                                ) : null}
-                                {all.map((hw, rawIdx) => {
-                                    const isVisible = visibleFlags[rawIdx];
-                                    const cardIdx = isVisible
-                                        ? visibleIdx++
-                                        : 0;
-                                    const key =
-                                        hw.customHomeworkMd5Key ??
-                                        `${date}-${hw.id}`;
-                                    return (
-                                        <View
-                                            key={key}
-                                            style={{
-                                                display: isVisible
-                                                    ? "flex"
-                                                    : "none",
-                                            }}
-                                        >
-                                            <HomeworkCardV2
-                                                homework={hw}
-                                                index={cardIdx}
-                                                totalCount={
-                                                    isVisible ? visibleCount : 1
-                                                }
-                                                onToggleDone={handleToggleDone}
-                                                onOpenDetails={
-                                                    handleOpenDetails
-                                                }
-                                            />
-                                        </View>
-                                    );
-                                })}
-                            </View>
-                        );
-                    }
-                )}
+                ))}
             </View>
         );
     };
@@ -559,7 +449,7 @@ function HomeworksContentV2() {
                         alignItems: "center",
                         justifyContent: "space-between",
                         paddingTop: spacing.md,
-                        paddingBottom: spacing.lg,
+                        paddingBottom: spacing.sm,
                         gap: spacing.smMd,
                     }}
                 >
@@ -627,7 +517,7 @@ function HomeworksContentV2() {
                             >
                                 <ErrorMascot size={ms(240)} />
                                 <Text preset="title.lg" emphasized align="center">
-                                    Chargement impossible
+                                    Impossible de charger les devoirs
                                 </Text>
                                 <Text
                                     preset="body.md"
@@ -697,53 +587,97 @@ function HomeworksContentV2() {
                                     emphasized
                                     align="center"
                                 >
-                                    Aucun devoir
+                                    Pas de devoir ! Tu es libre !
                                 </Text>
                                 <Text
                                     preset="body.md"
                                     color={colors.text.secondary}
                                     align="center"
                                 >
-                                    Rien à faire pour l'instant.
+                                    Un devoir oublié ? Ajoute-le avec le bouton +
+                                    en haut à droite.
                                 </Text>
                             </ContentFrame>
                         ) : (
-                            <View style={{ gap: spacing.xl }}>
+                            <View style={{ gap: spacing.smMd }}>
                                 <HomeworkDatesRowV2
                                     dates={upcomingDates}
                                     activeKey={activeUpcomingKey}
                                     onSelectKey={setActiveUpcomingKey}
-                                    allLabel={getAllFilterLabel(
-                                        effectiveUpcomingFilter,
-                                        "À venir"
-                                    )}
-                                    allTone={
-                                        effectiveUpcomingFilter === "eval"
-                                            ? colors.state.warning
-                                            : null
-                                    }
-                                    cycleCount={availableUpcomingFilters.length}
-                                    cycleIndex={availableUpcomingFilters.indexOf(
-                                        effectiveUpcomingFilter
-                                    )}
-                                    onAllPress={cycleUpcomingFilter}
+                                    allLabel="À venir"
                                     homeworksByDate={upcomingData}
                                 />
 
                                 <ContentFrame
                                     style={{
                                         paddingHorizontal: screenX,
+                                        gap: spacing.md,
                                     }}
                                 >
+                                    {/* Filtres rapides */}
+                                    <View
+                                        style={{
+                                            flexDirection: "row",
+                                            gap: spacing.cardGap,
+                                        }}
+                                    >
+                                        {availableFilterOptions.map((opt) => {
+                                            const active =
+                                                activeFilter === opt.id;
+                                            return (
+                                                <ExpressivePressable
+                                                    key={opt.id}
+                                                    variant="chip"
+                                                    radiusMorph={false}
+                                                    accessibilityRole="button"
+                                                    accessibilityState={{
+                                                        selected: active,
+                                                    }}
+                                                    onPress={() =>
+                                                        setFilter(opt.id)
+                                                    }
+                                                    style={{
+                                                        paddingHorizontal:
+                                                            spacing.smMd,
+                                                        paddingVertical:
+                                                            spacing.xs +
+                                                            spacing.xxs,
+                                                        borderRadius:
+                                                            radius.pill,
+                                                        backgroundColor: active
+                                                            ? withAlpha(
+                                                                  colors.brand
+                                                                      .primary,
+                                                                  tint.soft
+                                                              )
+                                                            : colors.surface
+                                                                  .default,
+                                                    }}
+                                                >
+                                                    <Text
+                                                        preset="label.md"
+                                                        emphasized={active}
+                                                        color={
+                                                            active
+                                                                ? colors.brand
+                                                                      .primary
+                                                                : colors.text
+                                                                      .secondary
+                                                        }
+                                                    >
+                                                        {opt.label}
+                                                    </Text>
+                                                </ExpressivePressable>
+                                            );
+                                        })}
+                                    </View>
+
                                     {renderHomeworkGroups(
                                         activeUpcomingKey === ALL_DATES_KEY
                                             ? upcomingDates
                                             : [activeUpcomingKey],
                                         upcomingData,
-                                        activeUpcomingKey === ALL_DATES_KEY,
-                                        activeUpcomingKey === ALL_DATES_KEY
-                                            ? effectiveUpcomingFilter
-                                            : "all"
+                                        activeFilter
                                     )}
                                 </ContentFrame>
                             </View>
@@ -792,26 +726,12 @@ function HomeworksContentV2() {
                                 </ExpressivePressable>
                             </ContentFrame>
                         ) : (
-                            <View style={{ gap: spacing.xl }}>
+                            <View style={{ gap: spacing.smMd }}>
                                 <HomeworkDatesRowV2
                                     dates={pastQuery.sortedHwDates}
                                     activeKey={activePastKey}
                                     onSelectKey={setActivePastKey}
-                                    allLabel={getAllFilterLabel(
-                                        effectivePastFilter,
-                                        "Tous"
-                                    )}
-                                    allTone={
-                                        effectivePastFilter === "eval"
-                                            ? colors.state.warning
-                                            : null
-                                    }
-                                    cycleCount={availablePastFilters.length}
-                                    cycleIndex={availablePastFilters.indexOf(
-                                        effectivePastFilter
-                                    )}
-                                    onAllPress={cyclePastFilter}
-                                    showCompletionState={false}
+                                    allLabel="Tous"
                                     homeworksByDate={pastQuery.homeworksByDate}
                                     onLoadMore={loadMorePast}
                                     isLoadingMore={pastQuery.isFetching}
@@ -820,6 +740,7 @@ function HomeworksContentV2() {
                                 <ContentFrame
                                     style={{
                                         paddingHorizontal: screenX,
+                                        gap: spacing.md,
                                     }}
                                 >
                                     {renderHomeworkGroups(
@@ -827,11 +748,7 @@ function HomeworksContentV2() {
                                             ? pastQuery.sortedHwDates
                                             : [activePastKey],
                                         pastQuery.homeworksByDate,
-                                        activePastKey === ALL_DATES_KEY,
-                                        activePastKey === ALL_DATES_KEY
-                                            ? effectivePastFilter
-                                            : "all",
-                                        false
+                                        "all"
                                     )}
                                 </ContentFrame>
                             </View>
@@ -881,7 +798,7 @@ function HomeworksContentV2() {
                                 </ExpressivePressable>
                             </ContentFrame>
                         ) : (
-                            <View style={{ gap: spacing.xl }}>
+                            <View style={{ gap: spacing.smMd }}>
                                 <HomeworkDatesRowV2
                                     dates={pastQuery.sortedSessionDates}
                                     activeKey={activeSessionDate}
@@ -897,6 +814,21 @@ function HomeworksContentV2() {
                                         gap: spacing.tileGap,
                                     }}
                                 >
+                                    {!!activeSessionDate && (
+                                        <Text
+                                            preset="title.sm"
+                                            emphasized
+                                            uppercase
+                                            color={colors.text.primary}
+                                            style={{
+                                                paddingHorizontal: spacing.sm,
+                                            }}
+                                        >
+                                            {formatFrenchDate(
+                                                activeSessionDate
+                                            )}
+                                        </Text>
+                                    )}
                                     {activeSessions.map((session, idx) => (
                                         <SessionCardV2
                                             key={session.id}

@@ -5,9 +5,8 @@ import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
-import { getTintAlpha, iconSize, radius, spacing } from "@/themes/tokens";
+import { getTintAlpha, radius, spacing } from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
-import { Paperclip } from "lucide-react-native";
 import { memo, useCallback } from "react";
 import { View } from "react-native";
 
@@ -31,6 +30,11 @@ const HomeworkCardV2 = memo(function HomeworkCardV2({
     const previewText = (
         isCustom ? homework.homeworksContent?.content : homework.plainText
     )?.trim();
+
+    const subtitleParts = [
+        previewText,
+        docs.length > 0 ? `${docs.length} PJ` : null,
+    ].filter(Boolean);
 
     const handleToggleDone = useCallback(() => {
         if (
@@ -59,19 +63,19 @@ const HomeworkCardV2 = memo(function HomeworkCardV2({
             onPress={() => onOpenDetails?.(homework)}
             style={[
                 {
-                    minHeight: previewText ? 64 : 52,
+                    minHeight: subtitleParts.length > 0 ? 64 : 52,
                     paddingHorizontal: cardPadH,
                     paddingVertical: cardPadV,
                     flexDirection: "row",
                     alignItems: "center",
                     gap: spacing.smMd,
-                    backgroundColor: isDone
-                        ? colors.surface.muted
+                    backgroundColor: isCustom
+                        ? withAlpha(colors.brand.primary, tint.soft)
                         : colors.surface.default,
                 },
                 cardRadius,
                 isCustom && {
-                    borderWidth: 1,
+                    borderWidth: 1.5,
                     borderStyle: "dashed",
                     borderColor: withAlpha(colors.brand.primary, tint.border),
                 },
@@ -97,52 +101,30 @@ const HomeworkCardV2 = memo(function HomeworkCardV2({
                         {homework.discipline?.name ?? "Matière"}
                     </SubjectTitle>
 
-                    {docs.length > 0 && (
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                gap: spacing.xxs,
-                                flexShrink: 0,
-                            }}
-                        >
-                            <Paperclip
-                                size={iconSize.xs}
-                                color={colors.text.secondary}
-                            />
-                            <Text
-                                preset="label.sm"
-                                color={colors.text.secondary}
-                            >
-                                {docs.length}
-                            </Text>
-                        </View>
-                    )}
-
                     {isCustom ? (
                         <Pill
-                            variant="tinted"
+                            variant="solid"
                             tone={colors.brand.primary}
                             size="xs"
                         >
                             <Text
                                 preset="label.sm"
                                 emphasized
-                                color={colors.brand.primary}
+                                color={colors.text.onBrand}
                             >
-                                Perso
+                                PERSO
                             </Text>
                         </Pill>
                     ) : homework.isEvaluation ? (
                         <Pill
-                            variant="tinted"
-                            tone={colors.state.warning}
+                            variant="solid"
+                            tone={colors.brand.primary}
                             size="xs"
                         >
                             <Text
                                 preset="label.sm"
                                 emphasized
-                                color={colors.state.warning}
+                                color={colors.text.onBrand}
                             >
                                 Contrôle
                             </Text>
@@ -150,13 +132,13 @@ const HomeworkCardV2 = memo(function HomeworkCardV2({
                     ) : null}
                 </View>
 
-                {!!previewText && (
+                {subtitleParts.length > 0 && (
                     <Text
                         preset="body.sm"
                         color={colors.text.secondary}
-                        numberOfLines={2}
+                        oneLine
                     >
-                        {previewText}
+                        {subtitleParts.join(" · ")}
                     </Text>
                 )}
             </View>

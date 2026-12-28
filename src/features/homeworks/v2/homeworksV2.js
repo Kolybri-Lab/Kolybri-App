@@ -61,7 +61,7 @@ export function buildCustomHomeworkV2({
         discipline: {
             name: discipline.name,
             code: discipline.code,
-            teacher: "Ajouté manuellement",
+            teacher: "Ajouté par vous",
             color: discipline.color,
         },
         homeworksContent: {
