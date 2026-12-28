@@ -649,12 +649,13 @@ export function SimulateGradeModal({
                             variant="button"
                             accessibilityRole="button"
                             onPress={onClose}
-                            style={[
-                                styles.simBtnCancel,
-                                { backgroundColor: colors.surface.muted },
-                            ]}
+                            style={styles.simBtnCancel}
                         >
-                            <Text preset="label.lg" emphasized>
+                            <Text
+                                preset="label.lg"
+                                emphasized
+                                color={colors.text.secondary}
+                            >
                                 Annuler
                             </Text>
                         </ExpressivePressable>
@@ -751,18 +752,22 @@ const styles = StyleSheet.create({
         paddingVertical: spacing.sm,
         borderRadius: radius.pill,
     },
-    simFooter: { flexDirection: "row", gap: spacing.smMd, marginTop: spacing.xs },
+    simFooter: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
+        marginTop: spacing.xs,
+    },
     simBtnCancel: {
-        flex: 1,
-        minHeight: touchTarget.min,
+        minHeight: touchTarget.comfortable,
         borderRadius: radius.input,
-        paddingVertical: spacing.smMd,
+        paddingHorizontal: spacing.md,
         alignItems: "center",
         justifyContent: "center",
     },
     simBtnSubmit: {
-        flex: 1.4,
-        minHeight: touchTarget.min,
+        flex: 1,
+        minHeight: touchTarget.comfortable,
         borderRadius: radius.input,
         paddingVertical: spacing.smMd,
         alignItems: "center",

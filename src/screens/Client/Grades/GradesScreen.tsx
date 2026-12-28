@@ -20,10 +20,8 @@ import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
-import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
 import {
-    getTintAlpha,
     iconSize,
     motion,
     radius,
@@ -31,7 +29,7 @@ import {
     touchTarget,
 } from "@/themes/tokens";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { Lock, Plus, RotateCcw } from "lucide-react-native";
+import { Plus, RotateCcw } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
@@ -65,10 +63,9 @@ const NativeStack = createNativeStackNavigator();
 // GradesContent
 
 function GradesContent() {
-    const { colors, isDark } = useTheme();
-    const tint = getTintAlpha(isDark);
+    const { colors } = useTheme();
     const reducedMotion = useReducedMotion();
-    const { screenX, isCompact, headerBtnSize } = useResponsive();
+    const { screenX, headerBtnSize } = useResponsive();
     const insets = useSafeAreaInsets();
     const hapticLight = useHaptic("light");
     const token = useUserStore((s) => s.token);
@@ -285,29 +282,6 @@ function GradesContent() {
                                 onSelect={handleSelectPeriod}
                             />
                         ) : null}
-                        {activePeriod.isClosed && !activePeriod.isAnnual ? (
-                            <View
-                                style={[
-                                    styles.headerClosedBadge,
-                                    { backgroundColor: colors.surface.default },
-                                ]}
-                            >
-                                <Lock
-                                    size={iconSize.xs}
-                                    color={colors.text.secondary}
-                                />
-                                {!isCompact ? (
-                                    <Text
-                                        preset="label.sm"
-                                        emphasized
-                                        color={colors.text.secondary}
-                                        oneLine
-                                    >
-                                        Clôturée
-                                    </Text>
-                                ) : null}
-                            </View>
-                        ) : null}
                     </View>
 
                     <View style={styles.headerActions}>
@@ -342,11 +316,6 @@ function GradesContent() {
                                                 height: headerBtnSize,
                                                 backgroundColor:
                                                     colors.surface.default,
-                                                borderWidth: 1,
-                                                borderColor: withAlpha(
-                                                    colors.state.warning,
-                                                    tint.border
-                                                ),
                                             },
                                         ]}
                                     >
@@ -528,6 +497,16 @@ function GradesContent() {
                             );
                         })}
                     </View>
+                    {activePeriod.isClosed && !activePeriod.isAnnual ? (
+                        <Text
+                            preset="body.sm"
+                            align="center"
+                            color={colors.text.secondary}
+                            style={styles.closedFooter}
+                        >
+                            Période clôturée
+                        </Text>
+                    ) : null}
                 </ContentFrame>
             </ScrollView>
 
@@ -609,8 +588,8 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "space-between",
         gap: spacing.sm,
-        marginTop: spacing.mdLg,
-        marginBottom: spacing.heroGap,
+        marginTop: spacing.md,
+        marginBottom: spacing.lg,
     },
     headerSelectorWrap: {
         flex: 1,
@@ -618,15 +597,6 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.sm,
-    },
-    headerClosedBadge: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.xs,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-        borderRadius: radius.pill,
-        flexShrink: 0,
     },
     headerActions: {
         flexDirection: "row",
@@ -656,9 +626,8 @@ const styles = StyleSheet.create({
     scrollContent: {
         paddingBottom: spacing.xl,
     },
-    dateCalculFooter: {
-        marginTop: spacing.sectionGap,
-        opacity: 0.72,
+    closedFooter: {
+        marginTop: spacing.lg,
     },
 
     // Groups & Cards
@@ -669,7 +638,7 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         alignItems: "baseline",
         paddingHorizontal: spacing.sm,
-        marginTop: spacing.sectionGap,
+        marginTop: spacing.lg,
     },
     groupHeaderFirst: { marginTop: 0 },
     groupAvgRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },

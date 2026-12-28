@@ -1,5 +1,4 @@
 import { Text } from "@/components/core";
-import { Person } from "@/components/svg";
 import {
     ExpressivePressable,
     Pill,
@@ -29,7 +28,7 @@ import {
     spacing,
     touchTarget,
 } from "@/themes/tokens";
-import { FileText, Plus } from "lucide-react-native";
+import { Plus } from "lucide-react-native";
 import {
     memo,
     useCallback,
@@ -271,7 +270,8 @@ export const DisciplineCard = memo(function DisciplineCard({
             : discipline.teachers.length === 1
               ? discipline.teachers[0]
               : `${discipline.teachers[0]} +${discipline.teachers.length - 1}`;
-    const gradesCountText = String(discipline.grades.length);
+    const gradesCount = discipline.grades.length;
+    const gradesCountText = `${gradesCount} note${gradesCount > 1 ? "s" : ""}`;
 
     const hasHeaderExtras =
         discipline.subDisciplines.length > 0 ||
@@ -320,11 +320,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                     style={({ pressed }) => [
                         styles.discHeaderCard,
                         {
-                            paddingLeft: cardPadH,
-                            paddingRight: Math.max(
-                                spacing.sm,
-                                cardPadH - spacing.xs
-                            ),
+                            paddingHorizontal: cardPadH,
                             paddingVertical: cardPadV,
                             opacity:
                                 Platform.OS === "ios" && pressed ? 0.92 : 1,
@@ -370,64 +366,51 @@ export const DisciplineCard = memo(function DisciplineCard({
 
                         <View style={styles.discMetaRow}>
                             {teacherText ? (
-                                <View style={styles.discMetaItem}>
-                                    <Person
-                                        fill={colors.text.secondary}
-                                        size={iconSize.xs}
-                                    />
+                                <>
                                     <Text
                                         preset="body.sm"
                                         color={colors.text.secondary}
                                         oneLine
+                                        style={styles.discMetaTeacher}
                                     >
                                         {teacherText}
                                     </Text>
-                                </View>
+                                    <Text
+                                        preset="body.sm"
+                                        color={colors.text.raised}
+                                    >
+                                        ·
+                                    </Text>
+                                </>
                             ) : null}
-                            <View style={styles.discMetaItem}>
-                                <FileText
-                                    color={colors.text.secondary}
-                                    size={iconSize.xs}
-                                    strokeWidth={2.2}
-                                />
-                                <Text
-                                    preset="body.sm"
-                                    color={colors.text.secondary}
-                                    oneLine
-                                >
-                                    {gradesCountText}
-                                </Text>
-                            </View>
+                            <Text
+                                preset="body.sm"
+                                color={colors.text.secondary}
+                                oneLine
+                            >
+                                {gradesCountText}
+                            </Text>
                         </View>
                     </View>
 
-                    <View style={styles.discAvgStack}>
-                        <View
-                            style={[
-                                styles.discAvgChip,
-                                {
-                                    minWidth: avgChipMinW,
-                                    backgroundColor: hasAverage
-                                        ? withAlpha(
-                                              discipline.color,
-                                              tint.soft
-                                          )
-                                        : colors.surface.muted,
-                                },
-                            ]}
+                    <View
+                        style={[
+                            styles.discAvgStack,
+                            { minWidth: avgChipMinW },
+                        ]}
+                    >
+                        <Text
+                            preset="title.lg"
+                            emphasized
+                            align="right"
+                            color={
+                                hasAverage
+                                    ? discipline.color
+                                    : colors.text.raised
+                            }
                         >
-                            <Text
-                                preset="title.md"
-                                emphasized
-                                color={
-                                    hasAverage
-                                        ? discipline.color
-                                        : colors.text.raised
-                                }
-                            >
-                                {formatGrade(discipline.realAverage)}
-                            </Text>
-                        </View>
+                            {formatGrade(discipline.realAverage)}
+                        </Text>
                     </View>
                 </Pressable>
 
@@ -867,25 +850,14 @@ const styles = StyleSheet.create({
     discAvgStack: {
         alignItems: "flex-end",
         justifyContent: "center",
-        gap: spacing.xs,
         flexShrink: 0,
-    },
-    discAvgChip: {
-        minWidth: 64,
-        paddingHorizontal: spacing.smMd,
-        paddingVertical: spacing.xs,
-        borderRadius: radius.pill,
-        alignItems: "center",
     },
     discMetaRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: spacing.smMd,
+        gap: spacing.sm,
     },
-    discMetaItem: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.xs,
+    discMetaTeacher: {
         flexShrink: 1,
     },
     discHeaderExtras: {

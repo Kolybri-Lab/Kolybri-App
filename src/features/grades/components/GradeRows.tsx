@@ -75,7 +75,9 @@ export const GradeRow = memo(function GradeRow({
                     paddingVertical: cardPadV,
                     backgroundColor: isStreakUp
                         ? withAlpha(colors.state.streak, tint.soft)
-                        : colors.surface.default,
+                        : grade.notSignificant
+                          ? colors.surface.muted
+                          : colors.surface.default,
                 },
             ]}
         >

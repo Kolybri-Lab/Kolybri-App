@@ -11,7 +11,7 @@ import {
     spacing,
     touchTarget,
 } from "@/themes/tokens";
-import { FileCheck2, FileText, Sparkles } from "lucide-react-native";
+import { FileCheck2, FileText } from "lucide-react-native";
 import { memo } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { renderGradeBadgeIcon } from "./gradeBadgeIcons";
@@ -239,10 +239,9 @@ export const GradeDetailBody = memo(function GradeDetailBody({
             {hasClassStats ? (
                 <View style={styles.detailSection}>
                     <Text
-                        preset="title.sm"
+                        preset="label.lg"
                         emphasized
-                        uppercase
-                        color={colors.text.primary}
+                        color={colors.text.secondary}
                         style={styles.detailCardHeading}
                     >
                         Position dans la classe
@@ -321,10 +320,9 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                         ]}
                     >
                         <Text
-                            preset="title.sm"
+                            preset="label.lg"
                             emphasized
-                            uppercase
-                            color={colors.text.primary}
+                            color={colors.text.secondary}
                         >
                             Commentaire
                         </Text>
@@ -353,16 +351,12 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                     },
                                 ]}
                             >
-                                <Sparkles
-                                    size={iconSize.xs}
-                                    color={colors.brand.primary}
-                                />
                                 <Text
                                     preset="label.sm"
                                     emphasized
                                     color={colors.brand.primary}
                                 >
-                                    QCM : {grade.qcmTitle}
+                                    QCM · {grade.qcmTitle}
                                 </Text>
                             </View>
                         ) : null}
@@ -411,10 +405,9 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                     ]}
                 >
                     <Text
-                        preset="title.sm"
+                        preset="label.lg"
                         emphasized
-                        uppercase
-                        color={colors.text.primary}
+                        color={colors.text.secondary}
                     >
                         Compétences évaluées ({grade.skills.length})
                     </Text>

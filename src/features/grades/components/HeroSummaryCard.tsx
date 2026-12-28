@@ -9,11 +9,9 @@ import {
 } from "@/features/grades";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
-import { useResponsive } from "@/themes/responsive";
-import { getTintAlpha, iconSize, radius, spacing } from "@/themes/tokens";
-import { Calendar, Lock } from "lucide-react-native";
+import { iconSize, spacing } from "@/themes/tokens";
 import { memo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 export interface HeroSummaryCardProps {
     period: Period;
@@ -28,9 +26,7 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
     simulatedStreak,
     streakDelta,
 }: HeroSummaryCardProps) {
-    const { colors, isDark } = useTheme();
-    const tint = getTintAlpha(isDark);
-    const { isCompact, cardPadH, cardPadV } = useResponsive();
+    const { colors } = useTheme();
     const hasSims =
         periodProjection.simCount > 0 && periodProjection.simulated !== null;
     const simDelta = periodProjection.delta;
@@ -62,41 +58,21 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
 
     return (
         <View style={styles.heroStack}>
-            <View
-                style={[
-                    styles.heroCard,
-                    {
-                        backgroundColor: colors.surface.default,
-                        paddingHorizontal: cardPadH,
-                        paddingVertical: cardPadV,
-                    },
-                ]}
-            >
-                <View style={styles.heroAverageCol}>
-                    <Text
-                        preset="label.md"
-                        emphasized
-                        uppercase
-                        color={colors.text.secondary}
-                        oneLine
-                    >
-                        Moyenne générale
-                    </Text>
-                    <View style={styles.heroValueRow}>
-                        <View style={styles.morphShrink}>
-                            <MorphingText
-                                preset="headline.lg"
-                                emphasized
-                                color={
-                                    period.realGeneralAverage !== null
-                                        ? colors.brand.primary
-                                        : colors.text.secondary
-                                }
-                                value={formatGrade(period.realGeneralAverage)}
-                            />
-                        </View>
+            <View style={styles.duoRow}>
+                <View style={styles.statCol}>
+                    <View style={styles.valueRow}>
+                        <MorphingText
+                            preset="headline.lg"
+                            emphasized
+                            color={
+                                period.realGeneralAverage !== null
+                                    ? colors.text.primary
+                                    : colors.text.secondary
+                            }
+                            value={formatGrade(period.realGeneralAverage)}
+                        />
                         {hasSims ? (
-                            <Pill variant="tinted" tone={simColor} size="sm">
+                            <Pill variant="tinted" tone={simColor} size="xs">
                                 <Text
                                     preset="label.sm"
                                     emphasized
@@ -110,28 +86,29 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
                             </Pill>
                         ) : null}
                     </View>
+                    <Text preset="body.sm" color={colors.text.secondary}>
+                        Moyenne
+                    </Text>
                 </View>
 
                 <View
-                    accessibilityLabel={`Streak ${period.globalStreakScore}`}
-                    style={styles.heroStreakCol}
+                    style={[
+                        styles.divider,
+                        { backgroundColor: withAlpha(colors.text.primary, 0.14) },
+                    ]}
+                />
+
+                <View
+                    accessibilityLabel={`Série ${period.globalStreakScore}`}
+                    style={styles.statCol}
                 >
-                    <View
-                        style={[
-                            styles.heroStreakPill,
-                            {
-                                backgroundColor: hasStreak
-                                    ? withAlpha(colors.state.streak, tint.soft)
-                                    : colors.surface.muted,
-                            },
-                        ]}
-                    >
+                    <View style={styles.valueRow}>
                         <SimpleFlamme
                             size={iconSize.md}
                             color={hasStreak ? "orange" : "gray"}
                         />
                         <Text
-                            preset="title.lg"
+                            preset="headline.lg"
                             emphasized
                             color={
                                 hasStreak ? amberText : colors.text.secondary
@@ -139,182 +116,66 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
                         >
                             {period.globalStreakScore}
                         </Text>
-                    </View>
-                    {hasStreakSim ? (
-                        <Pill
-                            variant="tinted"
-                            tone={streakSimColor}
-                            size="xs"
-                        >
-                            <Text
-                                preset="label.sm"
-                                emphasized
-                                color={streakSimColor}
+                        {hasStreakSim ? (
+                            <Pill
+                                variant="tinted"
+                                tone={streakSimColor}
+                                size="xs"
                             >
-                                {`→ ${simulatedStreak}`}
-                            </Text>
-                        </Pill>
-                    ) : null}
+                                <Text
+                                    preset="label.sm"
+                                    emphasized
+                                    color={streakSimColor}
+                                >
+                                    {`→ ${simulatedStreak}`}
+                                </Text>
+                            </Pill>
+                        ) : null}
+                    </View>
+                    <Text preset="body.sm" color={colors.text.secondary}>
+                        Série
+                    </Text>
                 </View>
             </View>
 
             {councilLabel ? (
-                <View
-                    accessibilityLabel={`Conseil de classe le ${councilLabel}${period.headTeachers.length > 0 ? `, professeur principal ${period.headTeachers.join(", ")}` : ""}`}
-                    style={[
-                        styles.councilBar,
-                        {
-                            paddingHorizontal: cardPadH,
-                            paddingVertical: cardPadV,
-                            backgroundColor: colors.surface.default,
-                        },
-                    ]}
+                <Text
+                    preset="body.sm"
+                    align="center"
+                    color={colors.text.secondary}
                 >
-                    <View style={styles.councilLeft}>
-                        <View
-                            style={[
-                                styles.councilIconWrap,
-                                {
-                                    borderRadius: Math.max(
-                                        radius.tile,
-                                        radius.card - cardPadV
-                                    ),
-                                    backgroundColor: withAlpha(
-                                        colors.brand.primary,
-                                        tint.soft
-                                    ),
-                                },
-                            ]}
-                        >
-                            <Calendar
-                                size={iconSize.sm}
-                                color={colors.brand.primary}
-                            />
-                        </View>
-                        <View style={styles.flexOne}>
-                            <Text preset="title.sm" emphasized oneLine>
-                                Conseil le {councilLabel}
-                            </Text>
-                            {period.headTeachers.length > 0 ? (
-                                <Text
-                                    preset="label.sm"
-                                    color={colors.text.secondary}
-                                    oneLine
-                                >
-                                    PP : {period.headTeachers.join(", ")}
-                                </Text>
-                            ) : null}
-                        </View>
-                    </View>
-
-                    <Pressable
-                        disabled
-                        hitSlop={4}
-                        accessibilityRole="button"
-                        accessibilityState={{ disabled: true }}
-                        accessibilityLabel="Bilan du conseil bientôt disponible"
-                        style={[
-                            styles.bilanDisabledBtn,
-                            isCompact && styles.bilanDisabledBtnCompact,
-                            {
-                                backgroundColor: colors.surface.muted,
-                                borderColor: colors.border.subtle,
-                            },
-                        ]}
-                    >
-                        <Lock
-                            size={iconSize.xs}
-                            color={colors.text.secondary}
-                        />
-                        {!isCompact ? (
-                            <Text
-                                preset="label.md"
-                                emphasized
-                                color={colors.text.secondary}
-                            >
-                                Bilan
-                            </Text>
-                        ) : null}
-                    </Pressable>
-                </View>
+                    Conseil le {councilLabel}
+                </Text>
             ) : null}
         </View>
     );
 });
 
 const styles = StyleSheet.create({
-    flexOne: { flex: 1 },
-    heroStack: { gap: spacing.smMd, marginBottom: spacing.heroGap },
-    heroCard: {
-        width: "100%",
-        flexDirection: "row",
+    heroStack: {
         alignItems: "center",
-        justifyContent: "space-between",
-        gap: spacing.smMd,
-        borderRadius: radius.card,
+        paddingVertical: spacing.xs,
+        marginBottom: spacing.lg,
+        gap: spacing.sm,
     },
-    heroAverageCol: {
-        flex: 1,
-        minWidth: 0,
+    duoRow: {
+        flexDirection: "row",
+        alignItems: "stretch",
+        justifyContent: "center",
+        gap: spacing.lg,
+    },
+    statCol: {
+        alignItems: "center",
         justifyContent: "center",
         gap: spacing.xxs,
     },
-    heroValueRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        flexWrap: "wrap",
-        gap: spacing.sm,
-    },
-    heroStreakCol: {
-        alignItems: "flex-end",
-        gap: spacing.xs,
-        flexShrink: 0,
-    },
-    heroStreakPill: {
+    valueRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.xs,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-        borderRadius: radius.pill,
     },
-    morphShrink: { flexShrink: 1, alignSelf: "center" },
-    councilBar: {
-        borderRadius: radius.card,
-        padding: spacing.smMd,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: spacing.smMd,
-    },
-    councilLeft: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.smMd,
-        minWidth: 0,
-    },
-    // Concentric radius: card (20) - padding (12) = 8 (radius.sm)
-    councilIconWrap: {
-        width: 32,
-        height: 32,
-        borderRadius: radius.sm,
-        alignItems: "center",
-        justifyContent: "center",
-        flexShrink: 0,
-    },
-    bilanDisabledBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.xs,
-        paddingHorizontal: spacing.smMd,
-        paddingVertical: spacing.sm,
-        borderRadius: radius.pill,
-        borderWidth: 1,
-        opacity: 0.55,
-        flexShrink: 0,
-    },
-    bilanDisabledBtnCompact: {
-        paddingHorizontal: spacing.sm,
+    divider: {
+        width: StyleSheet.hairlineWidth * 2,
+        marginVertical: spacing.xs,
     },
 });
