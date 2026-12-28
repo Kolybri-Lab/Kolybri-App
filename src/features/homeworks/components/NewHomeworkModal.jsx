@@ -140,9 +140,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
             content: homeworkDatas.content.trim(),
             discipline: disciplinePayload,
         };
-        updatedHomework["md5Key"] = MD5(
-            JSON.stringify(updatedHomework)
-        ).toString();
+        updatedHomework["md5Key"] = MD5(JSON.stringify(updatedHomework)).toString();
         dispatch({ type: "CREATE_NEW_HOMEWORK", payload: updatedHomework });
     };
 
@@ -269,10 +267,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                             gap: 8,
                         }}
                     >
-                        <CalendarDays
-                            size={18}
-                            color={colors.text.secondary}
-                        />
+                        <CalendarDays size={18} color={colors.text.secondary} />
                         <View style={{ flex: 1, alignItems: "flex-start" }}>
                             <Selector
                                 type="dateselector"
@@ -293,8 +288,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                             contentContainerStyle={{ gap: 8 }}
                         >
                             {subjects.map((subject) => {
-                                const isSelected =
-                                    subject.code === selectedCode;
+                                const isSelected = subject.code === selectedCode;
                                 const dotColor = isDark
                                     ? subject.color.dark
                                     : subject.color.light;
@@ -302,9 +296,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                                 return (
                                     <Pressable
                                         key={subject.code}
-                                        onPress={() =>
-                                            setSelectedCode(subject.code)
-                                        }
+                                        onPress={() => setSelectedCode(subject.code)}
                                         style={({ pressed }) => ({
                                             flexDirection: "row",
                                             alignItems: "center",
@@ -330,11 +322,7 @@ export default function NewHomeworkModal({ visible, defaultDate }) {
                                         )}
                                         <Text
                                             preset="control.sm"
-                                            weight={
-                                                isSelected
-                                                    ? "bold"
-                                                    : "medium"
-                                            }
+                                            weight={isSelected ? "bold" : "medium"}
                                             color={
                                                 isSelected
                                                     ? colors.text.onBrand

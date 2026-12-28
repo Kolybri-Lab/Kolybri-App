@@ -56,27 +56,20 @@ export function getWidthScale(width: number): number {
  */
 export function getTextWidthScale(width: number): number {
     if (width <= BASE_WIDTH) return 1;
-    return Math.min(
-        TEXT_MAX_SCALE,
-        1 + ((width - BASE_WIDTH) / BASE_WIDTH) * 0.5
-    );
+    return Math.min(TEXT_MAX_SCALE, 1 + ((width - BASE_WIDTH) / BASE_WIDTH) * 0.5);
 }
 
 export function useTextScale(): number {
     const window = useWindowDimensions();
     const devPresetIndex = useDevViewportStore((s) => s.presetIndex);
     const devWidth = __DEV__
-        ? DEV_VIEWPORT_PRESETS[devPresetIndex]?.width ?? null
+        ? (DEV_VIEWPORT_PRESETS[devPresetIndex]?.width ?? null)
         : null;
     const width = devWidth ?? window.width;
     return useMemo(() => getTextWidthScale(width), [width]);
 }
 
-export function moderateScale(
-    size: number,
-    width: number,
-    factor = 0.35
-): number {
+export function moderateScale(size: number, width: number, factor = 0.35): number {
     const scaled = size * getWidthScale(width);
     return Math.round(size + (scaled - size) * factor);
 }
@@ -85,7 +78,7 @@ export function useResponsive() {
     const window = useWindowDimensions();
     const devPresetIndex = useDevViewportStore((s) => s.presetIndex);
     const devWidth = __DEV__
-        ? DEV_VIEWPORT_PRESETS[devPresetIndex]?.width ?? null
+        ? (DEV_VIEWPORT_PRESETS[devPresetIndex]?.width ?? null)
         : null;
 
     const width = devWidth ?? window.width;
@@ -116,20 +109,8 @@ export function useResponsive() {
               ? spacing.mdLg
               : spacing.md;
         const cardPadV = isLarge || isTablet ? spacing.md : spacing.smMd;
-        const heroCardMinH = isCompact
-            ? 52
-            : isTablet
-              ? 64
-              : isLarge
-                ? 60
-                : 56;
-        const avgChipMinW = isCompact
-            ? 56
-            : isTablet
-              ? 72
-              : isLarge
-                ? 68
-                : 64;
+        const heroCardMinH = isCompact ? 52 : isTablet ? 64 : isLarge ? 60 : 56;
+        const avgChipMinW = isCompact ? 56 : isTablet ? 72 : isLarge ? 68 : 64;
         const headerBtnSize = isLarge || isTablet ? 44 : 40;
         const columns = isTablet ? 8 : 4;
         const gutter = isCompact ? spacing.smMd : spacing.md;

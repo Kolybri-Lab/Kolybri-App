@@ -154,7 +154,10 @@ export function applyStreaksToDisciplines(
     return Math.max(0, globalStreak);
 }
 
-export function applyBadgesToDisciplines(disciplines: Discipline[], targetScale: number): void {
+export function applyBadgesToDisciplines(
+    disciplines: Discipline[],
+    targetScale: number
+): void {
     for (const d of disciplines) {
         const avg = d.realAverage;
         for (const g of d.grades) {
@@ -164,8 +167,7 @@ export function applyBadgesToDisciplines(disciplines: Discipline[], targetScale:
             }
             const badges: GradeBadgeId[] = [];
             const val = g.numericValue;
-            const norm =
-                g.outOf > 0 ? round2((val / g.outOf) * targetScale) : null;
+            const norm = g.outOf > 0 ? round2((val / g.outOf) * targetScale) : null;
 
             if (g.actionOnStreak === "up") badges.push("up_the_streak");
             if (g.outOf > 0 && val === g.outOf) badges.push("max_grade");

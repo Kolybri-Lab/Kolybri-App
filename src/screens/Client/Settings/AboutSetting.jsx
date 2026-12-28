@@ -68,7 +68,9 @@ export default function AboutScreen({ route }) {
                 </View>
             </View>
 
-            <View style={{ gap: spacing.tileGap, flex: 1, justifyContent: "center" }}>
+            <View
+                style={{ gap: spacing.tileGap, flex: 1, justifyContent: "center" }}
+            >
                 <Text
                     preset="title.sm"
                     emphasized
@@ -90,12 +92,19 @@ export default function AboutScreen({ route }) {
                             source={{
                                 uri: "https://avatars.githubusercontent.com/u/187793762?v=4",
                             }}
-                            style={{ width: 32, height: 32, borderRadius: radius.pill }}
+                            style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: radius.pill,
+                            }}
                         />
                     }
                     onPress={() => openUrl("https://github.com/as2pick")}
                 >
-                    <Link size={iconSize.md} fill={withAlpha(colors.text.primary, 0.3)} />
+                    <Link
+                        size={iconSize.md}
+                        fill={withAlpha(colors.text.primary, 0.3)}
+                    />
                 </Section>
                 <Section
                     index={1}
@@ -106,12 +115,19 @@ export default function AboutScreen({ route }) {
                             source={{
                                 uri: "https://avatars.githubusercontent.com/u/208399537?v=4",
                             }}
-                            style={{ width: 32, height: 32, borderRadius: radius.pill }}
+                            style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: radius.pill,
+                            }}
                         />
                     }
                     onPress={() => openUrl("https://github.com/Lucilus78")}
                 >
-                    <Link size={iconSize.md} fill={withAlpha(colors.text.primary, 0.3)} />
+                    <Link
+                        size={iconSize.md}
+                        fill={withAlpha(colors.text.primary, 0.3)}
+                    />
                 </Section>
                 <Text
                     preset="title.sm"
@@ -180,8 +196,7 @@ export default function AboutScreen({ route }) {
                             icon={<Person size={20} fill={colors.text.primary} />}
                             onPress={() =>
                                 navigation.navigate(
-                                    routesNames.settings.about_settings
-                                        .contributors,
+                                    routesNames.settings.about_settings.contributors,
                                     { label: "Contributeurs" }
                                 )
                             }
@@ -241,14 +256,10 @@ export default function AboutScreen({ route }) {
                     étudiants français avec
                 </Text>
                 <Heart fill={"hsl(0, 70%, 60%)"} color={"transparent"} size={28} />
-                <Text
-                    preset="label.sm"
-                    color={withAlpha(colors.text.primary, 0.25)}
-                >
+                <Text preset="label.sm" color={withAlpha(colors.text.primary, 0.25)}>
                     mais genre vrm ;-)
                 </Text>
             </SafeAreaView>
         </SettingSectionLayout>
     );
 }
-

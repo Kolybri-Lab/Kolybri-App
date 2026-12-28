@@ -55,4 +55,3 @@ export function initLogger(): void {
 }
 
 export default logger;
-

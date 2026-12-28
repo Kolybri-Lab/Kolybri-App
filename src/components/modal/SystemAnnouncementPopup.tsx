@@ -120,25 +120,15 @@ const ChangeRow = memo(function ChangeRow({
     mutedSurface: string;
     secondaryText: string;
 }) {
-    const badgeStyle = getChangeBadgeStyle(
-        change.type,
-        mutedSurface,
-        secondaryText
-    );
+    const badgeStyle = getChangeBadgeStyle(change.type, mutedSurface, secondaryText);
     return (
         <View style={styles.changeRow}>
-            <View
-                style={[styles.changeBadge, { backgroundColor: badgeStyle.bg }]}
-            >
+            <View style={[styles.changeBadge, { backgroundColor: badgeStyle.bg }]}>
                 <Text preset="label.sm" emphasized color={badgeStyle.text}>
                     {badgeStyle.label}
                 </Text>
             </View>
-            <Text
-                preset="body.sm"
-                color={secondaryText}
-                style={styles.flexOne}
-            >
+            <Text preset="body.sm" color={secondaryText} style={styles.flexOne}>
                 {change.text}
             </Text>
         </View>
@@ -199,12 +189,7 @@ export function SystemPopupCard({
     return (
         <View style={[styles.container, { maxWidth: modalMaxW }, containerStyle]}>
             {topVisual}
-            <View
-                style={[
-                    styles.card,
-                    { backgroundColor: colors.surface.default },
-                ]}
-            >
+            <View style={[styles.card, { backgroundColor: colors.surface.default }]}>
                 {icon ? <View style={styles.iconContainer}>{icon}</View> : null}
 
                 <Text
@@ -242,7 +227,11 @@ export function SystemPopupCard({
                     <ScrollView
                         style={[
                             styles.bodyScroll,
-                            { marginBottom: errorMessage ? spacing.smMd : spacing.lg },
+                            {
+                                marginBottom: errorMessage
+                                    ? spacing.smMd
+                                    : spacing.lg,
+                            },
                         ]}
                         contentContainerStyle={[
                             styles.bodyContent,
@@ -329,10 +318,7 @@ export function SystemPopupCard({
                         hitSlop={spacing.sm}
                         style={styles.secondaryButton}
                     >
-                        <Text
-                            preset="label.lg"
-                            color={colors.text.secondary}
-                        >
+                        <Text preset="label.lg" color={colors.text.secondary}>
                             {secondaryLabel}
                         </Text>
                     </ExpressivePressable>

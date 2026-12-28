@@ -50,7 +50,10 @@ export async function fetchHomeworksRaw({
         });
     }
     // École Directe renvoie parfois [] quand il n'y a aucun devoir
-    if (Array.isArray(homeworksResponse.data) && homeworksResponse.data.length === 0) {
+    if (
+        Array.isArray(homeworksResponse.data) &&
+        homeworksResponse.data.length === 0
+    ) {
         return {};
     }
     validateApiHomeworksOverview(homeworksResponse.data);
@@ -92,7 +95,9 @@ export async function homeworksDetails({
     token: string;
     date: string;
 }): Promise<{ date: string; disciplines: any[] }> {
-    const homeworksDetailsResponse = await fetchApi<FetchApiResponse<ApiHomeworksDetailsResponse>>(
+    const homeworksDetailsResponse = await fetchApi<
+        FetchApiResponse<ApiHomeworksDetailsResponse>
+    >(
         `https://api.ecoledirecte.com/v3/Eleves/{USER_ID}/cahierdetexte/${date}.awp?verbe=get&{API_VERSION}`,
         { headers: { "X-Token": token }, method: "POST" }
     );
@@ -114,10 +119,7 @@ export async function homeworksDetails({
     };
 }
 
-function formatHomeworksDetails(
-    grade: ApiHomework,
-    date: string
-) {
+function formatHomeworksDetails(grade: ApiHomework, date: string) {
     const {
         entityCode,
         entityLibelle,

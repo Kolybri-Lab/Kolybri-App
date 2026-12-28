@@ -2,7 +2,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { View } from "react-native";
 import { UiStyles } from "./UiStyles";
 
-export default function Separation({ color }) {
+export default function Separation({ color = undefined }) {
     const { colors } = useTheme();
     return (
         <View style={UiStyles.separationParent}>
@@ -15,4 +15,3 @@ export default function Separation({ color }) {
         </View>
     );
 }
-

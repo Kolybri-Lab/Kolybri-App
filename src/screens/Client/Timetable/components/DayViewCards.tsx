@@ -80,11 +80,7 @@ function CourseCardItem({
                         {course.libelle}
                     </SubjectTitle>
                     {isEdited && (
-                        <Pill
-                            variant="solid"
-                            tone={colors.brand.primary}
-                            size="xs"
-                        >
+                        <Pill variant="solid" tone={colors.brand.primary} size="xs">
                             <Text
                                 preset="label.sm"
                                 emphasized
@@ -279,7 +275,13 @@ function DayViewBreakComponent({ breakItem }: DayViewBreakProps) {
                 alignItems: "center",
             }}
         >
-            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+            <View
+                style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: spacing.sm,
+                }}
+            >
                 <View
                     style={{
                         backgroundColor: colors.surface.raised,
@@ -316,4 +318,3 @@ function DayViewBreakComponent({ breakItem }: DayViewBreakProps) {
 
 export const DayViewCourse = memo(DayViewCourseComponent);
 export const DayViewBreak = memo(DayViewBreakComponent);
-

@@ -57,9 +57,7 @@ export function ClassicUpdateCard() {
             mascot={<UpdateMascot size={280} />}
             title="Mise à jour prête"
             badge={
-                availableUpdate.version
-                    ? `v${availableUpdate.version}`
-                    : undefined
+                availableUpdate.version ? `v${availableUpdate.version}` : undefined
             }
             subtitle={release?.title}
             changes={release?.changes}

@@ -30,4 +30,3 @@ export function navigateFromUrl(url) {
     navigationRef.resetRoot(state);
     return true;
 }
-

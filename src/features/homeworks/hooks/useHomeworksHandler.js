@@ -92,4 +92,3 @@ const hashToNumberInRange = (min, max, hash) => {
     const hashInt = parseInt(hash.substring(0, 8), 16);
     return min + (hashInt % (max - min + 1));
 };
-

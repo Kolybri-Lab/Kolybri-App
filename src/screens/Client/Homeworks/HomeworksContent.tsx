@@ -186,11 +186,7 @@ export default function HomeworksContent() {
                         }}
                     >
                         <ErrorMascot size={280} />
-                        <Text
-                            preset="heading.section"
-                            weight="bold"
-                            align="center"
-                        >
+                        <Text preset="heading.section" weight="bold" align="center">
                             Impossible de charger les devoirs
                         </Text>
                         <Text
@@ -416,4 +412,3 @@ export default function HomeworksContent() {
         </>
     );
 }
-

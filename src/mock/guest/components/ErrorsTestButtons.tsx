@@ -321,9 +321,7 @@ export default function ErrorsTestButtons() {
                         queryKeys.timetableRoot,
                         queryKeys.homeworksRoot,
                         queryKeys.messagingRoot,
-                    ].forEach((queryKey) =>
-                        queryClient.resetQueries({ queryKey })
-                    );
+                    ].forEach((queryKey) => queryClient.resetQueries({ queryKey }));
                 }}
                 style={{
                     padding: 10,

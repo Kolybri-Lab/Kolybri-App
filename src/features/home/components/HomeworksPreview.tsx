@@ -151,9 +151,7 @@ const HomeworkItem = ({
     const tint = getTintAlpha(isDark);
     const accent = homework.discipline.color || colors.brand.primary;
     const previewText = (
-        homework.isCustom
-            ? homework.homeworksContent.content
-            : homework.plainText
+        homework.isCustom ? homework.homeworksContent.content : homework.plainText
     )?.trim();
     const hasPreview = Boolean(previewText);
 

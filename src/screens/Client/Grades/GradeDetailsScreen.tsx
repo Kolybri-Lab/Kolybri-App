@@ -67,50 +67,50 @@ export function GradeDetailsScreen({
                 showsVerticalScrollIndicator={false}
             >
                 <ContentFrame>
-                {hydrated ? (
-                    <View
-                        style={[
-                            styles.detailsScreenCard,
-                            {
-                                paddingHorizontal: cardPadH,
-                                paddingVertical: cardPadV,
-                                backgroundColor: colors.surface.default,
-                            },
-                        ]}
-                    >
-                        <SubjectPill
-                            label={subjectLabel}
-                            color={hydrated.grade.disciplineColor}
-                            centered
-                        />
-                        <GradeDetailBody
-                            grade={hydrated.grade}
-                            disciplineAverage={hydrated.discipline.realAverage}
-                        />
-                    </View>
-                ) : (
-                    <View
-                        style={[
-                            styles.detailsScreenCard,
-                            {
-                                backgroundColor: colors.surface.default,
-                            },
-                        ]}
-                    >
-                        <Text preset="title.md" emphasized align="center">
-                            {route?.params?.gradeData?.libelle ||
-                                "Détail de la note indisponible"}
-                        </Text>
-                        <Text
-                            preset="body.sm"
-                            align="center"
-                            color={colors.text.secondary}
+                    {hydrated ? (
+                        <View
+                            style={[
+                                styles.detailsScreenCard,
+                                {
+                                    paddingHorizontal: cardPadH,
+                                    paddingVertical: cardPadV,
+                                    backgroundColor: colors.surface.default,
+                                },
+                            ]}
                         >
-                            Les informations complètes de cette évaluation ne
-                            sont pas encore chargées.
-                        </Text>
-                    </View>
-                )}
+                            <SubjectPill
+                                label={subjectLabel}
+                                color={hydrated.grade.disciplineColor}
+                                centered
+                            />
+                            <GradeDetailBody
+                                grade={hydrated.grade}
+                                disciplineAverage={hydrated.discipline.realAverage}
+                            />
+                        </View>
+                    ) : (
+                        <View
+                            style={[
+                                styles.detailsScreenCard,
+                                {
+                                    backgroundColor: colors.surface.default,
+                                },
+                            ]}
+                        >
+                            <Text preset="title.md" emphasized align="center">
+                                {route?.params?.gradeData?.libelle ||
+                                    "Détail de la note indisponible"}
+                            </Text>
+                            <Text
+                                preset="body.sm"
+                                align="center"
+                                color={colors.text.secondary}
+                            >
+                                Les informations complètes de cette évaluation ne
+                                sont pas encore chargées.
+                            </Text>
+                        </View>
+                    )}
                 </ContentFrame>
             </ScrollView>
         </View>

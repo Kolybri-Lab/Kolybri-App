@@ -1,11 +1,7 @@
 import { Text, TextInput } from "@/components/core";
 import { AppModalCard, ExpressivePressable } from "@/components/ui";
 import { formatGrade } from "@/features/grades/format";
-import type {
-    Discipline,
-    Period,
-    SimulatedGrade,
-} from "@/features/grades/types";
+import type { Discipline, Period, SimulatedGrade } from "@/features/grades/types";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
@@ -70,9 +66,7 @@ export function SimulateGradeModal({
     const hapticSuccess = useHaptic("success");
     const hapticMedium = useHaptic("medium");
     const addSimulatedGrade = useCustomDataStore((s) => s.addSimulatedGrade);
-    const removeSimulatedGrade = useCustomDataStore(
-        (s) => s.removeSimulatedGrade
-    );
+    const removeSimulatedGrade = useCustomDataStore((s) => s.removeSimulatedGrade);
 
     const isEditing = Boolean(editingSim);
 
@@ -144,9 +138,7 @@ export function SimulateGradeModal({
     const parsedOutOf = parseInputDecimal(outOfText);
     const parsedCoef = parseInputDecimal(coefText);
     const hasClassAvgInput = classAvgText.trim().length > 0;
-    const parsedClassAvg = hasClassAvgInput
-        ? parseInputDecimal(classAvgText)
-        : null;
+    const parsedClassAvg = hasClassAvgInput ? parseInputDecimal(classAvgText) : null;
 
     const validationError = useMemo<string | null>(() => {
         if (!selectedDiscipline) return "Choisis une matière.";
@@ -361,9 +353,7 @@ export function SimulateGradeModal({
                                                 accessibilityState={{
                                                     selected: active,
                                                 }}
-                                                onPress={() =>
-                                                    setSubCode(opt.code)
-                                                }
+                                                onPress={() => setSubCode(opt.code)}
                                                 style={[
                                                     styles.pickerChip,
                                                     {
@@ -372,12 +362,10 @@ export function SimulateGradeModal({
                                                                   selectedDiscipline.color,
                                                                   tint.medium
                                                               )
-                                                            : colors.surface
-                                                                  .muted,
+                                                            : colors.surface.muted,
                                                         borderColor: active
                                                             ? selectedDiscipline.color
-                                                            : colors.border
-                                                                  .subtle,
+                                                            : colors.border.subtle,
                                                     },
                                                 ]}
                                             >
@@ -387,8 +375,7 @@ export function SimulateGradeModal({
                                                     color={
                                                         active
                                                             ? selectedDiscipline.color
-                                                            : colors.text
-                                                                  .secondary
+                                                            : colors.text.secondary
                                                     }
                                                 >
                                                     {opt.label}
@@ -417,8 +404,7 @@ export function SimulateGradeModal({
                                         styles.simInput,
                                         styles.flexOne,
                                         {
-                                            backgroundColor:
-                                                colors.surface.muted,
+                                            backgroundColor: colors.surface.muted,
                                             borderColor:
                                                 parsedGrade !== null &&
                                                 parsedOutOf !== null &&
@@ -445,8 +431,7 @@ export function SimulateGradeModal({
                                         styles.simInput,
                                         styles.flexOne,
                                         {
-                                            backgroundColor:
-                                                colors.surface.muted,
+                                            backgroundColor: colors.surface.muted,
                                             borderColor: colors.border.subtle,
                                         },
                                     ]}
@@ -529,10 +514,7 @@ export function SimulateGradeModal({
                                             }}
                                             onPress={() =>
                                                 setCoefText(
-                                                    String(preset).replace(
-                                                        ".",
-                                                        ","
-                                                    )
+                                                    String(preset).replace(".", ",")
                                                 )
                                             }
                                             style={[
@@ -574,8 +556,7 @@ export function SimulateGradeModal({
                                     }
                                     keyboardType="decimal-pad"
                                     placeholder={
-                                        selectedDiscipline?.classAverage !==
-                                            null &&
+                                        selectedDiscipline?.classAverage !== null &&
                                         selectedDiscipline?.classAverage !==
                                             undefined
                                             ? formatGrade(
@@ -587,8 +568,7 @@ export function SimulateGradeModal({
                                         styles.simInput,
                                         styles.flexOne,
                                         {
-                                            backgroundColor:
-                                                colors.surface.muted,
+                                            backgroundColor: colors.surface.muted,
                                             borderColor:
                                                 hasClassAvgInput &&
                                                 (parsedClassAvg === null ||
@@ -634,10 +614,7 @@ export function SimulateGradeModal({
                         </View>
 
                         {validationError ? (
-                            <Text
-                                preset="body.sm"
-                                color={colors.state.warning}
-                            >
+                            <Text preset="body.sm" color={colors.state.warning}>
                                 {validationError}
                             </Text>
                         ) : null}

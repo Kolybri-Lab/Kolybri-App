@@ -57,4 +57,3 @@ export const generateSubjectColor = (hue: number): SubjectColor => {
         dark: `hsl(${h}, 80%, ${darkL}%)`,
     };
 };
-

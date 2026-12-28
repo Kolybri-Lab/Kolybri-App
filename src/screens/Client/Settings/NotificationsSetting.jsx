@@ -50,9 +50,7 @@ export default function NotificationsScreen({ route }) {
         (state) => state.notifications.intervalMinutes
     );
     const domains = useSettingsStore((state) => state.notifications.domains);
-    const lastSyncAt = useSettingsStore(
-        (state) => state.notifications.lastSyncAt
-    );
+    const lastSyncAt = useSettingsStore((state) => state.notifications.lastSyncAt);
 
     const updateNotifications = useSettingsStore(
         (state) => state.updateNotifications
@@ -166,9 +164,8 @@ export default function NotificationsScreen({ route }) {
     }, [isSyncing, refreshDiagnostics]);
 
     const selectedInterval =
-        ALLOWED_NOTIFICATION_INTERVALS.find(
-            (item) => item.id === intervalMinutes
-        ) || ALLOWED_NOTIFICATION_INTERVALS[2];
+        ALLOWED_NOTIFICATION_INTERVALS.find((item) => item.id === intervalMinutes) ||
+        ALLOWED_NOTIFICATION_INTERVALS[2];
 
     const domainSettings = [
         {
@@ -241,10 +238,7 @@ export default function NotificationsScreen({ route }) {
                     index={0}
                     totalLength={1}
                 >
-                    <Switch
-                        value={enabled}
-                        onValueChange={handleToggleEnabled}
-                    />
+                    <Switch value={enabled} onValueChange={handleToggleEnabled} />
                 </Section>
 
                 {/* Fréquence de vérification */}
@@ -283,7 +277,8 @@ export default function NotificationsScreen({ route }) {
                             paddingHorizontal: spacing.sm,
                         }}
                     >
-                        Android optimise l'heure exacte selon la batterie et le réseau (minimum 20 minutes).
+                        Android optimise l'heure exacte selon la batterie et le
+                        réseau (minimum 20 minutes).
                     </Text>
                 </View>
 
@@ -378,10 +373,7 @@ export default function NotificationsScreen({ route }) {
                             ),
                         }}
                     >
-                        <RefreshCw
-                            size={iconSize.sm}
-                            color={colors.brand.primary}
-                        />
+                        <RefreshCw size={iconSize.sm} color={colors.brand.primary} />
                         <Text
                             preset="label.lg"
                             emphasized
@@ -421,10 +413,7 @@ export default function NotificationsScreen({ route }) {
                                           : "Optimisée"}
                             </Text>
                             {batteryStatus != null && (
-                                <Text
-                                    preset="body.sm"
-                                    color={colors.text.secondary}
-                                >
+                                <Text preset="body.sm" color={colors.text.secondary}>
                                     Économie d'énergie :{" "}
                                     {batteryStatus.isPowerSaveMode
                                         ? "Activée"
@@ -432,11 +421,9 @@ export default function NotificationsScreen({ route }) {
                                 </Text>
                             )}
                             {batteryStatus?.isBlocked && (
-                                <Text
-                                    preset="body.sm"
-                                    color={colors.state.warning}
-                                >
-                                    Les notifications peuvent être bloquées en arrière-plan.
+                                <Text preset="body.sm" color={colors.state.warning}>
+                                    Les notifications peuvent être bloquées en
+                                    arrière-plan.
                                 </Text>
                             )}
                         </View>
@@ -445,11 +432,9 @@ export default function NotificationsScreen({ route }) {
                                 <ExpressivePressable
                                     variant="button"
                                     onPress={() => {
-                                        useWhatsNewStore
-                                            .getState()
-                                            .setTestItem({
-                                                kind: "battery_optimization_prompt",
-                                            });
+                                        useWhatsNewStore.getState().setTestItem({
+                                            kind: "battery_optimization_prompt",
+                                        });
                                     }}
                                     accessibilityRole="button"
                                     style={{

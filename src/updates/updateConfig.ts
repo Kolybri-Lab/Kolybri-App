@@ -61,9 +61,7 @@ export function extractUpdateInfo(
         return null;
     }
 
-    const remoteVersion = normalizeVersion(
-        manifest?.extra?.expoClient?.version
-    );
+    const remoteVersion = normalizeVersion(manifest?.extra?.expoClient?.version);
     const type = classifyUpdateKind(currentVersion, remoteVersion);
     const createdAt =
         typeof manifest?.createdAt === "string" ? manifest.createdAt : null;

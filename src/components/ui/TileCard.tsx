@@ -31,11 +31,7 @@ const positionRadii: Record<TilePosition, ViewStyle> = {
 /**
  * M3E grouped/detached card surface (outer 20dp / inner 4dp).
  */
-export function TileCard({
-    children,
-    position = "solo",
-    style,
-}: TileCardProps) {
+export function TileCard({ children, position = "solo", style }: TileCardProps) {
     const { colors } = useTheme();
 
     return (

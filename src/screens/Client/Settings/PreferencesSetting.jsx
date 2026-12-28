@@ -27,9 +27,7 @@ export default function PreferencesScreen({ route }) {
     );
 
     const updateDisplay = useSettingsStore((state) => state.updateDisplay);
-    const updateInteractions = useSettingsStore(
-        (state) => state.updateInteractions
-    );
+    const updateInteractions = useSettingsStore((state) => state.updateInteractions);
 
     const groups = [
         {

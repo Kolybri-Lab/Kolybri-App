@@ -16,4 +16,3 @@ export default function Title({ children, ...props }) {
         </Text>
     );
 }
-

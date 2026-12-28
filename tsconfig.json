@@ -11,4 +11,3 @@
     },
     "extends": "expo/tsconfig.base"
 }
-

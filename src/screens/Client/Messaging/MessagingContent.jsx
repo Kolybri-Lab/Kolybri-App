@@ -7,7 +7,14 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
-import { getTintAlpha, iconSize, motion, radius, spacing, touchTarget } from "@/themes/tokens";
+import {
+    getTintAlpha,
+    iconSize,
+    motion,
+    radius,
+    spacing,
+    touchTarget,
+} from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
 import { formatDate } from "@/utils/date";
 import { dedupeById } from "@/utils/dedupe";
@@ -64,7 +71,11 @@ function formatMonthBucketTitle(date, currentYear) {
 function groupMessagesByTime(messages) {
     const now = new Date();
     const currentYear = now.getFullYear();
-    const startOfToday = new Date(currentYear, now.getMonth(), now.getDate()).getTime();
+    const startOfToday = new Date(
+        currentYear,
+        now.getMonth(),
+        now.getDate()
+    ).getTime();
     const startOfYesterday = startOfToday - DAY_MS;
     const weekdayOffset = (now.getDay() + 6) % 7; // Monday = 0
     const startOfThisWeek = startOfToday - weekdayOffset * DAY_MS;
@@ -145,9 +156,12 @@ export default function MessagingContent() {
 
     useEffect(() => {
         if (!isSearchOpen) return;
-        const timer = setTimeout(() => {
-            inputRef.current?.focus();
-        }, reducedMotion ? 0 : 260);
+        const timer = setTimeout(
+            () => {
+                inputRef.current?.focus();
+            },
+            reducedMotion ? 0 : 260
+        );
         return () => clearTimeout(timer);
     }, [isSearchOpen, reducedMotion]);
 
@@ -167,10 +181,7 @@ export default function MessagingContent() {
         });
     }, [messagingState.data, displayGroup.id, searchQuery]);
 
-    const sections = useMemo(
-        () => groupMessagesByTime(messages),
-        [messages]
-    );
+    const sections = useMemo(() => groupMessagesByTime(messages), [messages]);
 
     const renderMessageItem = useCallback(
         ({ item, index, section }) => (
@@ -244,7 +255,10 @@ export default function MessagingContent() {
     }, []);
 
     const selectorWrapStyle = useAnimatedStyle(() => {
-        const travel = headerWidth > 0 ? Math.max(40, (headerWidth - headerBtnSize) * 0.35) : 48;
+        const travel =
+            headerWidth > 0
+                ? Math.max(40, (headerWidth - headerBtnSize) * 0.35)
+                : 48;
         return {
             opacity: interpolate(searchProgress.value, [0, 0.55], [1, 0], "clamp"),
             transform: [
@@ -346,7 +360,11 @@ export default function MessagingContent() {
                     <Text preset="title.lg" emphasized align="center">
                         Impossible de charger les messages
                     </Text>
-                    <Text preset="body.md" align="center" color={colors.text.secondary}>
+                    <Text
+                        preset="body.md"
+                        align="center"
+                        color={colors.text.secondary}
+                    >
                         {messagingState.errorKind === "corrupted"
                             ? "Les données reçues semblent corrompues."
                             : messagingState.error?.message ||
@@ -367,7 +385,11 @@ export default function MessagingContent() {
                             justifyContent: "center",
                         }}
                     >
-                        <Text preset="label.lg" emphasized color={colors.text.onBrand}>
+                        <Text
+                            preset="label.lg"
+                            emphasized
+                            color={colors.text.onBrand}
+                        >
                             Réessayer
                         </Text>
                     </ExpressivePressable>
@@ -400,7 +422,11 @@ export default function MessagingContent() {
                     <Text preset="title.lg" emphasized align="center">
                         Aucun message pour le moment
                     </Text>
-                    <Text preset="body.md" align="center" color={colors.text.secondary}>
+                    <Text
+                        preset="body.md"
+                        align="center"
+                        color={colors.text.secondary}
+                    >
                         Ta boîte de réception est vide.
                     </Text>
                 </ScrollView>
@@ -494,9 +520,7 @@ export default function MessagingContent() {
                                         flexDirection: "row",
                                         alignItems: "center",
                                         paddingLeft:
-                                            spacing.md +
-                                            iconSize.md +
-                                            spacing.sm,
+                                            spacing.md + iconSize.md + spacing.sm,
                                         paddingRight: spacing.xs,
                                     },
                                     searchInputLayerStyle,
@@ -572,7 +596,10 @@ export default function MessagingContent() {
                     onEndReachedThreshold={0.5}
                     style={{ flex: 1 }}
                     refreshControl={
-                        <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
+                        <RefreshControl
+                            refreshing={isRefetching}
+                            onRefresh={refetch}
+                        />
                     }
                     showsVerticalScrollIndicator={false}
                     ListEmptyComponent={
@@ -589,7 +616,11 @@ export default function MessagingContent() {
                             <BoxMascot size={ms(200)} />
                             {searchQuery.trim().length > 0 ? (
                                 <>
-                                    <Text preset="title.md" emphasized align="center">
+                                    <Text
+                                        preset="title.md"
+                                        emphasized
+                                        align="center"
+                                    >
                                         Aucun résultat
                                     </Text>
                                     <Text
@@ -597,7 +628,8 @@ export default function MessagingContent() {
                                         align="center"
                                         color={colors.text.secondary}
                                     >
-                                        Aucun message ne correspond à « {searchQuery} ».
+                                        Aucun message ne correspond à « {searchQuery}{" "}
+                                        ».
                                     </Text>
                                 </>
                             ) : (
@@ -635,116 +667,119 @@ export default function MessagingContent() {
 
 const MessageItem = memo(
     ({ item, index, totalCount, navigation, token, recoveryType }) => {
-    const { colors, isDark } = useTheme();
-    const tint = getTintAlpha(isDark);
-    const { cardPadH, cardPadV } = useResponsive();
-    const isUnread = !item.read;
+        const { colors, isDark } = useTheme();
+        const tint = getTintAlpha(isDark);
+        const { cardPadH, cardPadV } = useResponsive();
+        const isUnread = !item.read;
 
-    return (
-        <ExpressivePressable
-            variant="card"
-            radiusMorph={false}
-            accessibilityRole="button"
-            accessibilityLabel={`${isUnread ? "Non lu, " : ""}${item.sender.fullName}, ${item.subject}`}
-            onPress={() =>
-                navigation.navigate(routesNames.client.messaging.details, {
-                    token: token,
-                    message: item,
-                    recoveryType,
-                })
-            }
-            style={{
-                backgroundColor: colors.surface.default,
-                minHeight: 64,
-                marginTop: index === 0 ? 0 : spacing.tileGap,
-                paddingVertical: cardPadV,
-                paddingHorizontal: cardPadH,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: spacing.smMd,
-                ...dynamicBorderRadius(
-                    index,
-                    totalCount,
-                    radius.tile,
-                    radius.card
-                ),
-            }}
-        >
-            <View
+        return (
+            <ExpressivePressable
+                variant="card"
+                radiusMorph={false}
+                accessibilityRole="button"
+                accessibilityLabel={`${isUnread ? "Non lu, " : ""}${item.sender.fullName}, ${item.subject}`}
+                onPress={() =>
+                    navigation.navigate(routesNames.client.messaging.details, {
+                        token: token,
+                        message: item,
+                        recoveryType,
+                    })
+                }
                 style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: radius.pill,
-                    backgroundColor: isUnread
-                        ? colors.brand.primary
-                        : withAlpha(colors.brand.primary, tint.soft),
+                    backgroundColor: colors.surface.default,
+                    minHeight: 64,
+                    marginTop: index === 0 ? 0 : spacing.tileGap,
+                    paddingVertical: cardPadV,
+                    paddingHorizontal: cardPadH,
+                    flexDirection: "row",
                     alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
+                    gap: spacing.smMd,
+                    ...dynamicBorderRadius(
+                        index,
+                        totalCount,
+                        radius.tile,
+                        radius.card
+                    ),
                 }}
             >
-                <Text
-                    preset="label.lg"
-                    emphasized
-                    color={isUnread ? colors.text.onBrand : colors.brand.primary}
-                >
-                    {item.sender.initials ?? "??"}
-                </Text>
-            </View>
-
-            <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
                 <View
                     style={{
-                        flexDirection: "row",
+                        width: 40,
+                        height: 40,
+                        borderRadius: radius.pill,
+                        backgroundColor: isUnread
+                            ? colors.brand.primary
+                            : withAlpha(colors.brand.primary, tint.soft),
                         alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: spacing.sm,
+                        justifyContent: "center",
+                        flexShrink: 0,
                     }}
                 >
                     <Text
-                        preset="title.md"
+                        preset="label.lg"
                         emphasized
-                        uppercase
-                        oneLine
-                        style={{ flex: 1, minWidth: 0 }}
+                        color={isUnread ? colors.text.onBrand : colors.brand.primary}
                     >
-                        {item.sender.fullName}
+                        {item.sender.initials ?? "??"}
                     </Text>
+                </View>
+
+                <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
                     <View
                         style={{
                             flexDirection: "row",
                             alignItems: "center",
-                            gap: spacing.xs,
-                            flexShrink: 0,
+                            justifyContent: "space-between",
+                            gap: spacing.sm,
                         }}
                     >
                         <Text
+                            preset="title.md"
+                            emphasized
+                            uppercase
                             oneLine
-                            preset="body.sm"
-                            color={colors.text.secondary}
+                            style={{ flex: 1, minWidth: 0 }}
                         >
-                            {formatDate(new Date(item.date), "fullDate")}
+                            {item.sender.fullName}
                         </Text>
-                        {!item.read && (
-                            <View
-                                style={{
-                                    width: 8,
-                                    height: 8,
-                                    backgroundColor: colors.brand.primary,
-                                    borderRadius: radius.pill,
-                                }}
-                            />
-                        )}
+                        <View
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                gap: spacing.xs,
+                                flexShrink: 0,
+                            }}
+                        >
+                            <Text
+                                oneLine
+                                preset="body.sm"
+                                color={colors.text.secondary}
+                            >
+                                {formatDate(new Date(item.date), "fullDate")}
+                            </Text>
+                            {!item.read && (
+                                <View
+                                    style={{
+                                        width: 8,
+                                        height: 8,
+                                        backgroundColor: colors.brand.primary,
+                                        borderRadius: radius.pill,
+                                    }}
+                                />
+                            )}
+                        </View>
                     </View>
+                    <Text
+                        preset="body.sm"
+                        color={
+                            item.read ? colors.text.secondary : colors.text.primary
+                        }
+                        oneLine
+                    >
+                        {item.subject}
+                    </Text>
                 </View>
-                <Text
-                    preset="body.sm"
-                    color={item.read ? colors.text.secondary : colors.text.primary}
-                    oneLine
-                >
-                    {item.subject}
-                </Text>
-            </View>
-        </ExpressivePressable>
-    );
-});
+            </ExpressivePressable>
+        );
+    }
+);

@@ -101,9 +101,8 @@ export default function FeedbackScreen({ route }) {
                 storeKey: "modelInfo",
                 title: "Modèle du téléphone",
                 subtitle:
-                    [Device.brand, Device.modelName]
-                        .filter(Boolean)
-                        .join(" ") || "Modèle inconnu",
+                    [Device.brand, Device.modelName].filter(Boolean).join(" ") ||
+                    "Modèle inconnu",
             },
             {
                 storeKey: "osInfo",
@@ -476,10 +475,7 @@ export default function FeedbackScreen({ route }) {
                             <Text preset="title.md" emphasized>
                                 Informations techniques envoyées
                             </Text>
-                            <Text
-                                preset="body.sm"
-                                color={colors.text.secondary}
-                            >
+                            <Text preset="body.sm" color={colors.text.secondary}>
                                 Elles aident les développeurs à corriger les
                                 problèmes.{"\n"}
                                 Choisissez ce que vous partagez.
@@ -637,4 +633,3 @@ function Option({
         </View>
     );
 }
-

@@ -78,25 +78,14 @@ const GradeCard = ({ grade, isFirst, isLast, onPress }) => {
                 },
             ]}
         >
-            <Text
-                preset="label.md"
-                emphasized
-                uppercase
-                color={accent}
-                oneLine
-            >
+            <Text preset="label.md" emphasized uppercase color={accent} oneLine>
                 {grade.disciplineName}
             </Text>
 
             <View style={styles.valueRow}>
                 {hasNumeric ? (
                     <>
-                        <Text
-                            preset="title.md"
-                            emphasized
-                            color={accent}
-                            oneLine
-                        >
+                        <Text preset="title.md" emphasized color={accent} oneLine>
                             {formatGrade(grade.numericValue)}
                             {showOutOf ? (
                                 <Text
@@ -112,12 +101,7 @@ const GradeCard = ({ grade, isFirst, isLast, onPress }) => {
                         </Text>
                     </>
                 ) : (
-                    <Text
-                        preset="title.md"
-                        emphasized
-                        color={accent}
-                        oneLine
-                    >
+                    <Text preset="title.md" emphasized color={accent} oneLine>
                         {grade.statusShort ?? "—"}
                     </Text>
                 )}

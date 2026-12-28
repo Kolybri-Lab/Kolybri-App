@@ -10,7 +10,10 @@ import {
     QueryCache,
     QueryClient,
 } from "@tanstack/react-query";
-import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
+import type {
+    PersistedClient,
+    Persister,
+} from "@tanstack/react-query-persist-client";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import dayjs from "dayjs";
 import { createMMKV } from "react-native-mmkv";
@@ -82,19 +85,13 @@ queryClient.setMutationDefaults(["toggleHomework"], {
 });
 
 queryClient.getQueryCache().subscribe((event) => {
-    if (
-        event.type === "updated" &&
-        event.query.state.fetchStatus === "paused"
-    ) {
+    if (event.type === "updated" && event.query.state.fetchStatus === "paused") {
         useNetworkStore.getState().setOfflineMode(true);
     }
 });
 
 queryClient.getMutationCache().subscribe((event) => {
-    if (
-        event.type === "updated" &&
-        event.mutation.state.isPaused
-    ) {
+    if (event.type === "updated" && event.mutation.state.isPaused) {
         useNetworkStore.getState().setOfflineMode(true);
     }
 });
@@ -150,8 +147,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
                             const monday = dayjs(mondayDate);
                             const diffDays = Math.abs(monday.diff(now, "day"));
                             return (
-                                diffDays <= 14 &&
-                                query.state.status === "success"
+                                diffDays <= 14 && query.state.status === "success"
                             );
                         }
                         return defaultShouldDehydrateQuery(query);
@@ -164,4 +160,3 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
         </PersistQueryClientProvider>
     );
 }
-

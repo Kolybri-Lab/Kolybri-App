@@ -411,7 +411,8 @@ export function resolveGrades(
             const rawDisc = rawDisciplines[i];
             const discCode = cleanRawText(rawDisc.codeMatiere);
             const subCode = cleanRawText(rawDisc.codeSousMatiere);
-            const discName = cleanRawText(rawDisc.discipline) || discCode || "Matière";
+            const discName =
+                cleanRawText(rawDisc.discipline) || discCode || "Matière";
 
             if (rawDisc.groupeMatiere) {
                 const gid = rawDisc.id ?? -(i + 1);
@@ -527,7 +528,8 @@ export function resolveGrades(
                 parent = {
                     id: -(10000 + nIdx),
                     code: discCode,
-                    libelle: cleanRawText(rawNote.libelleMatiere) || discCode || "Autre",
+                    libelle:
+                        cleanRawText(rawNote.libelleMatiere) || discCode || "Autre",
                     color: getColor(discCode),
                     coef: 1,
                     option: 0,
@@ -553,7 +555,9 @@ export function resolveGrades(
                 : undefined;
             const subName =
                 sub?.libelle ||
-                cleanRawText(subMetaByKey[makeSubKey(discCode, subCode)]?.discipline) ||
+                cleanRawText(
+                    subMetaByKey[makeSubKey(discCode, subCode)]?.discipline
+                ) ||
                 subCode;
             const teachers =
                 sub && sub.teachers.length > 0 ? sub.teachers : parent.teachers;
@@ -587,7 +591,9 @@ export function resolveGrades(
                 d.realAverage = computed;
             }
             for (const sub of d.subDisciplines) {
-                sub.grades.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+                sub.grades.sort(
+                    (a, b) => b.date.localeCompare(a.date) || b.id - a.id
+                );
                 const subComputed = computeWeightedGradesAverage(
                     sub.grades,
                     parametrage.moyenneSur
@@ -605,7 +611,10 @@ export function resolveGrades(
             );
             if (g.classAverage === null) {
                 g.classAverage = computeWeightedField(
-                    g.disciplines.map((d) => ({ value: d.classAverage, coef: d.coef }))
+                    g.disciplines.map((d) => ({
+                        value: d.classAverage,
+                        coef: d.coef,
+                    }))
                 );
             }
             if (g.minAverage === null) {

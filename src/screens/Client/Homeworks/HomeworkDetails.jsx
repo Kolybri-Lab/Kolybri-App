@@ -296,4 +296,3 @@ const CourseContentModal = ({ visible, setVisible, courseHTML, rawCourseHTML }) 
         </Modal>
     );
 };
-

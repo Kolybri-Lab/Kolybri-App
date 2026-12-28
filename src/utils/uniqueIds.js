@@ -11,4 +11,3 @@ const makeUniqueIds = (arr) => {
 };
 
 export default makeUniqueIds;
-

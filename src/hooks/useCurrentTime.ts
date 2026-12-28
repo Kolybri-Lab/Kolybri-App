@@ -67,4 +67,3 @@ export function useCurrentTime(): CurrentDateTime {
 
     return currentDateTime;
 }
-

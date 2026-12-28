@@ -209,4 +209,3 @@ export function shouldShowSharePrompt(sharePrompt: SharePromptState): boolean {
         SESSIONS_BETWEEN_RETRIES
     );
 }
-

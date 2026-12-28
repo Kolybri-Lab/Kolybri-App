@@ -48,4 +48,3 @@ export interface EnrichedAppError {
     durationMs?: number | null;
     error: AppError;
 }
-

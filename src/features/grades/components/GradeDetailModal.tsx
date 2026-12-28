@@ -1,6 +1,10 @@
 import { Text } from "@/components/core";
 import { AppModalCard, ExpressivePressable } from "@/components/ui";
-import { formatDelta, formatGrade, formatLongDateFr } from "@/features/grades/format";
+import {
+    formatDelta,
+    formatGrade,
+    formatLongDateFr,
+} from "@/features/grades/format";
 import { GRADE_BADGE_META, type Grade } from "@/features/grades/types";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
@@ -96,10 +100,7 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                 ? `(${formatGrade(grade.numericValue)})`
                                 : formatGrade(grade.numericValue)}
                         </Text>
-                        <Text
-                            preset="title.lg"
-                            color={colors.text.secondary}
-                        >
+                        <Text preset="title.lg" color={colors.text.secondary}>
                             /{formatGrade(grade.outOf, "auto")}
                         </Text>
                     </View>
@@ -302,9 +303,7 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                     />
                 ) : null}
                 <DetailMetaRow
-                    label={
-                        grade.teachers.length > 1 ? "Enseignants" : "Enseignant"
-                    }
+                    label={grade.teachers.length > 1 ? "Enseignants" : "Enseignant"}
                     value={
                         grade.teachers.length > 0
                             ? grade.teachers.join(", ")
@@ -404,11 +403,7 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                         { borderTopColor: colors.border.subtle },
                     ]}
                 >
-                    <Text
-                        preset="label.lg"
-                        emphasized
-                        color={colors.text.secondary}
-                    >
+                    <Text preset="label.lg" emphasized color={colors.text.secondary}>
                         Compétences évaluées ({grade.skills.length})
                     </Text>
                     <View style={styles.skillsList}>
@@ -418,8 +413,7 @@ export const GradeDetailBody = memo(function GradeDetailBody({
                                 style={[
                                     styles.skillCard,
                                     sIdx < grade.skills.length - 1 && {
-                                        borderBottomWidth:
-                                            StyleSheet.hairlineWidth,
+                                        borderBottomWidth: StyleSheet.hairlineWidth,
                                         borderBottomColor: colors.border.subtle,
                                     },
                                 ]}
@@ -493,12 +487,7 @@ function DetailMetaRow({ label, value }: { label: string; value: string }) {
             >
                 {label}
             </Text>
-            <Text
-                preset="body.sm"
-                emphasized
-                align="right"
-                style={styles.flexOne}
-            >
+            <Text preset="body.sm" emphasized align="right" style={styles.flexOne}>
                 {value}
             </Text>
         </View>
@@ -524,9 +513,7 @@ export function SubjectPill({
                 { backgroundColor: withAlpha(color, tint.soft) },
             ]}
         >
-            <View
-                style={[styles.subjectDotSmall, { backgroundColor: color }]}
-            />
+            <View style={[styles.subjectDotSmall, { backgroundColor: color }]} />
             <Text
                 preset="label.md"
                 emphasized

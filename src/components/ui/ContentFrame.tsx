@@ -12,8 +12,7 @@ export interface ContentFrameProps {
  * and constrains width in DEV when simulating smaller viewports.
  */
 export function ContentFrame({ children, style }: ContentFrameProps) {
-    const { contentMaxWidth, isSimulatedWidth, width, realWidth } =
-        useResponsive();
+    const { contentMaxWidth, isSimulatedWidth, width, realWidth } = useResponsive();
     const devConstrainedWidth =
         __DEV__ && isSimulatedWidth && width < realWidth ? width : undefined;
     const effectiveMaxWidth = devConstrainedWidth ?? contentMaxWidth;

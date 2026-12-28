@@ -21,13 +21,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { useResponsive } from "@/themes/responsive";
-import {
-    iconSize,
-    motion,
-    radius,
-    spacing,
-    touchTarget,
-} from "@/themes/tokens";
+import { iconSize, motion, radius, spacing, touchTarget } from "@/themes/tokens";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Plus, RotateCcw } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -644,4 +638,3 @@ const styles = StyleSheet.create({
     groupAvgRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
     discCardsStack: { gap: spacing.cardGap },
 });
-

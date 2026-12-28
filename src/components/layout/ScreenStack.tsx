@@ -1,7 +1,7 @@
 import { View, type ViewProps } from "react-native";
 
 type ScreenProps = ViewProps & {
-    horizontalSpacing: number;
+    horizontalSpacing?: number;
     children: React.ReactNode;
 };
 

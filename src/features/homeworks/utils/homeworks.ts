@@ -1,4 +1,8 @@
-import type { FormattedDate, Homework, ResolvedHomeworks } from "@/features/homeworks/types";
+import type {
+    FormattedDate,
+    Homework,
+    ResolvedHomeworks,
+} from "@/features/homeworks/types";
 import { formatDate, formatFrenchDate } from "@/utils/date";
 import base64Handler from "@/utils/handleBase64";
 
@@ -21,7 +25,7 @@ export function extractPlainText(
     }
 
     return text
-        .replace(/<br\s*[\/]?>/gi, " ")
+        .replace(/<br\s*[/]?>/gi, " ")
         .replace(/<\/(p|div|li|h[1-6])>/gi, " ")
         .replace(/<[^>]*>/g, "")
         .replace(/&nbsp;/gi, " ")
@@ -81,9 +85,7 @@ export function createHomework(raw: any): Homework {
 
 export function decodeHomeworkContent(homework: Homework): Homework {
     const rawContent = homework.homeworksContent?.content;
-    const renderHtml = rawContent?.trim()
-        ? base64Handler.decode(rawContent)
-        : "";
+    const renderHtml = rawContent?.trim() ? base64Handler.decode(rawContent) : "";
 
     return {
         ...homework,
@@ -110,8 +112,7 @@ export function serializeHomework(homework: Homework): Homework {
                 "",
             joinedDocuments: [],
         },
-        plainText:
-            homework.plainText || homework.homeworksContent?.content || "",
+        plainText: homework.plainText || homework.homeworksContent?.content || "",
     };
 }
 
@@ -166,9 +167,7 @@ export function injectHomeworksIntoModel(
 
     for (const date of sortedDates) {
         const dayHomeworks = next[date] as Homework[];
-        const totalEvaluations = dayHomeworks.filter(
-            (h) => h.isEvaluation
-        ).length;
+        const totalEvaluations = dayHomeworks.filter((h) => h.isEvaluation).length;
         const allTasksCompleted =
             dayHomeworks.length > 0 &&
             dayHomeworks.every((h) => h.isDone === "done");

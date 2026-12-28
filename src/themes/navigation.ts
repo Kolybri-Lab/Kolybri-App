@@ -17,10 +17,16 @@ export function toNavigationTheme(theme: Theme): NavigationTheme {
             notification: colors.state.warning,
         },
         fonts: {
-            regular: { fontFamily: FONT_FAMILIES.baloo.regular, fontWeight: "normal" },
+            regular: {
+                fontFamily: FONT_FAMILIES.baloo.regular,
+                fontWeight: "normal",
+            },
             medium: { fontFamily: FONT_FAMILIES.baloo.medium, fontWeight: "normal" },
             bold: { fontFamily: FONT_FAMILIES.baloo.bold, fontWeight: "normal" },
-            heavy: { fontFamily: FONT_FAMILIES.baloo.extrabold, fontWeight: "normal" },
+            heavy: {
+                fontFamily: FONT_FAMILIES.baloo.extrabold,
+                fontWeight: "normal",
+            },
         },
     };
 }

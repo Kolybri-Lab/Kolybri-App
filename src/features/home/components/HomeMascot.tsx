@@ -176,14 +176,9 @@ export default function HomeMascot({ size = 300, style }: HomeMascotProps) {
                     ref={tier1Ref}
                     autoPlay
                     loop={false}
-                    speed={
-                        isFinishingTier1 ? TIER1_FINISH_SPEED : TIER1_IDLE_SPEED
-                    }
+                    speed={isFinishingTier1 ? TIER1_FINISH_SPEED : TIER1_IDLE_SPEED}
                     onAnimationFinish={handleTier1Finish}
-                    style={[
-                        StyleSheet.absoluteFill,
-                        { opacity: isTier2 ? 0 : 1 },
-                    ]}
+                    style={[StyleSheet.absoluteFill, { opacity: isTier2 ? 0 : 1 }]}
                 />
                 <KolybriInclineTier2_1Lottie
                     ref={tier2Ref}
@@ -191,10 +186,7 @@ export default function HomeMascot({ size = 300, style }: HomeMascotProps) {
                     loop={false}
                     speed={TIER2_SPEED}
                     onAnimationFinish={handleTier2Finish}
-                    style={[
-                        StyleSheet.absoluteFill,
-                        { opacity: isTier2 ? 1 : 0 },
-                    ]}
+                    style={[StyleSheet.absoluteFill, { opacity: isTier2 ? 1 : 0 }]}
                 />
             </View>
         </ExpressivePressable>

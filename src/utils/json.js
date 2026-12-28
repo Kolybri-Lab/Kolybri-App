@@ -106,4 +106,3 @@ export function recusiveMerge(obj1, obj2) {
     const result = mergeInto({}, obj1);
     return mergeInto(result, obj2);
 }
-

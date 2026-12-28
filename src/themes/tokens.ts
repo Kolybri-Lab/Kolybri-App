@@ -459,4 +459,3 @@ export const legacyTypography = {
 
 export type LegacyTypographyPreset = keyof typeof legacyTypography;
 export type TypographyPreset = M3TypographyPreset | LegacyTypographyPreset;
-

@@ -171,7 +171,7 @@ export function AppStatusBadge() {
                 style={[styles.badge, { backgroundColor: colors.surface.default }]}
             >
                 <View style={styles.leftRow}>
-                    <StatusIndicator status={status} />
+                    {StatusIndicator({ status })}
 
                     <Text
                         preset="body.sm"
@@ -252,4 +252,3 @@ const styles = StyleSheet.create({
 });
 
 export default AppStatusBadge;
-

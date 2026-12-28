@@ -1,11 +1,7 @@
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
-import {
-    getStateLayerColor,
-    getTintAlpha,
-    motion,
-} from "@/themes/tokens";
+import { getStateLayerColor, getTintAlpha, motion } from "@/themes/tokens";
 import { type ReactNode, useCallback } from "react";
 import {
     type GestureResponderEvent,
@@ -54,8 +50,10 @@ const VARIANT_SPECS: Record<ExpressiveVariant, VariantSpec> = {
     },
 };
 
-export interface ExpressivePressableProps
-    extends Omit<PressableProps, "style" | "children"> {
+export interface ExpressivePressableProps extends Omit<
+    PressableProps,
+    "style" | "children"
+> {
     variant?: ExpressiveVariant;
     haptic?: ExpressiveHaptic;
     /** Custom [restRadius, pressedRadius] override (e.g. [16, 8]). Pass false to disable morph. */
@@ -92,8 +90,7 @@ export function ExpressivePressable({
     const reducedMotion = useReducedMotion();
     const spec = VARIANT_SPECS[variant];
 
-    const resolvedHaptic =
-        haptic ?? (variant === "chip" ? "selection" : "light");
+    const resolvedHaptic = haptic ?? (variant === "chip" ? "selection" : "light");
     const triggerLight = useHaptic("light");
     const triggerSelection = useHaptic("selection");
     const triggerMedium = useHaptic("medium");

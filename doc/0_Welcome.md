@@ -50,4 +50,3 @@ Le dépôt officiel est structuré autour de deux branches principales :
 
 > [!IMPORTANT]
 > Pour participer, soumettez vos Pull Requests exclusivement depuis votre fork vers la branche `develop` du dépôt officiel. Toute PR ciblant `main` directement sera refusée.
-

@@ -156,8 +156,7 @@ export const useUpdateStore = create<UpdateStoreState>()((set, get) => ({
             }
 
             const shouldShow =
-                manual ||
-                shouldPromptClassicUpdate(info, get().deferredUpdateId);
+                manual || shouldPromptClassicUpdate(info, get().deferredUpdateId);
 
             set({
                 availableUpdate: info,
@@ -251,8 +250,7 @@ export const useUpdateStore = create<UpdateStoreState>()((set, get) => ({
 
     deferUpdate: () => {
         set((state) => ({
-            deferredUpdateId:
-                state.availableUpdate?.id ?? state.deferredUpdateId,
+            deferredUpdateId: state.availableUpdate?.id ?? state.deferredUpdateId,
             status: state.availableUpdate ? "ready" : state.status,
             isModalVisible: false,
             errorMessage: null,
