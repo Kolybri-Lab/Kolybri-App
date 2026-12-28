@@ -1,26 +1,40 @@
 import { Text } from "@/components/core";
 import { ExpressivePressable } from "@/components/ui";
+import type { Homework } from "@/features/homeworks/types";
+import { getShortDateParts } from "@/features/homeworks/utils/dates";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
-import { getTintAlpha, motion, radius, spacing } from "@/themes/tokens";
+import { getTintAlpha, iconSize, motion, radius, spacing } from "@/themes/tokens";
 import { LinearGradient } from "expo-linear-gradient";
 import { Plus } from "lucide-react-native";
-import { memo, useEffect, useRef } from "react";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { memo, useEffect, useRef, type ComponentRef } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
     useAnimatedStyle,
     useReducedMotion,
     useSharedValue,
     withSpring,
 } from "react-native-reanimated";
-import { getShortDateParts } from "./homeworksV2";
 
 export const ALL_DATES_KEY = "__all__";
 
 const BASE_HEIGHT = 60;
 const LIFT_HEIGHT = 20;
 const TOTAL_HEIGHT = BASE_HEIGHT + LIFT_HEIGHT;
+const DATE_TILE_WIDTH = 64;
+const ALL_TILE_WIDTH = 82;
+
+interface DateTileProps {
+    dayNum?: string;
+    dayShort?: string;
+    isAllTile?: boolean;
+    allLabel?: string;
+    isEvaluation?: boolean;
+    isActive?: boolean;
+    allTasksCompleted?: boolean;
+    onPress: () => void;
+}
 
 const DateTile = memo(function DateTile({
     dayNum,
@@ -31,18 +45,17 @@ const DateTile = memo(function DateTile({
     isActive = false,
     allTasksCompleted = false,
     onPress,
-}) {
+}: DateTileProps) {
     const { colors, isDark } = useTheme();
     const tint = getTintAlpha(isDark);
     const reducedMotion = useReducedMotion();
     const progress = useSharedValue(isActive ? 1 : 0);
 
     useEffect(() => {
+        const target = isActive ? 1 : 0;
         progress.value = reducedMotion
-            ? isActive
-                ? 1
-                : 0
-            : withSpring(isActive ? 1 : 0, motion.spring.spatial);
+            ? target
+            : withSpring(target, motion.spring.spatial);
     }, [isActive, progress, reducedMotion]);
 
     const animatedStyle = useAnimatedStyle(() => ({
@@ -78,8 +91,13 @@ const DateTile = memo(function DateTile({
           : colors.surface.default;
 
     return (
-        <View style={{ width: isAllTile ? 82 : 64, height: TOTAL_HEIGHT }}>
-            <Animated.View style={[{ width: "100%" }, animatedStyle]}>
+        <View
+            style={{
+                width: isAllTile ? ALL_TILE_WIDTH : DATE_TILE_WIDTH,
+                height: TOTAL_HEIGHT,
+            }}
+        >
+            <Animated.View style={[styles.tileAnimated, animatedStyle]}>
                 <ExpressivePressable
                     variant="card"
                     radiusMorph={false}
@@ -91,16 +109,13 @@ const DateTile = memo(function DateTile({
                             : `${dayNum} ${dayShort}${isEvaluation ? ", contrôle" : ""}${allTasksCompleted ? ", terminé" : ""}`
                     }
                     onPress={onPress}
-                    style={{
-                        flex: 1,
-                        width: "100%",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backgroundColor: tileBg,
-                        borderRadius: radius.card,
-                        paddingHorizontal: spacing.xs,
-                        paddingBottom: showEvalDot ? spacing.xs : 0,
-                    }}
+                    style={[
+                        styles.tilePressable,
+                        {
+                            backgroundColor: tileBg,
+                            paddingBottom: showEvalDot ? spacing.xs : 0,
+                        },
+                    ]}
                 >
                     {isAllTile ? (
                         <Text
@@ -123,20 +138,16 @@ const DateTile = memo(function DateTile({
                             <Text
                                 preset="label.md"
                                 color={subTextColor}
-                                style={{ marginTop: -2 }}
+                                style={styles.dayShort}
                             >
                                 {dayShort}
                             </Text>
                             {showEvalDot && (
                                 <View
-                                    style={{
-                                        position: "absolute",
-                                        bottom: spacing.xs,
-                                        width: 5,
-                                        height: 5,
-                                        borderRadius: radius.pill,
-                                        backgroundColor: colors.state.warning,
-                                    }}
+                                    style={[
+                                        styles.evalDot,
+                                        { backgroundColor: colors.state.warning },
+                                    ]}
                                 />
                             )}
                         </>
@@ -147,7 +158,18 @@ const DateTile = memo(function DateTile({
     );
 });
 
-export default function HomeworkDatesRowV2({
+export interface HomeworkDatesRowProps {
+    dates?: string[];
+    activeKey?: string;
+    onSelectKey?: (key: string) => void;
+    allLabel?: string;
+    showCompletionState?: boolean;
+    homeworksByDate?: Record<string, Homework[]>;
+    onLoadMore?: () => void;
+    isLoadingMore?: boolean;
+}
+
+export default function HomeworkDatesRow({
     dates = [],
     activeKey = ALL_DATES_KEY,
     onSelectKey,
@@ -156,29 +178,29 @@ export default function HomeworkDatesRowV2({
     homeworksByDate = {},
     onLoadMore,
     isLoadingMore = false,
-}) {
+}: HomeworkDatesRowProps) {
     const { colors } = useTheme();
     const { screenX } = useResponsive();
-    const scrollRef = useRef(null);
+    const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
     useEffect(() => {
         if (!scrollRef.current || activeKey === ALL_DATES_KEY) return;
         const idx = dates.indexOf(activeKey);
         if (idx < 0) return;
-        const offset = Math.max(0, idx - 1) * (64 + spacing.smMd);
+        const offset = Math.max(0, idx - 1) * (DATE_TILE_WIDTH + spacing.smMd);
         scrollRef.current.scrollTo({ x: offset, animated: true });
     }, [activeKey, dates]);
 
     return (
-        <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
+        <View style={styles.row}>
             <View
-                style={{
-                    paddingLeft: screenX,
-                    paddingTop: spacing.md,
-                    paddingBottom: spacing.xxs,
-                    backgroundColor: colors.background.app,
-                    zIndex: 2,
-                }}
+                style={[
+                    styles.pinnedAll,
+                    {
+                        paddingLeft: screenX,
+                        backgroundColor: colors.background.app,
+                    },
+                ]}
             >
                 <DateTile
                     isAllTile
@@ -188,19 +210,15 @@ export default function HomeworkDatesRowV2({
                 />
             </View>
 
-            <View style={{ flex: 1, position: "relative" }}>
+            <View style={styles.scrollWrap}>
                 <ScrollView
                     ref={scrollRef}
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{
-                        paddingLeft: spacing.smMd,
-                        paddingRight: screenX,
-                        gap: spacing.smMd,
-                        paddingTop: spacing.md,
-                        paddingBottom: spacing.xxs,
-                        alignItems: "flex-end",
-                    }}
+                    contentContainerStyle={[
+                        styles.scrollContent,
+                        { paddingRight: screenX },
+                    ]}
                 >
                     {dates.map((date) => {
                         const { dayShort, dayNum } = getShortDateParts(date);
@@ -227,29 +245,18 @@ export default function HomeworkDatesRowV2({
                     })}
 
                     {onLoadMore && (
-                        <View
-                            style={{
-                                width: 64,
-                                height: TOTAL_HEIGHT,
-                                justifyContent: "flex-end",
-                            }}
-                        >
+                        <View style={styles.loadMoreWrap}>
                             <ExpressivePressable
                                 variant="card"
                                 radiusMorph={false}
                                 disabled={isLoadingMore}
                                 accessibilityRole="button"
                                 accessibilityLabel="Charger 7 jours de plus"
-                                onPress={() => onLoadMore(false)}
-                                style={{
-                                    width: 64,
-                                    height: BASE_HEIGHT,
-                                    borderRadius: radius.card,
-                                    backgroundColor: colors.surface.default,
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    gap: spacing.xxs,
-                                }}
+                                onPress={onLoadMore}
+                                style={[
+                                    styles.loadMoreBtn,
+                                    { backgroundColor: colors.surface.default },
+                                ]}
                             >
                                 {isLoadingMore ? (
                                     <ActivityIndicator
@@ -259,7 +266,7 @@ export default function HomeworkDatesRowV2({
                                 ) : (
                                     <>
                                         <Plus
-                                            size={18}
+                                            size={iconSize.sm}
                                             color={colors.brand.primary}
                                         />
                                         <Text
@@ -283,16 +290,74 @@ export default function HomeworkDatesRowV2({
                     ]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
-                    style={{
-                        position: "absolute",
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: spacing.smMd,
-                        zIndex: 1,
-                    }}
+                    style={styles.fadeGradient}
                 />
             </View>
         </View>
     );
 }
+
+const styles = StyleSheet.create({
+    row: {
+        flexDirection: "row",
+        alignItems: "flex-end",
+    },
+    pinnedAll: {
+        paddingTop: spacing.md,
+        paddingBottom: spacing.xxs,
+        zIndex: 2,
+    },
+    scrollWrap: {
+        flex: 1,
+        position: "relative",
+    },
+    scrollContent: {
+        paddingLeft: spacing.smMd,
+        gap: spacing.smMd,
+        paddingTop: spacing.md,
+        paddingBottom: spacing.xxs,
+        alignItems: "flex-end",
+    },
+    tileAnimated: {
+        width: "100%",
+    },
+    tilePressable: {
+        flex: 1,
+        width: "100%",
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: radius.card,
+        paddingHorizontal: spacing.xs,
+    },
+    dayShort: {
+        marginTop: -2,
+    },
+    evalDot: {
+        position: "absolute",
+        bottom: spacing.xs,
+        width: 5,
+        height: 5,
+        borderRadius: radius.pill,
+    },
+    loadMoreWrap: {
+        width: DATE_TILE_WIDTH,
+        height: TOTAL_HEIGHT,
+        justifyContent: "flex-end",
+    },
+    loadMoreBtn: {
+        width: DATE_TILE_WIDTH,
+        height: BASE_HEIGHT,
+        borderRadius: radius.card,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: spacing.xxs,
+    },
+    fadeGradient: {
+        position: "absolute",
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: spacing.smMd,
+        zIndex: 1,
+    },
+});

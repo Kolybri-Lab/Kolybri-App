@@ -18,6 +18,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const TITLE_LINE_HEIGHT = typography["headline.sm"].lineHeight;
 const SUBTITLE_LINE_HEIGHT = typography["body.sm"].lineHeight;
 
+/**
+ * @param {object} [props]
+ * @param {() => void} [props.onPress]
+ * @param {string} [props.fallbackRoute]
+ * @param {string} [props.title]
+ * @param {string} [props.subtitle]
+ * @param {string} [props.buttonBackgroundColor]
+ * @param {import("react-native-reanimated").SharedValue<number>} [props.scrollY]
+ * @param {number} [props.contentPaddingTop]
+ * @param {(overflow: number) => void} [props.onSubtitleOverflowChange]
+ * @param {import("react").ReactNode} [props.rightSlot]
+ */
 export default function GoBackHeader({
     onPress,
     fallbackRoute,

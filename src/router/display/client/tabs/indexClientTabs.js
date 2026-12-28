@@ -8,7 +8,7 @@ import {
 import createScreen from "@/router/helpers/createScreen";
 import GradesScreen from "@/screens/Client/Grades/GradesScreen";
 import HomeScreen from "@/screens/Client/Home/HomeScreen";
-import HomeworksScreenV2 from "@/screens/Client/Homeworks/HomeworksScreenV2";
+import HomeworksScreen from "@/screens/Client/Homeworks/HomeworksScreen";
 import MessagingScreen from "@/screens/Client/Messaging/MessagingScreen";
 import TimetableScreen from "@/screens/Client/Timetable/TimetableScreen";
 import { routesNames } from "../../../config/routesNames";
@@ -22,7 +22,7 @@ const tabClientScreens = [
         inNavbar: true,
         icon: GradesIcon,
     }),
-    createScreen(homeworks.group, HomeworksScreenV2, {
+    createScreen(homeworks.group, HomeworksScreen, {
         inNavbar: true,
         icon: HomeworksIcon,
     }),

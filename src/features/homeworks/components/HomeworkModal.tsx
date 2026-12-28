@@ -1,6 +1,8 @@
 import { Switch } from "@/components";
 import { Text, TextInput } from "@/components/core";
 import { AppModalCard, ExpressivePressable } from "@/components/ui";
+import type { Homework, HomeworkDiscipline } from "@/features/homeworks/types";
+import { buildCustomHomework } from "@/features/homeworks/utils/homeworks";
 import { useSubjectStore } from "@/hooks/useSubjectStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
@@ -14,9 +16,11 @@ import {
     typography,
 } from "@/themes/tokens";
 import { formatDate, formatFrenchDate } from "@/utils/date";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DateTimePicker, {
+    type DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
 import { CalendarDays } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
     KeyboardAvoidingView,
     Modal,
@@ -25,15 +29,33 @@ import {
     StyleSheet,
     View,
 } from "react-native";
-import { buildCustomHomeworkV2 } from "./homeworksV2";
 
-export default function HomeworkModalV2({
+export interface HomeworkModalProps {
+    visible: boolean;
+    defaultDate?: string;
+    editingHomework?: Homework | null;
+    onClose: () => void;
+    onSubmit?: (homework: Homework, isEditing: boolean) => void;
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function resolveInitialDate(
+    editingHomework?: Homework | null,
+    defaultDate?: string
+): string {
+    if (editingHomework?.date) return editingHomework.date;
+    if (defaultDate && ISO_DATE_RE.test(defaultDate)) return defaultDate;
+    return formatDate(new Date(), "ed");
+}
+
+export default function HomeworkModal({
     visible,
     defaultDate,
     editingHomework = null,
     onClose,
     onSubmit,
-}) {
+}: HomeworkModalProps) {
     const { colors, isDark } = useTheme();
     const tint = getTintAlpha(isDark);
     const { modalMaxW } = useResponsive();
@@ -46,39 +68,23 @@ export default function HomeworkModalV2({
 
     const isEditing = Boolean(editingHomework);
 
-    const [selectedCode, setSelectedCode] = useState(null);
-    const [dateIso, setDateIso] = useState(formatDate(new Date(), "ed"));
-    const [content, setContent] = useState("");
-    const [isEvaluation, setIsEvaluation] = useState(false);
+    const [selectedCode, setSelectedCode] = useState<string | null>(
+        () => editingHomework?.discipline?.code ?? subjects[0]?.code ?? null
+    );
+    const [dateIso, setDateIso] = useState<string>(() =>
+        resolveInitialDate(editingHomework, defaultDate)
+    );
+    const [content, setContent] = useState<string>(
+        () => editingHomework?.homeworksContent?.content ?? ""
+    );
+    const [isEvaluation, setIsEvaluation] = useState<boolean>(() =>
+        Boolean(editingHomework?.isEvaluation)
+    );
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [focused, setFocused] = useState(false);
 
-    useEffect(() => {
-        if (!visible) {
-            setShowDatePicker(false);
-            return;
-        }
-        if (editingHomework) {
-            setSelectedCode(
-                editingHomework.discipline?.code ?? subjects[0]?.code ?? null
-            );
-            setDateIso(editingHomework.date || formatDate(new Date(), "ed"));
-            setContent(editingHomework.homeworksContent?.content ?? "");
-            setIsEvaluation(Boolean(editingHomework.isEvaluation));
-        } else {
-            const initialDate =
-                defaultDate && /^\d{4}-\d{2}-\d{2}$/.test(defaultDate)
-                    ? defaultDate
-                    : formatDate(new Date(), "ed");
-            setSelectedCode(subjects[0]?.code ?? null);
-            setDateIso(initialDate);
-            setContent("");
-            setIsEvaluation(false);
-        }
-    }, [visible, editingHomework, defaultDate, subjects]);
-
     const selectedSubject = selectedCode ? subjectsMap[selectedCode] : null;
-    const activeDiscipline = selectedSubject
+    const activeDiscipline: HomeworkDiscipline | null = selectedSubject
         ? {
               name: selectedSubject.name,
               code: selectedSubject.code,
@@ -86,9 +92,7 @@ export default function HomeworkModalV2({
                   ? selectedSubject.color.dark
                   : selectedSubject.color.light,
           }
-        : editingHomework?.discipline
-          ? editingHomework.discipline
-          : null;
+        : editingHomework?.discipline ?? null;
 
     const canSubmit =
         Boolean(activeDiscipline) &&
@@ -97,7 +101,7 @@ export default function HomeworkModalV2({
 
     const handleSubmit = () => {
         if (!canSubmit || !activeDiscipline) return;
-        const hw = buildCustomHomeworkV2({
+        const hw = buildCustomHomework({
             existingId: editingHomework?.id,
             existingIsDone: editingHomework?.isDone,
             discipline: activeDiscipline,
@@ -106,7 +110,16 @@ export default function HomeworkModalV2({
             isEvaluation,
         });
         onSubmit?.(hw, isEditing);
-        onClose?.();
+        onClose();
+    };
+
+    const handleDateChange = (event: DateTimePickerEvent, picked?: Date) => {
+        if (Platform.OS === "android") {
+            setShowDatePicker(false);
+        }
+        if (event.type === "set" && picked) {
+            setDateIso(formatDate(picked, "ed"));
+        }
     };
 
     const pickerDateObj = useMemo(() => {
@@ -145,7 +158,6 @@ export default function HomeworkModalV2({
                         keyboardShouldPersistTaps="handled"
                         contentContainerStyle={styles.form}
                     >
-                        {/* Matière */}
                         <View style={styles.field}>
                             <Text
                                 preset="label.lg"
@@ -178,35 +190,31 @@ export default function HomeworkModalV2({
                                                 onPress={() =>
                                                     setSelectedCode(sub.code)
                                                 }
-                                                style={{
-                                                    paddingHorizontal:
-                                                        spacing.smMd,
-                                                    paddingVertical: spacing.sm,
-                                                    borderRadius: radius.pill,
-                                                    flexDirection: "row",
-                                                    alignItems: "center",
-                                                    gap: spacing.xs,
-                                                    backgroundColor: isSelected
-                                                        ? withAlpha(
-                                                              subColor,
-                                                              tint.medium
-                                                          )
-                                                        : colors.surface.muted,
-                                                    borderWidth: 1.5,
-                                                    borderColor: isSelected
-                                                        ? subColor
-                                                        : "transparent",
-                                                }}
+                                                style={[
+                                                    styles.subjectChip,
+                                                    {
+                                                        backgroundColor:
+                                                            isSelected
+                                                                ? withAlpha(
+                                                                      subColor,
+                                                                      tint.medium
+                                                                  )
+                                                                : colors.surface
+                                                                      .muted,
+                                                        borderColor: isSelected
+                                                            ? subColor
+                                                            : "transparent",
+                                                    },
+                                                ]}
                                             >
                                                 <View
-                                                    style={{
-                                                        width: 8,
-                                                        height: 8,
-                                                        borderRadius:
-                                                            radius.pill,
-                                                        backgroundColor:
-                                                            subColor,
-                                                    }}
+                                                    style={[
+                                                        styles.subjectDot,
+                                                        {
+                                                            backgroundColor:
+                                                                subColor,
+                                                        },
+                                                    ]}
                                                 />
                                                 <Text
                                                     preset="label.md"
@@ -231,7 +239,6 @@ export default function HomeworkModalV2({
                             )}
                         </View>
 
-                        {/* Date */}
                         <View style={styles.field}>
                             <Text
                                 preset="label.lg"
@@ -247,15 +254,10 @@ export default function HomeworkModalV2({
                                 onPress={() =>
                                     setShowDatePicker((prev) => !prev)
                                 }
-                                style={{
-                                    flexDirection: "row",
-                                    alignItems: "center",
-                                    gap: spacing.smMd,
-                                    minHeight: touchTarget.comfortable,
-                                    paddingHorizontal: spacing.md,
-                                    borderRadius: radius.input,
-                                    backgroundColor: colors.surface.muted,
-                                }}
+                                style={[
+                                    styles.dateButton,
+                                    { backgroundColor: colors.surface.muted },
+                                ]}
                             >
                                 <CalendarDays
                                     size={iconSize.md}
@@ -275,21 +277,11 @@ export default function HomeworkModalV2({
                                             ? "spinner"
                                             : "default"
                                     }
-                                    onChange={(event, picked) => {
-                                        if (Platform.OS === "android") {
-                                            setShowDatePicker(false);
-                                        }
-                                        if (event.type === "set" && picked) {
-                                            setDateIso(
-                                                formatDate(picked, "ed")
-                                            );
-                                        }
-                                    }}
+                                    onChange={handleDateChange}
                                 />
                             )}
                         </View>
 
-                        {/* Contenu */}
                         <View style={styles.field}>
                             <Text
                                 preset="label.lg"
@@ -307,40 +299,37 @@ export default function HomeworkModalV2({
                                 textAlignVertical="top"
                                 onFocus={() => setFocused(true)}
                                 onBlur={() => setFocused(false)}
-                                style={{
-                                    minHeight: 96,
-                                    paddingHorizontal: spacing.md,
-                                    paddingVertical: spacing.smMd,
-                                    borderRadius: radius.input,
-                                    backgroundColor: colors.surface.muted,
-                                    borderWidth: 1.5,
-                                    borderColor: focused
-                                        ? colors.brand.primary
-                                        : "transparent",
-                                    fontSize: typography["body.md"].fontSize,
-                                    color: colors.text.primary,
-                                }}
+                                style={[
+                                    styles.contentInput,
+                                    {
+                                        backgroundColor: colors.surface.muted,
+                                        borderColor: focused
+                                            ? colors.brand.primary
+                                            : "transparent",
+                                        fontSize: typography["body.md"].fontSize,
+                                        color: colors.text.primary,
+                                    },
+                                ]}
                             />
                         </View>
 
-                        {/* Contrôle toggle pleine ligne */}
                         <ExpressivePressable
                             variant="card"
                             radiusMorph={false}
                             accessibilityRole="switch"
                             accessibilityState={{ checked: isEvaluation }}
                             onPress={() => setIsEvaluation((prev) => !prev)}
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                minHeight: touchTarget.comfortable,
-                                paddingHorizontal: spacing.md,
-                                borderRadius: radius.input,
-                                backgroundColor: isEvaluation
-                                    ? withAlpha(colors.state.warning, tint.soft)
-                                    : colors.surface.muted,
-                            }}
+                            style={[
+                                styles.evaluationRow,
+                                {
+                                    backgroundColor: isEvaluation
+                                        ? withAlpha(
+                                              colors.state.warning,
+                                              tint.soft
+                                          )
+                                        : colors.surface.muted,
+                                },
+                            ]}
                         >
                             <Text preset="title.sm" emphasized>
                                 Contrôle
@@ -420,6 +409,43 @@ const styles = StyleSheet.create({
     chipRow: {
         gap: spacing.sm,
         paddingVertical: spacing.xxs,
+    },
+    subjectChip: {
+        paddingHorizontal: spacing.smMd,
+        paddingVertical: spacing.sm,
+        borderRadius: radius.pill,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.xs,
+        borderWidth: 1.5,
+    },
+    subjectDot: {
+        width: 8,
+        height: 8,
+        borderRadius: radius.pill,
+    },
+    dateButton: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.smMd,
+        minHeight: touchTarget.comfortable,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.input,
+    },
+    contentInput: {
+        minHeight: 96,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.smMd,
+        borderRadius: radius.input,
+        borderWidth: 1.5,
+    },
+    evaluationRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        minHeight: touchTarget.comfortable,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.input,
     },
     footer: {
         flexDirection: "row",

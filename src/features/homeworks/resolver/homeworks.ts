@@ -1,5 +1,8 @@
 import { useSubjectStore } from "@/hooks/useSubjectStore";
-import { createHomework } from "../utils/homeworks";
+import {
+    createHomework,
+    DEFAULT_EMPTY_SESSION_BASE64,
+} from "../utils/homeworks";
 import { extractDates } from "../utils/dates";
 import { CorruptedDataError } from "@/services/errorNormalizer";
 import fetchApi from "@/services/fetchApi";
@@ -88,13 +91,15 @@ export default async function homeworksResolver({
 export async function homeworksDetails({
     token,
     date,
+    silent = false,
 }: {
     token: string;
     date: string;
+    silent?: boolean;
 }): Promise<{ date: string; disciplines: any[] }> {
     const homeworksDetailsResponse = await fetchApi<FetchApiResponse<ApiHomeworksDetailsResponse>>(
         `https://api.ecoledirecte.com/v3/Eleves/{USER_ID}/cahierdetexte/${date}.awp?verbe=get&{API_VERSION}`,
-        { headers: { "X-Token": token }, method: "POST" }
+        { headers: { "X-Token": token }, method: "POST", silent }
     );
 
     if (!homeworksDetailsResponse || homeworksDetailsResponse.data === undefined) {
@@ -130,13 +135,10 @@ function formatHomeworksDetails(
         contenuDeSeance,
     } = grade;
 
-    const DEFAULT_BASE64_MESSAGE =
-        "PHA+Vm91cyBuJ2F2ZXogcGFzIGRlIGNvbnRlbnUgZGUgc8OpYW5jZTwvcD4=";
-
     const hkContent = aFaire?.contenuDeSeance?.contenu;
     const seanceContent = contenuDeSeance?.contenu;
 
-    let courseContent = DEFAULT_BASE64_MESSAGE;
+    let courseContent = DEFAULT_EMPTY_SESSION_BASE64;
 
     if (typeof hkContent === "string" && hkContent.trim() !== "") {
         courseContent = hkContent;

@@ -1,6 +1,6 @@
 import { Text } from "@/components/core";
 import { ExpressivePressable, Pill, SubjectTitle } from "@/components/ui";
-import AnimatedToggle from "@/features/homeworks/components/AnimatedToggle";
+import type { Homework } from "@/features/homeworks/types";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
@@ -9,15 +9,24 @@ import { getTintAlpha, iconSize, radius, spacing } from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
 import { Paperclip } from "lucide-react-native";
 import { memo, useCallback } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import AnimatedToggle from "./AnimatedToggle";
 
-const HomeworkCardV2 = memo(function HomeworkCardV2({
+export interface HomeworkCardProps {
+    homework: Homework;
+    index?: number;
+    totalCount?: number;
+    onToggleDone?: (homework: Homework) => void;
+    onOpenDetails?: (homework: Homework) => void;
+}
+
+export const HomeworkCard = memo(function HomeworkCard({
     homework,
     index = 0,
     totalCount = 1,
     onToggleDone,
     onOpenDetails,
-}) {
+}: HomeworkCardProps) {
     const { colors, isDark } = useTheme();
     const tint = getTintAlpha(isDark);
     const { cardPadH, cardPadV } = useResponsive();
@@ -58,13 +67,11 @@ const HomeworkCardV2 = memo(function HomeworkCardV2({
             accessibilityLabel={`${homework.discipline?.name ?? "Devoir"}${isDone ? ", fait" : ", à faire"}`}
             onPress={() => onOpenDetails?.(homework)}
             style={[
+                styles.card,
                 {
                     minHeight: previewText ? 64 : 52,
                     paddingHorizontal: cardPadH,
                     paddingVertical: cardPadV,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: spacing.smMd,
                     backgroundColor: isDone
                         ? colors.surface.muted
                         : colors.surface.default,
@@ -77,43 +84,24 @@ const HomeworkCardV2 = memo(function HomeworkCardV2({
                 },
             ]}
         >
-            <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                <View
-                    style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: spacing.sm,
-                        minWidth: 0,
-                    }}
-                >
+            <View style={styles.content}>
+                <View style={styles.titleRow}>
                     <SubjectTitle
-                        color={
-                            homework.discipline?.color ?? colors.brand.primary
-                        }
+                        color={homework.discipline?.color ?? colors.brand.primary}
                         size="md"
                         lineThrough={isDone}
-                        style={{ flex: 1, minWidth: 0 }}
+                        style={styles.subjectTitle}
                     >
                         {homework.discipline?.name ?? "Matière"}
                     </SubjectTitle>
 
                     {docs.length > 0 && (
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                gap: spacing.xxs,
-                                flexShrink: 0,
-                            }}
-                        >
+                        <View style={styles.docsBadge}>
                             <Paperclip
                                 size={iconSize.xs}
                                 color={colors.text.secondary}
                             />
-                            <Text
-                                preset="label.sm"
-                                color={colors.text.secondary}
-                            >
+                            <Text preset="label.sm" color={colors.text.secondary}>
                                 {docs.length}
                             </Text>
                         </View>
@@ -161,7 +149,7 @@ const HomeworkCardV2 = memo(function HomeworkCardV2({
                 )}
             </View>
 
-            <View style={{ flexShrink: 0 }}>
+            <View style={styles.toggleWrap}>
                 <AnimatedToggle
                     isDone={homework.isDone}
                     loadingState={homework.loadingState}
@@ -173,4 +161,36 @@ const HomeworkCardV2 = memo(function HomeworkCardV2({
     );
 });
 
-export default HomeworkCardV2;
+export default HomeworkCard;
+
+const styles = StyleSheet.create({
+    card: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.smMd,
+    },
+    content: {
+        flex: 1,
+        minWidth: 0,
+        gap: spacing.xxs,
+    },
+    titleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
+        minWidth: 0,
+    },
+    subjectTitle: {
+        flex: 1,
+        minWidth: 0,
+    },
+    docsBadge: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.xxs,
+        flexShrink: 0,
+    },
+    toggleWrap: {
+        flexShrink: 0,
+    },
+});

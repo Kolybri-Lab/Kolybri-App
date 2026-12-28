@@ -1,10 +1,26 @@
-import type { FormattedDate, Homework, ResolvedHomeworks } from "@/features/homeworks/types";
+import type {
+    FormattedDate,
+    Homework,
+    HomeworkDiscipline,
+    HomeworkDocument,
+    RawHomeworkDocument,
+    ResolvedHomeworks,
+} from "@/features/homeworks/types";
 import { formatDate, formatFrenchDate } from "@/utils/date";
 import base64Handler from "@/utils/handleBase64";
+import MD5 from "crypto-js/md5";
 
-/**
- * Extrait le texte brut dépouillé de toute balise HTML, image, style et retour à la ligne
- */
+export const DEFAULT_EMPTY_SESSION_BASE64 =
+    "PHA+Vm91cyBuJ2F2ZXogcGFzIGRlIGNvbnRlbnUgZGUgc8OpYW5jZTwvcD4=";
+
+const EMPTY_SESSION_MARKER = "Vous n'avez pas de contenu de séance";
+
+function decodeBase64Content(raw: string | null | undefined): string {
+    if (typeof raw !== "string" || raw.trim() === "") return "";
+    if (raw.trim() === DEFAULT_EMPTY_SESSION_BASE64) return "";
+    return base64Handler.decode(raw);
+}
+
 export function extractPlainText(
     rawContent: string | null | undefined,
     isCustom = false
@@ -13,11 +29,7 @@ export function extractPlainText(
 
     let text = rawContent;
     if (!isCustom) {
-        try {
-            text = base64Handler.decode(rawContent);
-        } catch {
-            text = rawContent;
-        }
+        text = decodeBase64Content(rawContent);
     }
 
     return text
@@ -47,11 +59,7 @@ export function createHomework(raw: any): Homework {
     if (raw.isCustom) {
         renderHtml = rawContent || "";
     } else if (rawContent?.trim()) {
-        try {
-            renderHtml = base64Handler.decode(rawContent);
-        } catch {
-            renderHtml = rawContent;
-        }
+        renderHtml = decodeBase64Content(rawContent);
     }
 
     const plainText = extractPlainText(rawContent, raw.isCustom);
@@ -81,21 +89,94 @@ export function createHomework(raw: any): Homework {
 
 export function decodeHomeworkContent(homework: Homework): Homework {
     const rawContent = homework.homeworksContent?.content;
-    const renderHtml = rawContent?.trim()
-        ? base64Handler.decode(rawContent)
-        : "";
+    const renderHtml = decodeBase64Content(rawContent);
 
     return {
         ...homework,
-        decodedHTMLCourseContent: homework.courseContent?.trim()
-            ? base64Handler.decode(homework.courseContent)
-            : "",
+        decodedHTMLCourseContent: decodeBase64Content(homework.courseContent),
         decodedHTMLHomework: renderHtml,
         homeworksContent: {
             ...homework.homeworksContent,
             renderHtml,
         },
     };
+}
+
+export function hasRealCourseContent(homework: Homework): boolean {
+    if (homework.isCustom) return false;
+    const html =
+        homework.decodedHTMLCourseContent ||
+        decodeBase64Content(homework.courseContent);
+    const plain = extractPlainText(html, true);
+    return plain.length > 0 && !plain.includes(EMPTY_SESSION_MARKER);
+}
+
+export function normalizeHomeworkDocument(
+    doc: RawHomeworkDocument
+): HomeworkDocument {
+    return {
+        fileId: doc.fileId ?? doc.id ?? "",
+        fileName: doc.fileName ?? doc.libelle ?? doc.nom ?? "Document",
+        fileType: doc.fileType ?? doc.type ?? "FICHIER_CDT",
+        taille: doc.taille,
+    };
+}
+
+export function hashToNumberInRange(
+    min: number,
+    max: number,
+    hash: string
+): number {
+    const hashInt = parseInt(String(hash).substring(0, 8), 16);
+    return min + (hashInt % (max - min + 1));
+}
+
+export interface BuildCustomHomeworkParams {
+    existingId?: number;
+    existingIsDone?: "done" | "todo";
+    discipline: HomeworkDiscipline;
+    date: string;
+    content: string;
+    isEvaluation: boolean;
+}
+
+export function buildCustomHomework({
+    existingId,
+    existingIsDone,
+    discipline,
+    date,
+    content,
+    isEvaluation,
+}: BuildCustomHomeworkParams): Homework {
+    const trimmed = content.trim();
+    const md5Key = MD5(
+        JSON.stringify({
+            disciplineCode: discipline.code ?? discipline.name,
+            date,
+            content: trimmed,
+            isEvaluation: Boolean(isEvaluation),
+        })
+    ).toString();
+    const id = existingId ?? hashToNumberInRange(14000, 19998, md5Key);
+
+    return createHomework({
+        id,
+        date,
+        isCustom: true,
+        isEvaluation: Boolean(isEvaluation),
+        isDone: existingIsDone ?? "todo",
+        discipline: {
+            name: discipline.name,
+            code: discipline.code,
+            teacher: "Ajouté manuellement",
+            color: discipline.color,
+        },
+        homeworksContent: {
+            content: trimmed,
+            joinedDocuments: [],
+        },
+        customHomeworkMd5Key: md5Key,
+    });
 }
 
 export function serializeHomework(homework: Homework): Homework {

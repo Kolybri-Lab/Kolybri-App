@@ -219,11 +219,11 @@ const HomeworkItem = ({
                 )}
 
                 {homework.isEvaluation && (
-                    <Pill variant="solid" tone={colors.brand.primary} size="xs">
+                    <Pill variant="tinted" tone={colors.state.warning} size="xs">
                         <Text
                             preset="label.sm"
                             emphasized
-                            color={colors.text.onBrand}
+                            color={colors.state.warning}
                         >
                             Contrôle
                         </Text>

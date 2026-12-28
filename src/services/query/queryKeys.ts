@@ -6,6 +6,10 @@ export const queryKeys = {
 
     homeworksRoot: ["homeworks"] as const,
     homeworks: (userId: QueryUserId) => ["homeworks", userId] as const,
+    homeworksPastRoot: (userId: QueryUserId) =>
+        ["homeworks", "past", userId] as const,
+    homeworksPastDay: (userId: QueryUserId, date: string) =>
+        ["homeworks", "past", userId, date] as const,
 
     messagingRoot: ["messaging"] as const,
     messaging: (

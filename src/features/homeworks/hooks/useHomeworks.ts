@@ -53,29 +53,21 @@ const updateHomeworkInCache = (
         queryClient.setQueryData(queryKeys.homeworks(userId), updated);
     }
 
-    queryClient.setQueriesData<{
-        homeworksByDate?: Record<string, Homework[]>;
-        sessionsByDate?: Record<string, any[]>;
-    }>({ queryKey: ["homeworks-v2-past", userId] }, (old) => {
-        if (!old?.homeworksByDate) return old;
-        let changed = false;
-        const nextHomeworksByDate: Record<string, Homework[]> = {};
-        for (const [date, list] of Object.entries(old.homeworksByDate)) {
-            if (!Array.isArray(list)) {
-                nextHomeworksByDate[date] = list;
-                continue;
-            }
-            const nextList = list.map((hw) => {
+    queryClient.setQueriesData<Homework[]>(
+        { queryKey: queryKeys.homeworksPastRoot(userId) },
+        (old) => {
+            if (!Array.isArray(old)) return old;
+            let changed = false;
+            const next = old.map((hw) => {
                 if (hw.id === id) {
                     changed = true;
                     return updater(hw);
                 }
                 return hw;
             });
-            nextHomeworksByDate[date] = nextList;
+            return changed ? next : old;
         }
-        return changed ? { ...old, homeworksByDate: nextHomeworksByDate } : old;
-    });
+    );
 };
 
 export function useHomeworks(token?: string | null) {
@@ -119,7 +111,9 @@ export function useHomeworks(token?: string | null) {
             toggleHomeworkInApi({ token: activeToken!, id, state }),
         onMutate: async ({ id }) => {
             await queryClient.cancelQueries({ queryKey: queryKeys.homeworks(userId) });
-            await queryClient.cancelQueries({ queryKey: ["homeworks-v2-past", userId] });
+            await queryClient.cancelQueries({
+                queryKey: queryKeys.homeworksPastRoot(userId),
+            });
             const isOnline = onlineManager.isOnline();
 
             updateHomeworkInCache(queryClient, userId, id, (hw) => ({
