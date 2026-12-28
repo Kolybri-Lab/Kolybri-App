@@ -1,10 +1,11 @@
 import { useTheme } from "@/hooks/useThemeStore";
-import { radius } from "@/themes/tokens";
+import { motion, radius } from "@/themes/tokens";
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import Animated, {
     Easing,
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withDelay,
     withTiming,
@@ -24,7 +25,7 @@ export const ProgressBar = ({
     progression,
     color = "auto",
     style,
-    delay = 250,
+    delay = 50,
     minWidth = 8,
 }) => {
     const target = clamp01(progression);
@@ -32,35 +33,40 @@ export const ProgressBar = ({
     const trackWidth = useSharedValue(0);
     const progress = useSharedValue(0);
     const isFirstRun = useRef(true);
+    const reducedMotion = useReducedMotion();
     const { colors } = useTheme();
     useEffect(() => {
         const d = isFirstRun.current ? delay : 0;
         isFirstRun.current = false;
 
+        if (reducedMotion) {
+            progress.value = target;
+            return;
+        }
+
         progress.value = withDelay(
             d,
             withTiming(target, {
-                duration: 1800,
-                easing: Easing.out(Easing.cubic),
+                duration: 900,
+                easing: Easing.bezier(...motion.effect.enter),
             })
         );
-    }, [target, delay]);
+    }, [target, delay, reducedMotion, progress]);
 
     const fillStyle = useAnimatedStyle(() => {
         const w = trackWidth.value;
         const p = progress.value;
-        const visible = Math.min(w, Math.max(minWidth, p * w));
+        const visible =
+            w > 0 ? Math.min(w, Math.max(minWidth, p * w)) : minWidth;
 
         if (isAuto) {
             return {
-                opacity: w === 0 ? 0 : 1,
-                transform: [{ translateX: visible - w }],
+                width: visible,
                 backgroundColor: progressToColor(p),
             };
         }
         return {
-            opacity: w === 0 ? 0 : 1,
-            transform: [{ translateX: visible - w }],
+            width: visible,
         };
     });
 
@@ -82,7 +88,7 @@ export const ProgressBar = ({
             <Animated.View
                 style={[
                     {
-                        width: "100%",
+                        width: minWidth,
                         height: "100%",
                         borderRadius: radius.pill,
                         ...(isAuto ? null : { backgroundColor: color }),

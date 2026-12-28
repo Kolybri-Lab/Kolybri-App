@@ -27,6 +27,7 @@ export default function GoBackHeader({
     scrollY,
     contentPaddingTop = spacing.md,
     onSubtitleOverflowChange,
+    rightSlot,
 } = {}) {
     const navigation = useNavigation();
     const { colors } = useTheme();
@@ -207,7 +208,9 @@ export default function GoBackHeader({
                             {
                                 position: "absolute",
                                 left: headerBtnSize + spacing.smMd,
-                                right: 0,
+                                right: rightSlot
+                                    ? headerBtnSize * 2 + spacing.md
+                                    : 0,
                                 top: subtitleTopInRow,
                             },
                             scrollY
@@ -215,11 +218,27 @@ export default function GoBackHeader({
                                 : { transform: [{ translateY: -titleShift }] },
                         ]}
                     >
-                        <Text preset="body.sm" color={colors.text.secondary}>
+                        <Text
+                            preset="body.sm"
+                            color={colors.text.secondary}
+                            oneLine={Boolean(rightSlot)}
+                        >
                             {subtitle}
                         </Text>
                     </Animated.View>
                 )}
+                {rightSlot ? (
+                    <View
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: spacing.xs,
+                            flexShrink: 0,
+                        }}
+                    >
+                        {rightSlot}
+                    </View>
+                ) : null}
             </View>
         </View>
     );
