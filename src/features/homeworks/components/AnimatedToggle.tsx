@@ -1,12 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { StyleProp, TouchableOpacity, ViewStyle } from "react-native";
+import { ExpressivePressable } from "@/components/ui";
+import { useSettingsStore } from "@/hooks/useSettingsStore";
+import { useTheme } from "@/hooks/useThemeStore";
+import { withAlpha } from "@/themes/color";
+import { getTintAlpha, motion, spacing } from "@/themes/tokens";
+import { useEffect, useRef } from "react";
+import { type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import Animated, {
+    cancelAnimation,
+    Easing,
+    interpolate,
+    interpolateColor,
+    useAnimatedProps,
+    useAnimatedStyle,
+    useReducedMotion,
+    useSharedValue,
+    withDelay,
+    withRepeat,
+    withSequence,
+    withSpring,
+    withTiming,
+} from "react-native-reanimated";
+import Svg, { Circle, Path } from "react-native-svg";
 
-import {
-    ToggleFailLottie,
-    ToggleLoading1Lottie,
-    ToggleLoading2Lottie,
-    ToggleSuccessLottie,
-} from "@/components/lottie";
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+const ICON_VIEWBOX = 24;
+const BORDER_WIDTH = 2;
+const CHECK_LENGTH = 15;
+const CROSS_LENGTH = 12;
+const SPIN_DURATION_MS = 760;
+
+type ToggleVisualState = "idle" | "loading" | "done" | "error";
 
 export interface AnimatedToggleProps {
     isDone?: "done" | "todo" | boolean;
@@ -14,21 +38,18 @@ export interface AnimatedToggleProps {
     onToggle?: () => void;
     onPress?: () => void;
     size?: number;
-    speed?: number;
     disabled?: boolean;
     style?: StyleProp<ViewStyle>;
 }
 
-type AnimationStep =
-    | "static_loading1"
-    | "static_success"
-    | "static_fail"
-    | "loading1_forward"
-    | "loading2_forward"
-    | "unwind_icon"
-    | "loading2_reverse"
-    | "loading1_reverse"
-    | "target_icon";
+function resolveVisualState(
+    isCompleted: boolean,
+    loadingState: "idle" | "loading" | "error"
+): ToggleVisualState {
+    if (loadingState === "loading") return "loading";
+    if (loadingState === "error") return "error";
+    return isCompleted ? "done" : "idle";
+}
 
 export default function AnimatedToggle({
     isDone = "todo",
@@ -36,274 +57,363 @@ export default function AnimatedToggle({
     onToggle,
     onPress,
     size = 40,
-    speed = 2,
     disabled = false,
     style,
 }: AnimatedToggleProps) {
-    const isCompleted = isDone === "done" || isDone === true;
-
-    const previousIconRef = useRef<"loading1" | "success" | "fail">(
-        isCompleted ? "success" : "loading1"
+    const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
+    const reducedMotion = useReducedMotion();
+    const playAnimations = useSettingsStore(
+        (state) => state.interactions.playAnimations
     );
+    const instant = reducedMotion || !playAnimations;
 
-    const [currentStep, setCurrentStep] = useState<AnimationStep>(() => {
-        if (loadingState === "loading") {
-            return isCompleted ? "unwind_icon" : "loading1_forward";
-        }
-        if (loadingState === "error") return "static_fail";
-        return isCompleted ? "static_success" : "static_loading1";
-    });
+    const isCompleted = isDone === "done" || isDone === true;
+    const isLoading = loadingState === "loading";
+    const visualState = resolveVisualState(isCompleted, loadingState);
+    const prevStateRef = useRef<ToggleVisualState>(visualState);
 
-    const [isPlaying, setIsPlaying] = useState<boolean>(() => {
-        return loadingState === "loading";
-    });
+    const boxSize = Math.round(size * 0.72);
+    const squircleRadius = boxSize * 0.31;
+    const circleRadius = boxSize / 2;
+    const spinnerRadius = circleRadius - BORDER_WIDTH / 2;
+    const spinnerCircumference = 2 * Math.PI * spinnerRadius;
+    const spinnerDash = spinnerCircumference * 0.3;
+    const spinnerGap = spinnerCircumference - spinnerDash;
 
-    const [cycle, setCycle] = useState<number>(0);
+    const fillProgress = useSharedValue(
+        visualState === "done" || visualState === "error" ? 1 : 0
+    );
+    const errorTone = useSharedValue(visualState === "error" ? 1 : 0);
+    const loadingProgress = useSharedValue(visualState === "loading" ? 1 : 0);
+    const checkProgress = useSharedValue(visualState === "done" ? 1 : 0);
+    const crossProgress = useSharedValue(visualState === "error" ? 1 : 0);
+    const spinAngle = useSharedValue(0);
+    const popScale = useSharedValue(1);
+    const shakeX = useSharedValue(0);
 
-    const loadingStateRef = useRef(loadingState);
-    loadingStateRef.current = loadingState;
-
-    const isCompletedRef = useRef(isCompleted);
-    isCompletedRef.current = isCompleted;
-
-    const isPlayingRef = useRef(isPlaying);
-    isPlayingRef.current = isPlaying;
-
-    const currentStepRef = useRef(currentStep);
-    currentStepRef.current = currentStep;
-
-    const isFirstMount = useRef(true);
-    const prevIsCompletedRef = useRef(isCompleted);
-    const prevLoadingStateRef = useRef(loadingState);
+    const idleFill = withAlpha(colors.text.primary, tint.medium);
+    const transparent = "rgba(0, 0, 0, 0)";
+    const loadingTrack = withAlpha(colors.text.secondary, isDark ? 0.28 : 0.2);
 
     useEffect(() => {
-        if (isFirstMount.current) {
-            isFirstMount.current = false;
-            prevIsCompletedRef.current = isCompleted;
-            prevLoadingStateRef.current = loadingState;
+        const prevState = prevStateRef.current;
+        prevStateRef.current = visualState;
+
+        if (instant) {
+            cancelAnimation(spinAngle);
+            cancelAnimation(popScale);
+            cancelAnimation(shakeX);
+            fillProgress.value =
+                visualState === "done" || visualState === "error" ? 1 : 0;
+            if (visualState === "error") errorTone.value = 1;
+            else if (visualState === "done") errorTone.value = 0;
+            loadingProgress.value = visualState === "loading" ? 1 : 0;
+            checkProgress.value = visualState === "done" ? 1 : 0;
+            crossProgress.value = visualState === "error" ? 1 : 0;
+            popScale.value = 1;
+            shakeX.value = 0;
             return;
         }
 
-        const prevIsCompleted = prevIsCompletedRef.current;
-        const prevLoading = prevLoadingStateRef.current;
-        prevIsCompletedRef.current = isCompleted;
-        prevLoadingStateRef.current = loadingState;
-
-        // If an animation is already in progress, the state machine will handle transitions on completion
-        if (isPlayingRef.current) {
+        if (visualState === "loading") {
+            fillProgress.value = withTiming(0, {
+                duration: 190,
+                easing: Easing.out(Easing.quad),
+            });
+            checkProgress.value = withTiming(0, { duration: 130 });
+            crossProgress.value = withTiming(0, { duration: 130 });
+            loadingProgress.value = withSpring(1, motion.spring.spatial);
+            const start = spinAngle.value % 360;
+            spinAngle.value = start;
+            spinAngle.value = withRepeat(
+                withTiming(start + 360, {
+                    duration: SPIN_DURATION_MS,
+                    easing: Easing.linear,
+                }),
+                -1,
+                false
+            );
             return;
         }
 
-        // If loading started externally
-        if (loadingState === "loading" && prevLoading !== "loading") {
-            setIsPlaying(true);
-            setCycle((c) => c + 1);
-            if (previousIconRef.current === "loading1") {
-                setCurrentStep("loading1_forward");
+        // Morph back from circle to squircle and fade spinner out while still rotating.
+        loadingProgress.value = withSpring(0, motion.spring.spatial, (finished) => {
+            if (finished) cancelAnimation(spinAngle);
+        });
+
+        if (visualState === "done") {
+            if (fillProgress.value < 0.05) {
+                errorTone.value = 0;
             } else {
-                setCurrentStep("unwind_icon");
+                errorTone.value = withTiming(0, { duration: 220 });
             }
-        }
-        // If completion changed externally while idle
-        else if (isCompleted !== prevIsCompleted) {
-            setIsPlaying(true);
-            setCycle((c) => c + 1);
-            if (isCompleted) {
-                setCurrentStep("loading1_forward");
+            fillProgress.value = withTiming(1, {
+                duration: 210,
+                easing: Easing.out(Easing.quad),
+            });
+            crossProgress.value = withTiming(0, { duration: 120 });
+            checkProgress.value = withDelay(
+                45,
+                withTiming(1, {
+                    duration: 280,
+                    easing: Easing.bezier(0.22, 1, 0.36, 1),
+                })
+            );
+            if (prevState !== "done") {
+                popScale.value = withSequence(
+                    withTiming(1.08, {
+                        duration: 120,
+                        easing: Easing.out(Easing.quad),
+                    }),
+                    withSpring(1, motion.spring.spatial)
+                );
+            }
+        } else if (visualState === "error") {
+            if (fillProgress.value < 0.05) {
+                errorTone.value = 1;
             } else {
-                setCurrentStep("unwind_icon");
+                errorTone.value = withTiming(1, { duration: 220 });
             }
+            fillProgress.value = withTiming(1, {
+                duration: 210,
+                easing: Easing.out(Easing.quad),
+            });
+            checkProgress.value = withTiming(0, { duration: 120 });
+            crossProgress.value = withDelay(
+                40,
+                withTiming(1, {
+                    duration: 240,
+                    easing: Easing.bezier(0.22, 1, 0.36, 1),
+                })
+            );
+            if (prevState !== "error") {
+                shakeX.value = withSequence(
+                    withTiming(-3, { duration: 55 }),
+                    withTiming(3, { duration: 70 }),
+                    withTiming(-2, { duration: 65 }),
+                    withTiming(2, { duration: 60 }),
+                    withTiming(0, { duration: 55 })
+                );
+            }
+        } else {
+            // Keep errorTone as-is while fading out to avoid a green/red flash.
+            fillProgress.value = withTiming(0, {
+                duration: 200,
+                easing: Easing.out(Easing.quad),
+            });
+            checkProgress.value = withTiming(0, { duration: 150 });
+            crossProgress.value = withTiming(0, { duration: 150 });
         }
-        // If error occurred externally while idle
-        else if (loadingState === "error" && prevLoading !== "error") {
-            setIsPlaying(true);
-            setCycle((c) => c + 1);
-            setCurrentStep("target_icon");
-        }
-    }, [loadingState, isCompleted]);
+    }, [
+        visualState,
+        instant,
+        fillProgress,
+        errorTone,
+        loadingProgress,
+        checkProgress,
+        crossProgress,
+        spinAngle,
+        popScale,
+        shakeX,
+    ]);
+
+    useEffect(() => {
+        return () => {
+            cancelAnimation(spinAngle);
+        };
+    }, [spinAngle]);
+
+    const containerStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: shakeX.value }, { scale: popScale.value }],
+    }));
+
+    const boxStyle = useAnimatedStyle(() => {
+        const clampedLoad = Math.min(1, Math.max(0, loadingProgress.value));
+        const clampedFill = Math.min(1, Math.max(0, fillProgress.value));
+        const borderRadius = interpolate(
+            clampedLoad,
+            [0, 1],
+            [squircleRadius, circleRadius]
+        );
+        const activeColor = interpolateColor(
+            errorTone.value,
+            [0, 1],
+            [colors.state.success, colors.state.warning]
+        );
+        const restColor = interpolateColor(
+            clampedFill,
+            [0, 1],
+            [idleFill, activeColor]
+        );
+        const backgroundColor = interpolateColor(
+            clampedLoad,
+            [0, 1],
+            [restColor, transparent]
+        );
+        return {
+            borderRadius,
+            backgroundColor,
+        };
+    });
+
+    const spinnerOpacityStyle = useAnimatedStyle(() => ({
+        opacity: Math.min(1, Math.max(0, loadingProgress.value)),
+    }));
+
+    const spinnerSpinStyle = useAnimatedStyle(() => ({
+        transform: [{ rotate: `${spinAngle.value}deg` }],
+    }));
+
+    const checkProps = useAnimatedProps(() => ({
+        strokeDashoffset: CHECK_LENGTH * (1 - checkProgress.value),
+        opacity: checkProgress.value > 0.02 ? 1 : 0,
+    }));
+
+    const crossProps = useAnimatedProps(() => ({
+        strokeDashoffset: CROSS_LENGTH * (1 - crossProgress.value),
+        opacity: crossProgress.value > 0.02 ? 1 : 0,
+    }));
 
     const handlePress = () => {
-        if (disabled || isPlaying || loadingState === "loading") return;
-
-        setIsPlaying(true);
-        setCycle((c) => c + 1);
-
-        if (previousIconRef.current === "loading1") {
-            setCurrentStep("loading1_forward");
-        } else {
-            setCurrentStep("unwind_icon");
-        }
-
+        if (disabled || isLoading) return;
         const callback = onToggle ?? onPress;
         callback?.();
     };
 
-    const handleAnimationFinish = useCallback((isCancelled?: boolean) => {
-        if (isCancelled) return;
-
-        const step = currentStepRef.current;
-        const currentLoading = loadingStateRef.current;
-        const currentCompleted = isCompletedRef.current;
-
-        // --- FORWARD FLOW (started from static_loading1) ---
-        if (step === "loading1_forward") {
-            if (currentLoading === "loading") {
-                setCurrentStep("loading2_forward");
-                setCycle((c) => c + 1);
-            } else {
-                // Loading is idle or finished -> play target icon (Success / Fail)
-                setCurrentStep("target_icon");
-                setCycle((c) => c + 1);
-            }
-        } else if (step === "loading2_forward") {
-            if (currentLoading === "loading") {
-                setCycle((c) => c + 1);
-            } else {
-                setCurrentStep("target_icon");
-                setCycle((c) => c + 1);
-            }
-        }
-
-        // --- REVERSE FLOW (started from static_success or static_fail) ---
-        else if (step === "unwind_icon") {
-            if (currentLoading === "loading") {
-                setCurrentStep("loading2_reverse");
-                setCycle((c) => c + 1);
-            } else {
-                setCurrentStep("loading1_reverse");
-                setCycle((c) => c + 1);
-            }
-        } else if (step === "loading2_reverse") {
-            if (currentLoading === "loading") {
-                setCycle((c) => c + 1);
-            } else {
-                setCurrentStep("loading1_reverse");
-                setCycle((c) => c + 1);
-            }
-        } else if (step === "loading1_reverse") {
-            if (currentLoading === "error") {
-                setCurrentStep("target_icon");
-                setCycle((c) => c + 1);
-            } else if (currentCompleted) {
-                setCurrentStep("target_icon");
-                setCycle((c) => c + 1);
-            } else {
-                setIsPlaying(false);
-                setCurrentStep("static_loading1");
-                previousIconRef.current = "loading1";
-            }
-        }
-
-        // --- TARGET ICON COMPLETION ---
-        else if (step === "target_icon") {
-            setIsPlaying(false);
-            if (currentLoading === "error") {
-                setCurrentStep("static_fail");
-                previousIconRef.current = "fail";
-            } else if (currentCompleted) {
-                setCurrentStep("static_success");
-                previousIconRef.current = "success";
-            } else {
-                setCurrentStep("static_fail");
-                previousIconRef.current = "fail";
-            }
-        }
-    }, []);
-
-    const getAnimConfig = () => {
-        switch (currentStep) {
-            case "static_loading1":
-                return {
-                    Component: ToggleLoading1Lottie,
-                    speed: 1,
-                };
-            case "static_success":
-                return {
-                    Component: ToggleSuccessLottie,
-                    speed: 1,
-                };
-            case "static_fail":
-                return {
-                    Component: ToggleFailLottie,
-                    speed: 1,
-                };
-            case "loading1_forward":
-                return {
-                    Component: ToggleLoading1Lottie,
-                    speed: speed,
-                };
-            case "loading2_forward":
-                return {
-                    Component: ToggleLoading2Lottie,
-                    speed: speed,
-                };
-            case "unwind_icon":
-                return {
-                    Component:
-                        previousIconRef.current === "success"
-                            ? ToggleSuccessLottie
-                            : ToggleFailLottie,
-                    speed: -speed,
-                };
-            case "loading2_reverse":
-                return {
-                    Component: ToggleLoading2Lottie,
-                    speed: -speed,
-                };
-            case "loading1_reverse":
-                return {
-                    Component: ToggleLoading1Lottie,
-                    speed: -speed,
-                };
-            case "target_icon":
-                return {
-                    Component:
-                        loadingStateRef.current === "error" ||
-                        !isCompletedRef.current
-                            ? ToggleFailLottie
-                            : ToggleSuccessLottie,
-                    speed: speed,
-                };
-        }
-    };
-
-    const getProgress = () => {
-        if (isPlaying) return undefined;
-        if (currentStep === "static_loading1") return 0;
-        if (currentStep === "static_success" || currentStep === "static_fail")
-            return 1;
-        return undefined;
-    };
-
-    const animConfig = getAnimConfig();
-    const LottieComponent = animConfig.Component;
-
     return (
-        <TouchableOpacity
-            style={[
-                {
-                    width: size,
-                    height: size,
-                    justifyContent: "center",
-                    alignItems: "center",
-                    zIndex: 2000,
-                },
-                style,
-            ]}
+        <ExpressivePressable
+            variant="icon"
+            haptic="none"
+            disableRipple
+            radiusMorph={false}
+            hitSlop={spacing.smMd}
+            disabled={disabled || isLoading}
+            accessibilityRole="checkbox"
+            accessibilityState={{
+                checked: isCompleted,
+                busy: isLoading,
+                disabled: disabled || isLoading,
+            }}
+            accessibilityLabel={
+                isCompleted ? "Marquer comme à faire" : "Marquer comme fait"
+            }
             onPress={handlePress}
-            hitSlop={12}
-            disabled={disabled || isPlaying || loadingState === "loading"}
-            activeOpacity={0.7}
+            style={[{ width: size, height: size }, styles.center, style]}
         >
-            <LottieComponent
-                key={`${currentStep}_${cycle}`}
-                speed={animConfig.speed}
-                autoPlay={isPlaying}
-                loop={false}
-                progress={getProgress()}
-                onAnimationFinish={handleAnimationFinish}
-                style={{ width: size, height: size }}
-            />
-        </TouchableOpacity>
+            <Animated.View
+                style={[{ width: boxSize, height: boxSize }, containerStyle]}
+            >
+                <Animated.View
+                    style={[
+                        styles.shapeBox,
+                        {
+                            width: boxSize,
+                            height: boxSize,
+                            borderRadius: squircleRadius,
+                            backgroundColor: idleFill,
+                        },
+                        boxStyle,
+                    ]}
+                />
+
+                <Svg
+                    pointerEvents="none"
+                    width={boxSize}
+                    height={boxSize}
+                    viewBox={`0 0 ${ICON_VIEWBOX} ${ICON_VIEWBOX}`}
+                    fill="none"
+                    style={styles.iconSvg}
+                >
+                    <AnimatedPath
+                        d="M7.2 12.4L10.4 15.6L16.8 8.8"
+                        stroke={colors.text.onBrand}
+                        strokeWidth={2.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeDasharray={[CHECK_LENGTH, CHECK_LENGTH]}
+                        strokeDashoffset={CHECK_LENGTH}
+                        animatedProps={checkProps}
+                    />
+                    <AnimatedPath
+                        d="M8.2 8.2L15.8 15.8"
+                        stroke={colors.text.onBrand}
+                        strokeWidth={2.4}
+                        strokeLinecap="round"
+                        strokeDasharray={[CROSS_LENGTH, CROSS_LENGTH]}
+                        strokeDashoffset={CROSS_LENGTH}
+                        animatedProps={crossProps}
+                    />
+                    <AnimatedPath
+                        d="M15.8 8.2L8.2 15.8"
+                        stroke={colors.text.onBrand}
+                        strokeWidth={2.4}
+                        strokeLinecap="round"
+                        strokeDasharray={[CROSS_LENGTH, CROSS_LENGTH]}
+                        strokeDashoffset={CROSS_LENGTH}
+                        animatedProps={crossProps}
+                    />
+                </Svg>
+
+                <Animated.View
+                    pointerEvents="none"
+                    style={[styles.spinnerOverlay, spinnerOpacityStyle]}
+                >
+                    <Svg
+                        width={boxSize}
+                        height={boxSize}
+                        viewBox={`0 0 ${boxSize} ${boxSize}`}
+                        fill="none"
+                    >
+                        <Circle
+                            cx={circleRadius}
+                            cy={circleRadius}
+                            r={spinnerRadius}
+                            stroke={loadingTrack}
+                            strokeWidth={BORDER_WIDTH}
+                        />
+                    </Svg>
+                    <Animated.View
+                        style={[styles.spinnerOverlay, spinnerSpinStyle]}
+                    >
+                        <Svg
+                            width={boxSize}
+                            height={boxSize}
+                            viewBox={`0 0 ${boxSize} ${boxSize}`}
+                            fill="none"
+                        >
+                            <Circle
+                                cx={circleRadius}
+                                cy={circleRadius}
+                                r={spinnerRadius}
+                                stroke={colors.brand.primary}
+                                strokeWidth={BORDER_WIDTH + 0.2}
+                                strokeLinecap="round"
+                                strokeDasharray={[spinnerDash, spinnerGap]}
+                            />
+                        </Svg>
+                    </Animated.View>
+                </Animated.View>
+            </Animated.View>
+        </ExpressivePressable>
     );
 }
+
+const styles = StyleSheet.create({
+    center: {
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    shapeBox: {
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    iconSvg: {
+        ...StyleSheet.absoluteFill,
+    },
+    spinnerOverlay: {
+        ...StyleSheet.absoluteFill,
+        justifyContent: "center",
+        alignItems: "center",
+    },
+});
