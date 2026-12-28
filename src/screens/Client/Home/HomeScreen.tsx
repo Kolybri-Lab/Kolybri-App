@@ -148,7 +148,9 @@ export default function HomeScreen() {
                             {!showsPhoto ? (
                                 <Text
                                     preset="title.md"
+
                                     emphasized
+
                                     color={colors.brand.primary}
                                 >
                                     {initials}
@@ -167,6 +169,7 @@ export default function HomeScreen() {
 
                         <View
                             pointerEvents="none"
+
                             style={{
                                 flexDirection: "row",
                                 justifyContent: "space-between",
@@ -179,8 +182,9 @@ export default function HomeScreen() {
                                     preset="headline.sm"
                                     color={colors.text.secondary}
                                 >
-                                    {greetingMessage}
+                                    {greetingMessage} poulet braisé au curry
                                 </Text>
+
                                 <Text
                                     preset="display.sm"
                                     family="petrona"
