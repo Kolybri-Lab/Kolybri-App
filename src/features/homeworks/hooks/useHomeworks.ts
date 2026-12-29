@@ -1,11 +1,3 @@
-import { useEffect, useMemo } from "react";
-import {
-    onlineManager,
-    useMutation,
-    useQuery,
-    useQueryClient,
-} from "@tanstack/react-query";
-import dayjs from "dayjs";
 import homeworksResolver, {
     toggleHomeworkInApi,
 } from "@/features/homeworks/resolver/homeworks";
@@ -13,15 +5,23 @@ import { injectHomeworksIntoModel } from "@/features/homeworks/utils/homeworks";
 import { useCurrentTime } from "@/hooks/useCurrentTime";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import {
+    type FeatureState,
+    resolveFeatureState,
+} from "@/services/query/featureState";
+import { queryKeys } from "@/services/query/queryKeys";
+import {
     getStoreSubjectColor,
     useSubjectColorDependencies,
 } from "@/services/query/subjectColors";
 import { useAccountQueryContext } from "@/services/query/useAccountQuery";
-import { queryKeys } from "@/services/query/queryKeys";
 import {
-    type FeatureState,
-    resolveFeatureState,
-} from "@/services/query/featureState";
+    onlineManager,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from "@tanstack/react-query";
+import dayjs from "dayjs";
+import { useEffect, useMemo } from "react";
 import { Homework, ResolvedHomeworks } from "../types";
 import { isHomeworksEmpty, isValidResolvedHomeworks } from "../validators";
 
@@ -36,7 +36,7 @@ const updateHomeworkInCache = (
     );
     if (!currentData) return;
 
-    const updated = JSON.parse(JSON.stringify(currentData)) as ResolvedHomeworks;
+    const updated = structuredClone(currentData) as ResolvedHomeworks;
     for (const date of Object.keys(updated)) {
         if (date === "formatedDates") continue;
         const dayHomeworks = updated[date];

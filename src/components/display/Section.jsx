@@ -74,6 +74,7 @@ export default function Section({
 
     return (
         <ExpressivePressable
+            haptic="none"
             variant="card"
             radiusMorph={false}
             onPress={onPress}

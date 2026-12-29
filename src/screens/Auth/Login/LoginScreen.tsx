@@ -165,7 +165,6 @@ export default function LoginScreen() {
 
     return (
         <View style={{ flex: 1, backgroundColor: colors.background.app }}>
-            {/* Ambiance douce en haut (respecte le 60-30-10) */}
             <LinearGradient
                 pointerEvents="none"
                 colors={[
@@ -217,7 +216,6 @@ export default function LoginScreen() {
                             justifyContent: "space-between",
                         }}
                     >
-                        {/* Barre supérieure discrète (liens communauté) */}
                         <SafeAreaView
                             edges={["top"]}
                             style={{
@@ -273,7 +271,6 @@ export default function LoginScreen() {
                             </ExpressivePressable>
                         </SafeAreaView>
 
-                        {/* Marque animée & formulaire principal */}
                         <View
                             style={{
                                 flex: 1,
@@ -323,7 +320,6 @@ export default function LoginScreen() {
                             </View>
 
                             <View style={{ gap: spacing.smMd }}>
-                                {/* Identifiant */}
                                 <Animated.View
                                     entering={enter(120)}
                                     style={{ gap: spacing.xs }}
@@ -413,7 +409,6 @@ export default function LoginScreen() {
                                     </ExpressivePressable>
                                 </Animated.View>
 
-                                {/* Mot de passe */}
                                 <Animated.View
                                     entering={enter(170)}
                                     style={{ gap: spacing.xs }}
@@ -467,13 +462,20 @@ export default function LoginScreen() {
                                                 colors.text.secondary
                                             }
                                             accessibilityLabel="Mot de passe"
-                                            autoComplete="current-password"
-                                            textContentType="password"
-                                            importantForAutofill="yes"
+
                                             secureTextEntry={!passwordVisible}
                                             autoCapitalize="none"
                                             autoCorrect={false}
                                             spellCheck={false}
+                                            autoComplete="current-password"
+                                            importantForAutofill="yes"
+                                            textContentType="password"
+                                            keyboardType={
+                                                Platform.OS === "android" &&
+                                                passwordVisible
+                                                    ? "visible-password"
+                                                    : "default"
+                                            }
                                             returnKeyType="go"
                                             underlineColorAndroid="transparent"
                                             textAlign="left"
@@ -495,7 +497,6 @@ export default function LoginScreen() {
                                                 minWidth: 0,
                                                 backgroundColor: "transparent",
                                                 paddingVertical: spacing.sm,
-                                                includeFontPadding: true,
                                                 textAlignVertical: "center",
                                             }}
                                         />
@@ -534,7 +535,6 @@ export default function LoginScreen() {
                                     </ExpressivePressable>
                                 </Animated.View>
 
-                                {/* Rester connecté (toute la ligne cliquable) */}
                                 <Animated.View entering={enter(220)}>
                                     <ExpressivePressable
                                         variant="card"
@@ -589,7 +589,6 @@ export default function LoginScreen() {
                                     </ExpressivePressable>
                                 </Animated.View>
 
-                                {/* Erreur inline */}
                                 {hasError && (
                                     <Animated.View
                                         entering={FadeInDown.duration(
@@ -629,7 +628,6 @@ export default function LoginScreen() {
                                     </Animated.View>
                                 )}
 
-                                {/* Bouton principal pilule expressif */}
                                 <Animated.View entering={enter(270)}>
                                     <ExpressivePressable
                                         variant="button"
@@ -712,7 +710,6 @@ export default function LoginScreen() {
                             </View>
                         </View>
 
-                        {/* Pied de page : indépendance + confidentialité */}
                         <SafeAreaView
                             edges={["bottom"]}
                             style={{

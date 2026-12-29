@@ -1,21 +1,8 @@
-import React, { useMemo, useEffect, useState, useCallback } from "react";
-import { View, Pressable, StyleSheet, Dimensions, DevSettings } from "react-native";
-import Animated, {
-    LinearTransition,
-    FadeIn,
-    FadeOut,
-    Easing,
-    useReducedMotion,
-    useSharedValue,
-    useAnimatedStyle,
-    withTiming,
-} from "react-native-reanimated";
-import { TriangleAlert, X, RefreshCw, ServerOff } from "lucide-react-native";
-import { useQueryClient } from "@tanstack/react-query";
 import { Text } from "@/components/core";
 import { ExpressivePressable } from "@/components/ui";
-import { useErrorStore } from "@/hooks/useErrorStore";
+import { getApiMessage } from "@/constants/api/codes";
 import { useAuthStore } from "@/hooks/useAuthStore";
+import { useErrorStore } from "@/hooks/useErrorStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import {
     FONT_FAMILIES,
@@ -26,7 +13,20 @@ import {
     typography,
 } from "@/themes/tokens";
 import { AppError, EnrichedAppError } from "@/types/errors";
-import { getApiMessage } from "@/constants/api/codes";
+import { useQueryClient } from "@tanstack/react-query";
+import { RefreshCw, ServerOff, TriangleAlert, X } from "lucide-react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { DevSettings, Dimensions, Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+    Easing,
+    FadeIn,
+    FadeOut,
+    LinearTransition,
+    useAnimatedStyle,
+    useReducedMotion,
+    useSharedValue,
+    withTiming,
+} from "react-native-reanimated";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 

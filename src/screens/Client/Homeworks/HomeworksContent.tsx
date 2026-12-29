@@ -10,8 +10,8 @@ import {
 
 import { ScreenStack } from "@/components";
 import { Text } from "@/components/core";
-import { ErrorMascot } from "@/components/svg";
 import { KolybriFreeLottie, type AnimatedLottieHandle } from "@/components/lottie";
+import { ErrorMascot } from "@/components/svg";
 import { motivationSentences } from "@/constants/features/homeworksConfig";
 import { useHomeworks } from "@/features/homeworks";
 import DocumentModal, {

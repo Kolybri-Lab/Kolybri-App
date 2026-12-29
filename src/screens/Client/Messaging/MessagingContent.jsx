@@ -5,7 +5,6 @@ import { useMessaging } from "@/features/messaging";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
-import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
 import {
     getTintAlpha,
@@ -20,12 +19,12 @@ import { formatDate } from "@/utils/date";
 import { dedupeById } from "@/utils/dedupe";
 import { useNavigation } from "@react-navigation/native";
 import { Search, X } from "lucide-react-native";
-import { useEffect, memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     ActivityIndicator,
+    FlatList,
     RefreshControl,
     ScrollView,
-    SectionList,
     StyleSheet,
     View,
 } from "react-native";
@@ -40,90 +39,12 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-function formatFolderOptionName(label, isCustomFolder = false) {
-    const trimmed = String(label || "").trim();
-    if (!trimmed) return "Messages";
-    if (isCustomFolder) {
-        return `Messages ${trimmed}`;
-    }
-    return `Messages ${trimmed.charAt(0).toLowerCase()}${trimmed.slice(1)}`;
-}
-
 const FOLDER_OPTIONS = [
-    { id: "received", name: formatFolderOptionName("Reçus") },
-    { id: "sent", name: formatFolderOptionName("Envoyés") },
-    { id: "draft", name: formatFolderOptionName("Brouillons") },
-    { id: "archived", name: formatFolderOptionName("Archivés") },
+    { id: "received", name: "Reçus" },
+    { id: "sent", name: "Envoyés" },
+    { id: "draft", name: "Brouillons" },
+    { id: "archived", name: "Archivés" },
 ];
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function formatMonthBucketTitle(date, currentYear) {
-    const label = date.toLocaleDateString(
-        "fr-FR",
-        date.getFullYear() === currentYear
-            ? { month: "long" }
-            : { month: "long", year: "numeric" }
-    );
-    return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-function groupMessagesByTime(messages) {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const startOfToday = new Date(
-        currentYear,
-        now.getMonth(),
-        now.getDate()
-    ).getTime();
-    const startOfYesterday = startOfToday - DAY_MS;
-    const weekdayOffset = (now.getDay() + 6) % 7; // Monday = 0
-    const startOfThisWeek = startOfToday - weekdayOffset * DAY_MS;
-    const startOfLastWeek = startOfThisWeek - 7 * DAY_MS;
-
-    const fixedBuckets = new Map([
-        ["today", { key: "today", title: "Aujourd'hui", data: [] }],
-        ["yesterday", { key: "yesterday", title: "Hier", data: [] }],
-        ["this-week", { key: "this-week", title: "Cette semaine", data: [] }],
-        ["last-week", { key: "last-week", title: "Semaine dernière", data: [] }],
-    ]);
-    const monthBuckets = new Map();
-
-    for (const item of messages) {
-        const d = new Date(item.date);
-        const ts = d.getTime();
-        if (ts >= startOfToday) {
-            fixedBuckets.get("today").data.push(item);
-        } else if (ts >= startOfYesterday) {
-            fixedBuckets.get("yesterday").data.push(item);
-        } else if (ts >= startOfThisWeek) {
-            fixedBuckets.get("this-week").data.push(item);
-        } else if (ts >= startOfLastWeek) {
-            fixedBuckets.get("last-week").data.push(item);
-        } else {
-            const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-            let bucket = monthBuckets.get(monthKey);
-            if (!bucket) {
-                bucket = {
-                    key: `month-${monthKey}`,
-                    title: formatMonthBucketTitle(d, currentYear),
-                    data: [],
-                };
-                monthBuckets.set(monthKey, bucket);
-            }
-            bucket.data.push(item);
-        }
-    }
-
-    const sortedMonths = Array.from(monthBuckets.entries())
-        .sort(([a], [b]) => b.localeCompare(a))
-        .map(([, bucket]) => bucket);
-
-    return [
-        ...Array.from(fixedBuckets.values()).filter((b) => b.data.length > 0),
-        ...sortedMonths,
-    ];
-}
 
 export default function MessagingContent() {
     const token = useUserStore((state) => state.token);
@@ -181,42 +102,18 @@ export default function MessagingContent() {
         });
     }, [messagingState.data, displayGroup.id, searchQuery]);
 
-    const sections = useMemo(() => groupMessagesByTime(messages), [messages]);
-
     const renderMessageItem = useCallback(
-        ({ item, index, section }) => (
+        ({ item, index }) => (
             <MessageItem
                 item={item}
                 index={index}
-                totalCount={section.data.length}
+                totalCount={messages.length}
                 navigation={navigation}
                 token={token}
                 recoveryType={displayGroup.id}
             />
         ),
-        [navigation, token, displayGroup.id]
-    );
-
-    const renderSectionHeader = useCallback(
-        ({ section }) => {
-            const isFirst = sections[0]?.key === section.key;
-            return (
-                <Text
-                    preset="title.sm"
-                    emphasized
-                    uppercase
-                    color={colors.text.primary}
-                    style={{
-                        paddingHorizontal: spacing.sm,
-                        marginTop: isFirst ? 0 : spacing.sectionGap,
-                        marginBottom: spacing.tileGap,
-                    }}
-                >
-                    {section.title}
-                </Text>
-            );
-        },
-        [sections, colors.text.primary]
+        [navigation, token, displayGroup.id, messages.length]
     );
 
     const openSearch = useCallback(() => {
@@ -543,9 +440,11 @@ export default function MessagingContent() {
                                     onChangeText={setSearchQuery}
                                     value={searchQuery}
                                 />
+
                                 <Animated.View style={searchCloseStyle}>
                                     <ExpressivePressable
                                         variant="icon"
+                                        haptic="none"
                                         radiusMorph={[
                                             headerBtnSize / 2,
                                             radius.input,
@@ -586,11 +485,9 @@ export default function MessagingContent() {
                         </Animated.View>
                     </View>
                 </SafeAreaView>
-                <SectionList
-                    sections={sections}
+                <FlatList
+                    data={messages}
                     keyExtractor={(item) => item.id.toString()}
-                    stickySectionHeadersEnabled={false}
-                    renderSectionHeader={renderSectionHeader}
                     renderItem={renderMessageItem}
                     onEndReached={handleLoadMore}
                     onEndReachedThreshold={0.5}
@@ -707,19 +604,13 @@ const MessageItem = memo(
                         width: 40,
                         height: 40,
                         borderRadius: radius.pill,
-                        backgroundColor: isUnread
-                            ? colors.brand.primary
-                            : withAlpha(colors.brand.primary, tint.soft),
+                        backgroundColor: colors.brand.primary,
                         alignItems: "center",
                         justifyContent: "center",
                         flexShrink: 0,
                     }}
                 >
-                    <Text
-                        preset="label.lg"
-                        emphasized
-                        color={isUnread ? colors.text.onBrand : colors.brand.primary}
-                    >
+                    <Text preset="label.lg" emphasized color={colors.text.onBrand}>
                         {item.sender.initials ?? "??"}
                     </Text>
                 </View>

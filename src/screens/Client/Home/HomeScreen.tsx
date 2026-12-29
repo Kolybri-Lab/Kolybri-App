@@ -108,7 +108,9 @@ export default function HomeScreen() {
                     />
                 }
             >
-                <ContentFrame style={{ paddingHorizontal: screenX }}>
+                <ContentFrame
+                    style={{ paddingHorizontal: screenX, gap: spacing.lg }}
+                >
                     <SafeAreaView
                         edges={["top"]}
                         style={{
@@ -182,7 +184,7 @@ export default function HomeScreen() {
                                     preset="headline.sm"
                                     color={colors.text.secondary}
                                 >
-                                    {greetingMessage} poulet braisé au curry
+                                    {greetingMessage}
                                 </Text>
 
                                 <Text
@@ -190,7 +192,7 @@ export default function HomeScreen() {
                                     family="petrona"
                                     weight="semibold"
                                 >
-                                    {name}
+                                    {name} 👋
                                 </Text>
                             </View>
                         </View>

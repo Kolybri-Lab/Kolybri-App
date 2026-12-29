@@ -186,7 +186,7 @@ export function recolorLottie(
         normalizedMap.set(k, parseTargetColor(v));
     }
 
-    const clone: LottieJson = JSON.parse(JSON.stringify(source));
+    const clone: LottieJson = structuredClone(source);
 
     if (Array.isArray(clone.layers)) {
         for (const layer of clone.layers) {

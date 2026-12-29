@@ -1,18 +1,7 @@
-import { AppModalCard, ExpressivePressable } from "@/components/ui";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
-import { useResponsive } from "@/themes/responsive";
-import { getTintAlpha, radius, spacing, touchTarget } from "@/themes/tokens";
-import dynamicBorderRadius from "@/utils/borderRadius";
-import { Check } from "lucide-react-native";
-import { useCallback, useEffect, useState } from "react";
-import {
-    FlatList,
-    Modal,
-    StyleSheet,
-    useWindowDimensions,
-    View,
-} from "react-native";
+import { useEffect, useState } from "react";
+import { FlatList, Modal, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "../core";
 
 export interface A2fSelectableModalProps {
@@ -31,241 +20,227 @@ export default function A2fSelectableModal({
     question,
 }: A2fSelectableModalProps) {
     const [selectedItem, setSelectedItem] = useState<string | null>(null);
-    const { colors, isDark } = useTheme();
-    const tint = getTintAlpha(isDark);
-    const { modalMaxW } = useResponsive();
-    const { height } = useWindowDimensions();
-    const listMaxHeight = Math.max(320, Math.round(height * 0.5));
+    const [emptyError, setEmptyError] = useState(false);
+    const { colors } = useTheme();
+    const handleSelectItem = (item: string) => setSelectedItem(item);
 
     useEffect(() => {
         if (!visible) {
             setSelectedItem(null);
+            setEmptyError(false);
         }
     }, [visible]);
 
-    const handleCancel = useCallback(() => {
-        setSelectedItem(null);
+    const handleConfirmSelection = () => {
+        if (!selectedItem) {
+            setEmptyError(true);
+            return;
+        }
+        onSelect(selectedItem);
         onClose();
-    }, [onClose]);
-
-    const handleConfirm = useCallback(() => {
-        if (!selectedItem) return;
-        const choice = selectedItem;
+        setEmptyError(false);
         setSelectedItem(null);
-        onSelect(choice);
-        onClose();
-    }, [selectedItem, onSelect, onClose]);
+    };
 
-    const renderItem = useCallback(
-        ({ item, index }: { item: string; index: number }) => {
-            const isSelected = selectedItem === item;
-            const tileRadius = isSelected
-                ? { borderRadius: radius.card }
-                : dynamicBorderRadius(index, items.length, radius.tile, radius.card);
-            return (
-                <ExpressivePressable
-                    variant="card"
-                    haptic="selection"
-                    radiusMorph={false}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: isSelected }}
-                    onPress={() => setSelectedItem(item)}
+    const renderItem = ({ item }: { item: string }) => (
+        <TouchableOpacity
+            onPress={() => handleSelectItem(item)}
+            style={styles.renderItemContainer}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selectedItem === item }}
+        >
+            <View style={styles.renderItemRadioContainer}>
+                <View
                     style={[
-                        styles.optionTile,
-                        tileRadius,
-                        {
-                            backgroundColor: isSelected
-                                ? withAlpha(colors.brand.primary, tint.medium)
-                                : colors.surface.muted,
+                        styles.renderItemRadioButton,
+                        { borderColor: colors.border.strong },
+                        selectedItem === item && {
+                            backgroundColor: colors.brand.primary,
+                            borderColor: "transparent",
                         },
                     ]}
-                >
-                    <Text
-                        preset={isSelected ? "title.sm" : "body.md"}
-                        emphasized={isSelected}
-                        color={
-                            isSelected ? colors.brand.primary : colors.text.primary
-                        }
-                        style={styles.optionLabel}
-                    >
-                        {item}
-                    </Text>
-                    <View
-                        style={[
-                            styles.radioOuter,
-                            isSelected
-                                ? {
-                                      backgroundColor: colors.brand.primary,
-                                      borderColor: colors.brand.primary,
-                                  }
-                                : {
-                                      borderColor: colors.border.strong,
-                                  },
-                        ]}
-                    >
-                        {isSelected && (
-                            <Check
-                                size={12}
-                                strokeWidth={3}
-                                color={colors.text.onBrand}
-                            />
-                        )}
-                    </View>
-                </ExpressivePressable>
-            );
-        },
-        [selectedItem, items.length, colors, tint.medium]
+                />
+            </View>
+            <Text
+                preset="control.md"
+                weight={selectedItem === item ? "bold" : undefined}
+                color={colors.brand.primary}
+            >
+                {item}
+            </Text>
+        </TouchableOpacity>
     );
-
-    const canConfirm = Boolean(selectedItem);
 
     return (
         <Modal
             visible={visible}
             animationType="fade"
-            transparent
-            onRequestClose={handleCancel}
+            transparent={true}
+            onRequestClose={onClose}
         >
-            <View
-                style={[
-                    styles.overlay,
-                    { backgroundColor: colors.background.modal },
-                ]}
-            >
-                <AppModalCard style={[styles.card, { maxWidth: modalMaxW }]}>
-                    <View style={styles.header}>
-                        <Text preset="title.lg" emphasized>
-                            Vérification de sécurité
-                        </Text>
-                        <Text preset="body.sm" color={colors.text.secondary}>
-                            Authentification à deux facteurs demandée par École
-                            Directe.
-                        </Text>
-                    </View>
-
-                    <View style={styles.listSection}>
-                        {!!question && (
-                            <Text preset="title.md" emphasized>
-                                {question}
-                            </Text>
-                        )}
-
+            <View style={styles.modalOverlay}>
+                <View
+                    style={[
+                        styles.modalContent,
+                        {
+                            backgroundColor: colors.surface.raised,
+                        },
+                    ]}
+                >
+                    <Text
+                        preset="heading.section"
+                        align="center"
+                        style={[
+                            styles.a2fText,
+                            {
+                                backgroundColor: withAlpha(
+                                    colors.surface.muted,
+                                    0.5
+                                ),
+                            },
+                        ]}
+                    >
+                        Authentification à deux facteurs
+                    </Text>
+                    <Text
+                        preset="body.md"
+                        color={colors.brand.primary}
+                        style={styles.a2fTextInfo}
+                    >
+                        Authentification à deux facteurs demandée par École Directe.
+                    </Text>
+                    <Text
+                        preset="heading.section"
+                        align="center"
+                        style={styles.question}
+                    >
+                        {question}
+                    </Text>
+                    <View style={{ alignItems: "center" }}>
                         <FlatList
                             data={items}
                             renderItem={renderItem}
                             extraData={selectedItem}
-                            keyExtractor={(item, index) => `${item}-${index}`}
-                            contentContainerStyle={styles.listContent}
-                            style={{ maxHeight: listMaxHeight }}
+                            keyExtractor={(item, index) => index.toString()}
+                            contentContainerStyle={{ paddingVertical: 10, gap: 4 }}
+                            style={styles.flatList}
                             showsVerticalScrollIndicator={false}
-                            accessibilityRole="radiogroup"
+                            showsHorizontalScrollIndicator={false}
                         />
                     </View>
 
-                    <View style={styles.footer}>
-                        <ExpressivePressable
-                            variant="button"
-                            accessibilityRole="button"
-                            onPress={handleCancel}
-                            style={[
-                                styles.cancelBtn,
-                                { backgroundColor: colors.surface.muted },
-                            ]}
+                    {emptyError && <Text color={colors.state.warning}>ERREUR</Text>}
+                    <View
+                        style={[
+                            styles.buttonsContainer,
+                            {
+                                backgroundColor: withAlpha(
+                                    colors.surface.muted,
+                                    0.5
+                                ),
+                            },
+                        ]}
+                    >
+                        <TouchableOpacity
+                            onPress={() => {
+                                onClose();
+                                setEmptyError(false);
+                            }}
+                            style={styles.button}
                         >
-                            <Text preset="label.lg" emphasized>
+                            <Text
+                                preset="control.md"
+                                color={colors.brand.primary}
+                                style={styles.buttonText}
+                            >
                                 Annuler
                             </Text>
-                        </ExpressivePressable>
-
-                        <ExpressivePressable
-                            variant="button"
-                            disabled={!canConfirm}
-                            rippleColor={colors.text.onBrand}
-                            accessibilityRole="button"
-                            accessibilityState={{ disabled: !canConfirm }}
-                            onPress={handleConfirm}
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            onPress={handleConfirmSelection}
                             style={[
-                                styles.confirmBtn,
-                                { backgroundColor: colors.brand.primary },
+                                styles.button,
+                                !selectedItem && { opacity: 0.3 },
                             ]}
                         >
                             <Text
-                                preset="label.lg"
-                                emphasized
+                                preset="control.md"
                                 color={colors.text.onBrand}
+                                style={[
+                                    styles.buttonSubmit,
+                                    {
+                                        backgroundColor: colors.brand.primary,
+                                    },
+                                ]}
                             >
                                 Valider
                             </Text>
-                        </ExpressivePressable>
+                        </TouchableOpacity>
                     </View>
-                </AppModalCard>
+                </View>
             </View>
         </Modal>
     );
 }
 
 const styles = StyleSheet.create({
-    overlay: {
+    modalOverlay: {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        padding: spacing.mdLg,
+        // Intentional fixed dark scrim for modal backdrop
+        backgroundColor: "rgba(0, 0, 0, 0.5)",
+        height: 200,
     },
-    card: {
-        width: "100%",
-        maxHeight: "88%",
-        padding: spacing.lg,
-        gap: spacing.md,
+    modalContent: {
+        borderRadius: 24,
+        width: 335,
+        overflow: "hidden",
     },
-    header: {
-        gap: spacing.xxs,
+    question: {
+        marginTop: 18,
+        marginBottom: 20,
+        marginHorizontal: 42,
     },
-    listSection: {
-        gap: spacing.sm,
-        flexShrink: 1,
+    flatList: {
+        maxHeight: 320,
     },
-    listContent: {
-        gap: spacing.tileGap,
-    },
-    optionTile: {
+    buttonsContainer: {
+        position: "relative",
+        bottom: 0,
         flexDirection: "row",
-        alignItems: "center",
         justifyContent: "space-between",
-        minHeight: 52,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-        gap: spacing.smMd,
+        paddingVertical: 12,
     },
-    optionLabel: {
-        flex: 1,
-        minWidth: 0,
-    },
-    radioOuter: {
-        width: 22,
-        height: 22,
-        borderRadius: radius.pill,
-        borderWidth: 2,
-        alignItems: "center",
+    button: {
+        borderRadius: 10,
         justifyContent: "center",
-        flexShrink: 0,
+        alignItems: "center",
     },
-    footer: {
+    buttonText: {
+        marginLeft: 46,
+    },
+    buttonSubmit: {
+        paddingHorizontal: 18,
+        paddingVertical: 6,
+        borderRadius: 10,
+        marginRight: 46,
+    },
+    renderItemContainer: {
         flexDirection: "row",
-        gap: spacing.smMd,
-        paddingTop: spacing.xs,
+        width: "100%",
     },
-    cancelBtn: {
-        flex: 1,
-        minHeight: touchTarget.comfortable,
-        borderRadius: radius.input,
-        justifyContent: "center",
-        alignItems: "center",
+    renderItemRadioContainer: { alignItems: "center", width: 42, height: 26 },
+    renderItemRadioButton: {
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+
+        borderWidth: 2,
     },
-    confirmBtn: {
-        flex: 1,
-        minHeight: touchTarget.comfortable,
-        borderRadius: radius.input,
-        justifyContent: "center",
-        alignItems: "center",
+
+    a2fText: {
+        paddingVertical: 22,
     },
+    a2fTextInfo: { marginHorizontal: 17, marginVertical: 8 },
 });
