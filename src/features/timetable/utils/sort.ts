@@ -426,4 +426,3 @@ export const flattenDays = (weeks: Week[]): FlatDay[] =>
             };
         })
     );
-

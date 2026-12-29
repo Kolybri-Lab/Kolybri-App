@@ -33,7 +33,7 @@ export function extractPlainText(
     }
 
     return text
-        .replace(/<br\s*[\/]?>/gi, " ")
+        .replace(/<br\s*\/?>/gi, " ")
         .replace(/<\/(p|div|li|h[1-6])>/gi, " ")
         .replace(/<[^>]*>/g, "")
         .replace(/&nbsp;/gi, " ")
@@ -122,11 +122,7 @@ export function normalizeHomeworkDocument(
     };
 }
 
-export function hashToNumberInRange(
-    min: number,
-    max: number,
-    hash: string
-): number {
+export function hashToNumberInRange(min: number, max: number, hash: string): number {
     const hashInt = parseInt(String(hash).substring(0, 8), 16);
     return min + (hashInt % (max - min + 1));
 }
@@ -199,8 +195,7 @@ export function serializeHomework(homework: Homework): Homework {
                 "",
             joinedDocuments: [],
         },
-        plainText:
-            homework.plainText || homework.homeworksContent?.content || "",
+        plainText: homework.plainText || homework.homeworksContent?.content || "",
     };
 }
 
@@ -255,9 +250,7 @@ export function injectHomeworksIntoModel(
 
     for (const date of sortedDates) {
         const dayHomeworks = next[date] as Homework[];
-        const totalEvaluations = dayHomeworks.filter(
-            (h) => h.isEvaluation
-        ).length;
+        const totalEvaluations = dayHomeworks.filter((h) => h.isEvaluation).length;
         const allTasksCompleted =
             dayHomeworks.length > 0 &&
             dayHomeworks.every((h) => h.isDone === "done");

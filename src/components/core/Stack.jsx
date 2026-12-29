@@ -233,4 +233,3 @@ Stack.clearCache = () => {
 };
 
 export default Stack;
-

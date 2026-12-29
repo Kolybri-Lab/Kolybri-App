@@ -1,4 +1,10 @@
-import Svg, { Defs, FeDropShadow, Filter, Path, type SvgProps } from "react-native-svg";
+import Svg, {
+    Defs,
+    FeDropShadow,
+    Filter,
+    Path,
+    type SvgProps,
+} from "react-native-svg";
 
 const TabIconShadow = () => (
     <Defs>

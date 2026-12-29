@@ -23,7 +23,10 @@ export class ErrorBoundary extends Component<Props, State> {
         const errorUtils = (globalThis as any).ErrorUtils;
         if (errorUtils) {
             errorUtils.setGlobalHandler((error: Error) => {
-                console.error("Global JS Exception capturée par ErrorBoundary :", error);
+                console.error(
+                    "Global JS Exception capturée par ErrorBoundary :",
+                    error
+                );
                 this.setState({ hasError: true, error });
             });
         }
@@ -34,7 +37,11 @@ export class ErrorBoundary extends Component<Props, State> {
     }
 
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-        console.error("ErrorBoundary a capturé une erreur non gérée :", error, errorInfo);
+        console.error(
+            "ErrorBoundary a capturé une erreur non gérée :",
+            error,
+            errorInfo
+        );
     }
 
     private handleRestart = () => {

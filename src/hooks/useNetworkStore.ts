@@ -12,7 +12,8 @@ interface NetworkStore {
     isOfflineMode: boolean;
     setOfflineMode: (isOfflineMode: boolean) => void;
     setActiveNetworkStatus: (
-        status: Partial<NetworkState> | ((prev: NetworkState) => Partial<NetworkState>)
+        status:
+            Partial<NetworkState> | ((prev: NetworkState) => Partial<NetworkState>)
     ) => void;
 }
 
@@ -32,7 +33,9 @@ export const useNetworkStore = create<NetworkStore>((set) => ({
         set((state) => ({
             activeNetworkStatus: {
                 ...state.activeNetworkStatus,
-                ...(typeof status === "function" ? status(state.activeNetworkStatus) : status),
+                ...(typeof status === "function"
+                    ? status(state.activeNetworkStatus)
+                    : status),
             },
         })),
 }));

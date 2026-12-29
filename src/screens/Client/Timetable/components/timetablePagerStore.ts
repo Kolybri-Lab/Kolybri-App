@@ -21,4 +21,3 @@ export const useTimetablePagerStore = create<TimetablePagerState>()((set) => ({
                 : { animatingIndex: index, isOriginLeave: isLeave }
         ),
 }));
-

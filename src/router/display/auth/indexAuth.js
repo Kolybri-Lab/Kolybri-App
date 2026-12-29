@@ -13,4 +13,3 @@ const authScreens = [
 ];
 
 export default authScreens;
-

@@ -386,7 +386,8 @@ function Selector<T extends SelectorOption = SelectorOption>(
                 },
             });
         } else if (type === "dropdown") {
-            isDeployed ? closeDropdown() : openDropdown();
+            if (isDeployed) closeDropdown();
+            else openDropdown();
         } else if (props.type === "research") {
             props.onPress?.();
         }
@@ -518,4 +519,3 @@ const styles = StyleSheet.create({
     },
     activeDot: { width: 6, aspectRatio: 1, borderRadius: radius.pill },
 });
-

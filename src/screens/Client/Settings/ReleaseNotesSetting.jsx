@@ -122,7 +122,12 @@ export default function ReleaseNotesScreen({ route }) {
         >
             <View style={{ paddingBottom: spacing.xl, paddingTop: spacing.xs }}>
                 {isLoading && (
-                    <View style={{ paddingVertical: spacing.xxl, alignItems: "center" }}>
+                    <View
+                        style={{
+                            paddingVertical: spacing.xxl,
+                            alignItems: "center",
+                        }}
+                    >
                         <LoadingSpinner size={32} />
                     </View>
                 )}
@@ -136,7 +141,11 @@ export default function ReleaseNotesScreen({ route }) {
                             alignItems: "center",
                         }}
                     >
-                        <Text preset="body.md" color={colors.text.secondary} align="center">
+                        <Text
+                            preset="body.md"
+                            color={colors.text.secondary}
+                            align="center"
+                        >
                             Impossible de charger les notes de version pour le
                             moment.
                         </Text>
@@ -152,7 +161,11 @@ export default function ReleaseNotesScreen({ route }) {
                             alignItems: "center",
                         }}
                     >
-                        <Text preset="body.md" color={colors.text.secondary} align="center">
+                        <Text
+                            preset="body.md"
+                            color={colors.text.secondary}
+                            align="center"
+                        >
                             Aucune note de version disponible.
                         </Text>
                     </View>
@@ -326,7 +339,9 @@ export default function ReleaseNotesScreen({ route }) {
                                                                     <Text
                                                                         preset="label.sm"
                                                                         emphasized
-                                                                        color={badge.text}
+                                                                        color={
+                                                                            badge.text
+                                                                        }
                                                                     >
                                                                         {badge.label}
                                                                     </Text>
@@ -358,4 +373,3 @@ export default function ReleaseNotesScreen({ route }) {
         </SettingSectionLayout>
     );
 }
-

@@ -70,10 +70,10 @@ export default function Text({
     const computedStyle = useMemo<StyleProp<TextStyle>>(() => {
         const flattenedStyle = styleProp ? StyleSheet.flatten(styleProp) : undefined;
         const effectiveWeight =
-            weight ??
-            (emphasized ? presetDef.emphasizedWeight : presetDef.weight);
+            weight ?? (emphasized ? presetDef.emphasizedWeight : presetDef.weight);
         const resolvedFontFamily = resolveFontFamily(family, effectiveWeight);
-        const defaultColor = colors.text[presetDef.defaultColor] ?? colors.text.primary;
+        const defaultColor =
+            colors.text[presetDef.defaultColor] ?? colors.text.primary;
 
         const hasExplicitSize =
             size !== undefined || flattenedStyle?.fontSize !== undefined;
@@ -134,7 +134,9 @@ export default function Text({
             ...(uppercase && { textTransform: "uppercase" }),
         };
 
-        return styleProp ? [baseStyle, styleProp, overrideStyle] : [baseStyle, overrideStyle];
+        return styleProp
+            ? [baseStyle, styleProp, overrideStyle]
+            : [baseStyle, overrideStyle];
     }, [
         presetDef,
         textScale,

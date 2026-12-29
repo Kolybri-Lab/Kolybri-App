@@ -1,11 +1,5 @@
 import React, { useMemo, useEffect, useState, useCallback } from "react";
-import {
-    View,
-    Pressable,
-    StyleSheet,
-    Dimensions,
-    DevSettings,
-} from "react-native";
+import { View, Pressable, StyleSheet, Dimensions, DevSettings } from "react-native";
 import Animated, {
     LinearTransition,
     FadeIn,
@@ -226,7 +220,13 @@ export const ToastItem = React.memo(function ToastItem({
                 }}
             >
                 <ErrorIcon type={error.type} />
-                <View style={{ flex: 1, marginHorizontal: spacing.smMd, gap: spacing.xxs }}>
+                <View
+                    style={{
+                        flex: 1,
+                        marginHorizontal: spacing.smMd,
+                        gap: spacing.xxs,
+                    }}
+                >
                     <AnimatedTitle
                         title={title}
                         isOpen={isOpen}
@@ -361,11 +361,7 @@ export function AnimatedIndication({
             entering={hasBeenOpened ? FadeIn.delay(200).duration(200) : undefined}
             exiting={FadeOut.duration(150)}
         >
-            <Text
-                preset="label.sm"
-                color={colors.text.secondary}
-                oneLine
-            >
+            <Text preset="label.sm" color={colors.text.secondary} oneLine>
                 {indication}
             </Text>
         </Animated.View>
@@ -436,11 +432,19 @@ export function ErrorIcon({ type }: { type?: string }) {
     const { colors } = useTheme();
     if (type === "api-business") {
         return (
-            <ServerOff size={iconSize.lg} color={colors.state.warning} strokeWidth={2.5} />
+            <ServerOff
+                size={iconSize.lg}
+                color={colors.state.warning}
+                strokeWidth={2.5}
+            />
         );
     }
     return (
-        <TriangleAlert size={iconSize.lg} color={colors.state.warning} strokeWidth={2.5} />
+        <TriangleAlert
+            size={iconSize.lg}
+            color={colors.state.warning}
+            strokeWidth={2.5}
+        />
     );
 }
 
@@ -502,11 +506,7 @@ export function ActionButton({
                     paddingHorizontal: spacing.smMd,
                 }}
             >
-                <Text
-                    preset="label.lg"
-                    color={colors.brand.primary}
-                    oneLine
-                >
+                <Text preset="label.lg" color={colors.brand.primary} oneLine>
                     Ignorer
                 </Text>
             </ExpressivePressable>
@@ -541,7 +541,7 @@ export function ActionButton({
 
 export function ErrorDescription({ type }: { type: string }) {
     const { colors } = useTheme();
-    let description =
+    const description =
         type === "api-business"
             ? "Le serveur d’école directe n’a pas répondu correctement. Les données affichées sont donc les anciennes et pourraient être légèrement obsolètes."
             : type === "corrupted"
@@ -589,15 +589,9 @@ export function ErrorDetails({ error }: { error: AppError }) {
                 borderColor: colors.text.raised,
             }}
         >
-            {code != undefined && (
-                <Text preset="body.md">
-                    Code : {code}
-                </Text>
-            )}
+            {code != undefined && <Text preset="body.md">Code : {code}</Text>}
             {signification != undefined && (
-                <Text preset="body.md">
-                    Signification : {signification}
-                </Text>
+                <Text preset="body.md">Signification : {signification}</Text>
             )}
             <Text
                 preset="body.md"
@@ -612,4 +606,3 @@ export function ErrorDetails({ error }: { error: AppError }) {
 }
 
 export default ErrorToast;
-

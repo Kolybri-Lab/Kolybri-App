@@ -14,4 +14,3 @@ const createScreen = (screenName, ScreenComponent, options = {}, props = {}) => 
 };
 
 export default createScreen;
-

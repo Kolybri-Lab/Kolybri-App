@@ -45,4 +45,3 @@ const AnimatedLottie = forwardRef<AnimatedLottieHandle, AnimatedLottieProps>(
 );
 
 export default AnimatedLottie;
-

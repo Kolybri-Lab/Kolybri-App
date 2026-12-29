@@ -48,4 +48,3 @@ const settingsClientScreen = [
 ];
 
 export default settingsClientScreen;
-

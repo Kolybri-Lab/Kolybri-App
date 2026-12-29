@@ -37,7 +37,9 @@ const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})/;
 
 export function cleanRawText(value: unknown): string {
     if (value == null) return "";
-    return String(value).replace(/\u00a0/g, " ").trim();
+    return String(value)
+        .replace(/\u00a0/g, " ")
+        .trim();
 }
 
 export function round2(value: number): number {
@@ -78,13 +80,27 @@ export function decodeBase64Safe(raw: unknown): string {
     const cleaned = cleanRawText(raw);
     if (!cleaned) return "";
     const noSpaces = cleaned.replace(/\s+/g, "");
-    if (noSpaces.length >= 4 && noSpaces.length % 4 === 0 && BASE64_PATTERN.test(noSpaces)) {
+    if (
+        noSpaces.length >= 4 &&
+        noSpaces.length % 4 === 0 &&
+        BASE64_PATTERN.test(noSpaces)
+    ) {
         const decoded = base64Handler.decode(noSpaces);
-        if (typeof decoded === "string" && decoded.trim().length > 0 && !decoded.includes("\uFFFD")) {
-            return decoded.replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").trim();
+        if (
+            typeof decoded === "string" &&
+            decoded.trim().length > 0 &&
+            !decoded.includes("\uFFFD")
+        ) {
+            return decoded
+                .replace(/<[^>]+>/g, " ")
+                .replace(/[ \t]+/g, " ")
+                .trim();
         }
     }
-    return cleaned.replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").trim();
+    return cleaned
+        .replace(/<[^>]+>/g, " ")
+        .replace(/[ \t]+/g, " ")
+        .trim();
 }
 
 export function splitTeachers(raw?: string): string[] {
@@ -155,7 +171,11 @@ export function getTodayIso(): string {
     return `${y}-${m}-${d}`;
 }
 
-export function isDateInRange(dateIso: string, startIso: string, endIso: string): boolean {
+export function isDateInRange(
+    dateIso: string,
+    startIso: string,
+    endIso: string
+): boolean {
     if (!ISO_DATE_PATTERN.test(dateIso)) return false;
     const d = dateIso.slice(0, 10);
     const s = startIso.slice(0, 10);

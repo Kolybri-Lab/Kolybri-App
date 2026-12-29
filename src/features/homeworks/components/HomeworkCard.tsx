@@ -108,11 +108,7 @@ export const HomeworkCard = memo(function HomeworkCard({
                     )}
 
                     {isCustom && (
-                        <Pill
-                            variant="tinted"
-                            tone={colors.brand.primary}
-                            size="xs"
-                        >
+                        <Pill variant="tinted" tone={colors.brand.primary} size="xs">
                             <Text
                                 preset="label.sm"
                                 emphasized
@@ -124,11 +120,7 @@ export const HomeworkCard = memo(function HomeworkCard({
                     )}
 
                     {homework.isEvaluation && (
-                        <Pill
-                            variant="tinted"
-                            tone={colors.state.warning}
-                            size="xs"
-                        >
+                        <Pill variant="tinted" tone={colors.state.warning} size="xs">
                             <Text
                                 preset="label.sm"
                                 emphasized

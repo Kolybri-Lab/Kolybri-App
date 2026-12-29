@@ -2,16 +2,9 @@ import { Selector, Text } from "@/components";
 import { KolybriFreeLottie } from "@/components/lottie";
 import { ProgressBar } from "@/components/progression/ProgressBar";
 import { ErrorMascot } from "@/components/svg";
-import {
-    ContentFrame,
-    ExpressivePressable,
-} from "@/components/ui";
+import { ContentFrame, ExpressivePressable } from "@/components/ui";
 import { motivationSentences } from "@/constants/features/homeworksConfig";
-import {
-    useHomeworks,
-    usePastHomeworks,
-    type Homework,
-} from "@/features/homeworks";
+import { useHomeworks, usePastHomeworks, type Homework } from "@/features/homeworks";
 import {
     ALL_DATES_KEY,
     HomeworkCard,
@@ -81,15 +74,18 @@ interface DayProgressBannerProps {
 
 function DayProgressBanner({ completed, total, date }: DayProgressBannerProps) {
     const { colors, components } = useTheme();
-    const progression =
-        total > 0 ? Math.round((completed / total) * 100) / 100 : 0;
+    const progression = total > 0 ? Math.round((completed / total) * 100) / 100 : 0;
     const bucket = getMotivationBucket(progression);
 
     const sentence = useMemo(() => {
         const list = motivationSentences[bucket];
         if (!Array.isArray(list) || list.length === 0) return "";
-        return list[Math.floor(Math.random() * list.length)];
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        const seed = `${bucket}:${date}`;
+        let hash = 0;
+        for (let i = 0; i < seed.length; i++) {
+            hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+        }
+        return list[hash % list.length];
     }, [bucket, date]);
 
     const allDone = total > 0 && completed === total;
@@ -97,11 +93,7 @@ function DayProgressBanner({ completed, total, date }: DayProgressBannerProps) {
     return (
         <View style={styles.progressBanner}>
             {!!sentence && (
-                <Text
-                    preset="body.lg"
-                    align="center"
-                    color={colors.text.primary}
-                >
+                <Text preset="body.lg" align="center" color={colors.text.primary}>
                     {sentence}
                 </Text>
             )}
@@ -109,9 +101,7 @@ function DayProgressBanner({ completed, total, date }: DayProgressBannerProps) {
                 progression={progression}
                 minWidth={10}
                 color={
-                    allDone
-                        ? colors.state.success
-                        : components.progressBar.progress
+                    allDone ? colors.state.success : components.progressBar.progress
                 }
                 style={[
                     styles.progressBar,
@@ -173,12 +163,8 @@ function AddHomeworkTile({ isStandalone, onPress }: AddHomeworkTileProps) {
             style={[
                 styles.addTile,
                 {
-                    borderTopLeftRadius: isStandalone
-                        ? radius.card
-                        : radius.tile,
-                    borderTopRightRadius: isStandalone
-                        ? radius.card
-                        : radius.tile,
+                    borderTopLeftRadius: isStandalone ? radius.card : radius.tile,
+                    borderTopRightRadius: isStandalone ? radius.card : radius.tile,
                     backgroundColor: withAlpha(colors.brand.primary, tint.soft),
                     borderColor: withAlpha(colors.brand.primary, tint.border),
                 },
@@ -234,11 +220,7 @@ function HomeworkGroups({
                 <Text preset="title.md" emphasized align="center">
                     Aucun devoir
                 </Text>
-                <Text
-                    preset="body.sm"
-                    color={colors.text.secondary}
-                    align="center"
-                >
+                <Text preset="body.sm" color={colors.text.secondary} align="center">
                     Rien de prévu.
                 </Text>
                 {showAddButton && (
@@ -270,18 +252,13 @@ function HomeworkGroups({
                             key={hw.customHomeworkMd5Key ?? `${date}-${hw.id}`}
                             homework={hw}
                             index={idx}
-                            totalCount={
-                                showAddButton ? all.length + 1 : all.length
-                            }
+                            totalCount={showAddButton ? all.length + 1 : all.length}
                             onToggleDone={onToggleDone}
                             onOpenDetails={onOpenDetails}
                         />
                     ))}
                     {showAddButton && (
-                        <AddHomeworkTile
-                            isStandalone={false}
-                            onPress={onAddPress}
-                        />
+                        <AddHomeworkTile isStandalone={false} onPress={onAddPress} />
                     )}
                 </View>
             ))}
@@ -302,9 +279,7 @@ export default function HomeworksContent() {
         toggleHomework,
     } = useHomeworks(token);
 
-    const addCustomHomework = useCustomDataStore(
-        (state) => state.addCustomHomework
-    );
+    const addCustomHomework = useCustomDataStore((state) => state.addCustomHomework);
     const toggleCustomHomeworkDone = useCustomDataStore(
         (state) => state.toggleCustomHomeworkDone
     );
@@ -401,7 +376,9 @@ export default function HomeworksContent() {
                 />
             )}
 
-            <ContentFrame style={[styles.headerFrame, { paddingHorizontal: screenX }]}>
+            <ContentFrame
+                style={[styles.headerFrame, { paddingHorizontal: screenX }]}
+            >
                 <SafeAreaView edges={["top"]} style={styles.headerRow}>
                     <Selector
                         type="dropdown"
@@ -504,9 +481,7 @@ export default function HomeworksContent() {
                                     radiusMorph={false}
                                     accessibilityRole="button"
                                     accessibilityLabel="Mascotte Kolybri"
-                                    onPress={() =>
-                                        freeAnimRef.current?.play(10, 60)
-                                    }
+                                    onPress={() => freeAnimRef.current?.play(10, 60)}
                                 >
                                     <KolybriFreeLottie
                                         ref={freeAnimRef}
@@ -519,11 +494,7 @@ export default function HomeworksContent() {
                                         }}
                                     />
                                 </ExpressivePressable>
-                                <Text
-                                    preset="headline.sm"
-                                    emphasized
-                                    align="center"
-                                >
+                                <Text preset="headline.sm" emphasized align="center">
                                     Aucun devoir
                                 </Text>
                                 <Text
@@ -544,9 +515,7 @@ export default function HomeworksContent() {
                                     homeworksByDate={upcomingData}
                                 />
 
-                                <ContentFrame
-                                    style={{ paddingHorizontal: screenX }}
-                                >
+                                <ContentFrame style={{ paddingHorizontal: screenX }}>
                                     <HomeworkGroups
                                         datesList={
                                             activeUpcomingKey === ALL_DATES_KEY
@@ -588,7 +557,8 @@ export default function HomeworksContent() {
                                 ]}
                             >
                                 <Text preset="title.md" emphasized align="center">
-                                    Aucun devoir sur les {pastDaysBack} derniers jours
+                                    Aucun devoir sur les {pastDaysBack} derniers
+                                    jours
                                 </Text>
                                 <ExpressivePressable
                                     variant="button"
@@ -596,8 +566,7 @@ export default function HomeworksContent() {
                                     style={[
                                         styles.loadMoreFallbackBtn,
                                         {
-                                            backgroundColor:
-                                                colors.surface.default,
+                                            backgroundColor: colors.surface.default,
                                         },
                                     ]}
                                 >
@@ -623,9 +592,7 @@ export default function HomeworksContent() {
                                     isLoadingMore={pastQuery.isFetching}
                                 />
 
-                                <ContentFrame
-                                    style={{ paddingHorizontal: screenX }}
-                                >
+                                <ContentFrame style={{ paddingHorizontal: screenX }}>
                                     <HomeworkGroups
                                         datesList={
                                             activePastKey === ALL_DATES_KEY

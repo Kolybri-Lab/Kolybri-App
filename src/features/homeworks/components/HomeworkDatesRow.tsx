@@ -124,9 +124,7 @@ const DateTile = memo(function DateTile({
                             preset="title.sm"
                             emphasized
                             color={
-                                isActive
-                                    ? colors.brand.primary
-                                    : colors.text.primary
+                                isActive ? colors.brand.primary : colors.text.primary
                             }
                             oneLine
                         >
@@ -227,9 +225,7 @@ export default function HomeworkDatesRow({
                         const list = Array.isArray(homeworksByDate[date])
                             ? homeworksByDate[date]
                             : [];
-                        const evaluations = list.filter(
-                            (hw) => hw.isEvaluation
-                        );
+                        const evaluations = list.filter((hw) => hw.isEvaluation);
                         const allTasksCompleted =
                             showCompletionState &&
                             list.length > 0 &&

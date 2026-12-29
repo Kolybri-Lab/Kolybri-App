@@ -7,17 +7,10 @@ import {
     type FeatureState,
     resolveFeatureState,
 } from "@/services/query/featureState";
-import {
-    useInfiniteQuery,
-    useQuery,
-    useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { MessageContent, ResolvedMessaging } from "../types";
-import {
-    isValidMessageContent,
-    isValidResolvedMessaging,
-} from "../validators";
+import { isValidMessageContent, isValidResolvedMessaging } from "../validators";
 
 export interface UseMessagingOptions {
     typeOfRecovery?: "received" | "sent" | "draft" | "archived";
@@ -38,8 +31,13 @@ export function useMessaging(
 ) {
     const queryClient = useQueryClient();
     const { typeOfRecovery = "received", binderId = 0, itemsPerPage = 20 } = options;
-    const { userId, token: activeToken, isEnabled, isRestoring, isBooting } =
-        useAccountQueryContext(token);
+    const {
+        userId,
+        token: activeToken,
+        isEnabled,
+        isRestoring,
+        isBooting,
+    } = useAccountQueryContext(token);
 
     const query = useInfiniteQuery<ResolvedMessaging>({
         queryKey: queryKeys.messaging(userId, typeOfRecovery, binderId),
@@ -159,8 +157,13 @@ export function useMessageContent(
     mode: "recipient" | "sender" = "recipient"
 ) {
     const queryClient = useQueryClient();
-    const { userId, token: activeToken, isEnabled, isRestoring, isBooting } =
-        useAccountQueryContext(token);
+    const {
+        userId,
+        token: activeToken,
+        isEnabled,
+        isRestoring,
+        isBooting,
+    } = useAccountQueryContext(token);
 
     const query = useQuery<MessageContent>({
         queryKey: queryKeys.messageContent(userId, messageId, mode),

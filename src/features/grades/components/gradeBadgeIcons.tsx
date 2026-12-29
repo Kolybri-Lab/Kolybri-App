@@ -18,7 +18,6 @@ const BADGE_SVGS: Record<GradeBadgeId, FC<{ size?: number }>> = {
     up_the_streak: UpTheStreak,
 };
 
-
 export function renderGradeBadgeIcon(badge: GradeBadgeId, size = 16) {
     const Comp = BADGE_SVGS[badge];
     return Comp ? <Comp size={size} /> : null;

@@ -52,9 +52,7 @@ export function syncGradesBaselineFromForeground(notes?: SnapshotGrade[]): void 
     setDomainSnapshot("grades", buildGradesSnapshot(notes));
 }
 
-export function syncMessagesBaselineFromForeground(
-    received?: ApiMessage[]
-): void {
+export function syncMessagesBaselineFromForeground(received?: ApiMessage[]): void {
     if (!Array.isArray(received)) return;
     const prevIds = getDomainSnapshot("messages") ?? [];
     setDomainSnapshot("messages", buildMessagesSnapshot(received, prevIds));

@@ -48,8 +48,7 @@ export function usePastHomeworks(
     enabled = true
 ) {
     const queryClient = useQueryClient();
-    const { userId, token: activeToken, isEnabled } =
-        useAccountQueryContext(token);
+    const { userId, token: activeToken, isEnabled } = useAccountQueryContext(token);
     const { isDark, officialVersion } = useSubjectColorDependencies();
     const customHomeworks = useCustomDataStore((state) => state.customHomeworks);
     const { date: currentTimeDate } = useCurrentTime();
@@ -65,8 +64,7 @@ export function usePastHomeworks(
             queryKey: queryKeys.homeworksPastDay(userId, date),
             enabled: isEnabled && enabled && Boolean(activeToken),
             staleTime: PAST_DAY_STALE_TIME,
-            queryFn: () =>
-                fetchPastHomeworksDay({ token: activeToken!, date }),
+            queryFn: () => fetchPastHomeworksDay({ token: activeToken!, date }),
         })),
     });
 
@@ -94,7 +92,15 @@ export function usePastHomeworks(
 
         const sorted = Object.keys(map).sort((a, b) => b.localeCompare(a));
         return { homeworksByDate: map, sortedHwDates: sorted };
-    }, [dataUpdatedKey, datesToFetch, customHomeworks, today, isDark, officialVersion]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- tracked via dataUpdatedKey to avoid recomputing on unstable queries array
+    }, [
+        dataUpdatedKey,
+        datesToFetch,
+        customHomeworks,
+        today,
+        isDark,
+        officialVersion,
+    ]);
 
     const isLoading =
         enabled &&

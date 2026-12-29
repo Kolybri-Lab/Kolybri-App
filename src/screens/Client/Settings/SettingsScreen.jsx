@@ -22,13 +22,7 @@ import { isProductionUpdatesChannel } from "@/updates/updateConfig";
 import { useUpdateStore } from "@/updates/useUpdateStore";
 import { useNavigation } from "@react-navigation/native";
 import * as Updates from "expo-updates";
-import {
-    Bell,
-    Download,
-    Palette,
-    SlidersHorizontal,
-    X,
-} from "lucide-react-native";
+import { Bell, Download, Palette, SlidersHorizontal, X } from "lucide-react-native";
 import { useEffect } from "react";
 import { ActivityIndicator, Image, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -88,9 +82,7 @@ export default function SettingsScreen({}) {
     const updateStatus = useUpdateStore((state) => state.status);
     const availableUpdate = useUpdateStore((state) => state.availableUpdate);
     const updateErrorMessage = useUpdateStore((state) => state.errorMessage);
-    const checkForProdUpdate = useUpdateStore(
-        (state) => state.checkForProdUpdate
-    );
+    const checkForProdUpdate = useUpdateStore((state) => state.checkForProdUpdate);
     const openUpdateModal = useUpdateStore((state) => state.openUpdateModal);
     const restartToApplyUpdate = useUpdateStore(
         (state) => state.restartToApplyUpdate
@@ -158,22 +150,14 @@ export default function SettingsScreen({}) {
         {
             label: "Notifications",
             icon: (
-                <Bell
-                    size={ICON_SIZE}
-                    opacity={0.8}
-                    color={colors.text.primary}
-                />
+                <Bell size={ICON_SIZE} opacity={0.8} color={colors.text.primary} />
             ),
             route: routesNames.settings.app_settings.notifications,
         },
     ];
     const getProdUpdateOption = () => {
         const icon = (
-            <Download
-                size={ICON_SIZE}
-                opacity={0.8}
-                color={colors.text.primary}
-            />
+            <Download size={ICON_SIZE} opacity={0.8} color={colors.text.primary} />
         );
 
         if (availableUpdate) {
@@ -231,10 +215,7 @@ export default function SettingsScreen({}) {
                 disabled: true,
                 icon,
                 right: (
-                    <ActivityIndicator
-                        size="small"
-                        color={colors.brand.primary}
-                    />
+                    <ActivityIndicator size="small" color={colors.brand.primary} />
                 ),
             };
         }
@@ -303,7 +284,8 @@ export default function SettingsScreen({}) {
         );
     }
 
-    const initials = `${profile?.name?.[0] ?? ""}${profile?.surname?.[0] ?? ""}`.toUpperCase();
+    const initials =
+        `${profile?.name?.[0] ?? ""}${profile?.surname?.[0] ?? ""}`.toUpperCase();
 
     return (
         <ScreenStack
@@ -553,4 +535,3 @@ export default function SettingsScreen({}) {
         </ScreenStack>
     );
 }
-

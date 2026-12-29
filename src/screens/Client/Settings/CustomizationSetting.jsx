@@ -43,9 +43,7 @@ export default function CustomizationScreen({ route }) {
 
     const subjectsMap = useSubjectStore((state) => state.subjects);
     const setSubjectColor = useSubjectStore((state) => state.setSubjectColor);
-    const resetSubjectColors = useSubjectStore(
-        (state) => state.resetSubjectColors
-    );
+    const resetSubjectColors = useSubjectStore((state) => state.resetSubjectColors);
 
     const subjects = useMemo(
         () => Object.values(subjectsMap).sort((a, b) => a.index - b.index),
@@ -122,10 +120,7 @@ export default function CustomizationScreen({ route }) {
     }, [resetSubjectColors]);
 
     return (
-        <SettingSectionLayout
-            label={label}
-            subtitle="Personnalisez vos matières"
-        >
+        <SettingSectionLayout label={label} subtitle="Personnalisez vos matières">
             <View style={{ gap: spacing.sectionGap, paddingBottom: spacing.xl }}>
                 {subjects.length === 0 ? (
                     <View
@@ -137,10 +132,7 @@ export default function CustomizationScreen({ route }) {
                             gap: spacing.smMd,
                         }}
                     >
-                        <Palette
-                            size={iconSize.lg}
-                            color={colors.text.secondary}
-                        />
+                        <Palette size={iconSize.lg} color={colors.text.secondary} />
                         <Text
                             preset="body.md"
                             align="center"
@@ -217,7 +209,13 @@ export default function CustomizationScreen({ route }) {
                                                 backgroundColor: previewColor,
                                             }}
                                         />
-                                        <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                                        <View
+                                            style={{
+                                                flex: 1,
+                                                minWidth: 0,
+                                                gap: spacing.xxs,
+                                            }}
+                                        >
                                             <Text
                                                 preset="title.md"
                                                 emphasized
@@ -230,8 +228,7 @@ export default function CustomizationScreen({ route }) {
                                                 color={colors.text.secondary}
                                                 oneLine
                                             >
-                                                {selectedSubject.teachers
-                                                    .length > 0
+                                                {selectedSubject.teachers.length > 0
                                                     ? selectedSubject.teachers.join(
                                                           ", "
                                                       )
@@ -300,18 +297,14 @@ export default function CustomizationScreen({ route }) {
                                                     accessibilityState={{
                                                         selected: isSelected,
                                                     }}
-                                                    onPress={() =>
-                                                        setHue(presetHue)
-                                                    }
+                                                    onPress={() => setHue(presetHue)}
                                                     style={{
                                                         width: 40,
                                                         height: 40,
                                                         borderRadius: radius.pill,
-                                                        backgroundColor:
-                                                            swatchColor,
+                                                        backgroundColor: swatchColor,
                                                         alignItems: "center",
-                                                        justifyContent:
-                                                            "center",
+                                                        justifyContent: "center",
                                                         borderWidth: isSelected
                                                             ? 2.5
                                                             : 0,
@@ -323,8 +316,7 @@ export default function CustomizationScreen({ route }) {
                                                         <Check
                                                             size={iconSize.sm}
                                                             color={
-                                                                colors.text
-                                                                    .onBrand
+                                                                colors.text.onBrand
                                                             }
                                                             strokeWidth={3}
                                                         />
@@ -421,10 +413,7 @@ export default function CustomizationScreen({ route }) {
                                 size={iconSize.sm}
                                 color={colors.text.secondary}
                             />
-                            <Text
-                                preset="label.lg"
-                                color={colors.text.secondary}
-                            >
+                            <Text preset="label.lg" color={colors.text.secondary}>
                                 Réinitialiser toutes les couleurs
                             </Text>
                         </ExpressivePressable>
@@ -472,7 +461,12 @@ function HueSlider({ hue, thumbColor, onChangeHue }) {
             accessible
             accessibilityRole="adjustable"
             accessibilityLabel="Curseur de teinte"
-            accessibilityValue={{ min: 0, max: 359, now: hue, text: `${hue} degrés` }}
+            accessibilityValue={{
+                min: 0,
+                max: 359,
+                now: hue,
+                text: `${hue} degrés`,
+            }}
             onLayout={(e) => {
                 const w = Math.max(1, e.nativeEvent.layout.width);
                 widthRef.current = w;

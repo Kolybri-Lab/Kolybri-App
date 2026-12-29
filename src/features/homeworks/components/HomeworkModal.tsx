@@ -92,12 +92,10 @@ export default function HomeworkModal({
                   ? selectedSubject.color.dark
                   : selectedSubject.color.light,
           }
-        : editingHomework?.discipline ?? null;
+        : (editingHomework?.discipline ?? null);
 
     const canSubmit =
-        Boolean(activeDiscipline) &&
-        Boolean(dateIso) &&
-        content.trim().length > 0;
+        Boolean(activeDiscipline) && Boolean(dateIso) && content.trim().length > 0;
 
     const handleSubmit = () => {
         if (!canSubmit || !activeDiscipline) return;
@@ -144,9 +142,7 @@ export default function HomeworkModal({
                 <AppModalCard style={[styles.card, { maxWidth: modalMaxW }]}>
                     <View style={styles.header}>
                         <Text preset="title.lg" emphasized>
-                            {isEditing
-                                ? "Modifier le devoir"
-                                : "Nouveau devoir"}
+                            {isEditing ? "Modifier le devoir" : "Nouveau devoir"}
                         </Text>
                         <Text preset="body.sm" color={colors.text.secondary}>
                             Enregistré sur ton appareil.
@@ -173,8 +169,7 @@ export default function HomeworkModal({
                                     contentContainerStyle={styles.chipRow}
                                 >
                                     {subjects.map((sub) => {
-                                        const isSelected =
-                                            sub.code === selectedCode;
+                                        const isSelected = sub.code === selectedCode;
                                         const subColor = isDark
                                             ? sub.color.dark
                                             : sub.color.light;
@@ -193,14 +188,12 @@ export default function HomeworkModal({
                                                 style={[
                                                     styles.subjectChip,
                                                     {
-                                                        backgroundColor:
-                                                            isSelected
-                                                                ? withAlpha(
-                                                                      subColor,
-                                                                      tint.medium
-                                                                  )
-                                                                : colors.surface
-                                                                      .muted,
+                                                        backgroundColor: isSelected
+                                                            ? withAlpha(
+                                                                  subColor,
+                                                                  tint.medium
+                                                              )
+                                                            : colors.surface.muted,
                                                         borderColor: isSelected
                                                             ? subColor
                                                             : "transparent",
@@ -229,12 +222,9 @@ export default function HomeworkModal({
                                     })}
                                 </ScrollView>
                             ) : (
-                                <Text
-                                    preset="body.sm"
-                                    color={colors.text.secondary}
-                                >
-                                    Ouvre d'abord l'onglet Notes pour charger
-                                    tes matières.
+                                <Text preset="body.sm" color={colors.text.secondary}>
+                                    Ouvre d'abord l'onglet Notes pour charger tes
+                                    matières.
                                 </Text>
                             )}
                         </View>
@@ -251,9 +241,7 @@ export default function HomeworkModal({
                                 variant="card"
                                 radiusMorph={false}
                                 accessibilityRole="button"
-                                onPress={() =>
-                                    setShowDatePicker((prev) => !prev)
-                                }
+                                onPress={() => setShowDatePicker((prev) => !prev)}
                                 style={[
                                     styles.dateButton,
                                     { backgroundColor: colors.surface.muted },
@@ -273,9 +261,7 @@ export default function HomeworkModal({
                                     value={pickerDateObj}
                                     mode="date"
                                     display={
-                                        Platform.OS === "ios"
-                                            ? "spinner"
-                                            : "default"
+                                        Platform.OS === "ios" ? "spinner" : "default"
                                     }
                                     onChange={handleDateChange}
                                 />
@@ -323,10 +309,7 @@ export default function HomeworkModal({
                                 styles.evaluationRow,
                                 {
                                     backgroundColor: isEvaluation
-                                        ? withAlpha(
-                                              colors.state.warning,
-                                              tint.soft
-                                          )
+                                        ? withAlpha(colors.state.warning, tint.soft)
                                         : colors.surface.muted,
                                 },
                             ]}

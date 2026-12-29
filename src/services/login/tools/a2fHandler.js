@@ -58,7 +58,9 @@ export const completeA2fLogin = async ({
 
     if (!account || !token) {
         console.error("Aucun compte valide reçu après double authentification");
-        useAuthStore.getState().setError("Une erreur est survenue lors de la double authentification.");
+        useAuthStore
+            .getState()
+            .setError("Une erreur est survenue lors de la double authentification.");
         useAuthStore.getState().setBooting(false);
         return;
     }

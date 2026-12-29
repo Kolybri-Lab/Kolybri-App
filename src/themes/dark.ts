@@ -95,4 +95,3 @@ export const darkTheme: Theme = {
     },
     ...shared,
 };
-

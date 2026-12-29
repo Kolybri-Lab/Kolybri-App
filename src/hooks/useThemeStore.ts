@@ -62,4 +62,3 @@ export const useActiveThemeMode = () => {
         state.followSystem ? state.systemTheme : state.themeMode
     );
 };
-

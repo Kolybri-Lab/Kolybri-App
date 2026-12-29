@@ -1,2 +1,2 @@
-export { useTimetable } from './hooks/useTimetable';
-export * from './types';
+export { useTimetable } from "./hooks/useTimetable";
+export * from "./types";

@@ -11,7 +11,7 @@ export interface SecurePayload {
 export interface A2FState {
     identifiant: string | null;
     motdepasse: string | null;
-    fa: any[] | null; 
+    fa: any[] | null;
 }
 
 export interface ApiAccount {

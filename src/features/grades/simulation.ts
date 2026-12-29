@@ -116,7 +116,12 @@ export function computePeriodSimulationStats(
     targetScale: number
 ): PeriodSimulationStats {
     const empty: PeriodSimulationStats = {
-        period: { real: period?.realGeneralAverage ?? null, simulated: null, delta: null, simCount: 0 },
+        period: {
+            real: period?.realGeneralAverage ?? null,
+            simulated: null,
+            delta: null,
+            simCount: 0,
+        },
         simulatedStreak: null,
         streakDelta: null,
         byGroup: {},

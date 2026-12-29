@@ -57,17 +57,14 @@ export const GradeRow = memo(function GradeRow({
     }
 
     const visibleBadges = grade.badges.slice(0, 2);
-    const extraBadgesCount = Math.max(
-        0,
-        grade.badges.length - visibleBadges.length
-    );
+    const extraBadgesCount = Math.max(0, grade.badges.length - visibleBadges.length);
 
     return (
         <ExpressivePressable
             variant="card"
             onPress={() => onPress(grade)}
             accessibilityRole="button"
-            accessibilityLabel={`${grade.libelle}, ${hasNumeric ? `${formatGrade(grade.numericValue)} sur ${formatGrade(grade.outOf, "auto")}` : grade.statusShort ?? "non noté"}${skillsA11y}`}
+            accessibilityLabel={`${grade.libelle}, ${hasNumeric ? `${formatGrade(grade.numericValue)} sur ${formatGrade(grade.outOf, "auto")}` : (grade.statusShort ?? "non noté")}${skillsA11y}`}
             style={[
                 styles.gradeRow,
                 {
@@ -86,11 +83,7 @@ export const GradeRow = memo(function GradeRow({
                     {grade.libelle}
                 </Text>
                 <View style={styles.gradeMetaRow}>
-                    <Text
-                        preset="label.sm"
-                        color={colors.text.secondary}
-                        oneLine
-                    >
+                    <Text preset="label.sm" color={colors.text.secondary} oneLine>
                         {metaParts.join(" · ")}
                     </Text>
                     {grade.notSignificant ? (
@@ -131,10 +124,7 @@ export const GradeRow = memo(function GradeRow({
                         </View>
                     ) : null}
                     {grade.hasSubjectFile || grade.hasCorrectionFile ? (
-                        <FileText
-                            size={iconSize.xs}
-                            color={colors.text.secondary}
-                        />
+                        <FileText size={iconSize.xs} color={colors.text.secondary} />
                     ) : null}
                     {visibleSkills.length > 0 ? (
                         <View style={styles.skillDots}>
@@ -163,15 +153,10 @@ export const GradeRow = memo(function GradeRow({
             {visibleBadges.length > 0 ? (
                 <View style={styles.gradeBadgesRow}>
                     {visibleBadges.map((b) => (
-                        <View key={b}>
-                            {renderGradeBadgeIcon(b, iconSize.sm)}
-                        </View>
+                        <View key={b}>{renderGradeBadgeIcon(b, iconSize.sm)}</View>
                     ))}
                     {extraBadgesCount > 0 ? (
-                        <Text
-                            preset="label.sm"
-                            color={colors.text.secondary}
-                        >
+                        <Text preset="label.sm" color={colors.text.secondary}>
                             +{extraBadgesCount}
                         </Text>
                     ) : null}
@@ -193,10 +178,7 @@ export const GradeRow = memo(function GradeRow({
                             ? `(${formatGrade(grade.numericValue)})`
                             : formatGrade(grade.numericValue)}
                         {grade.outOf !== 20 ? (
-                            <Text
-                                preset="label.sm"
-                                color={colors.text.secondary}
-                            >
+                            <Text preset="label.sm" color={colors.text.secondary}>
                                 /{formatGrade(grade.outOf, "auto")}
                             </Text>
                         ) : null}
@@ -209,10 +191,7 @@ export const GradeRow = memo(function GradeRow({
                                 backgroundColor: grade.onlySkills
                                     ? withAlpha(colors.brand.primary, tint.soft)
                                     : isAbs
-                                      ? withAlpha(
-                                            colors.state.warning,
-                                            tint.soft
-                                        )
+                                      ? withAlpha(colors.state.warning, tint.soft)
                                       : colors.surface.default,
                                 borderColor:
                                     grade.onlySkills || isAbs
@@ -276,11 +255,7 @@ export const SimulatedGradeRow = memo(function SimulatedGradeRow({
         >
             <View style={styles.gradeRowLeft}>
                 <View style={styles.simTitleRow}>
-                    <Pill
-                        variant="tinted"
-                        tone={colors.brand.primary}
-                        size="xs"
-                    >
+                    <Pill variant="tinted" tone={colors.brand.primary} size="xs">
                         <Text
                             preset="label.sm"
                             emphasized
@@ -321,10 +296,7 @@ export const SimulatedGradeRow = memo(function SimulatedGradeRow({
                 >
                     {formatGrade(sim.grade)}
                     {sim.outOf !== 20 ? (
-                        <Text
-                            preset="label.sm"
-                            color={colors.text.secondary}
-                        >
+                        <Text preset="label.sm" color={colors.text.secondary}>
                             /{formatGrade(sim.outOf, "auto")}
                         </Text>
                     ) : null}

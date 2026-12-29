@@ -373,9 +373,7 @@ export default function AnimatedToggle({
                             strokeWidth={BORDER_WIDTH}
                         />
                     </Svg>
-                    <Animated.View
-                        style={[styles.spinnerOverlay, spinnerSpinStyle]}
-                    >
+                    <Animated.View style={[styles.spinnerOverlay, spinnerSpinStyle]}>
                         <Svg
                             width={boxSize}
                             height={boxSize}

@@ -7,8 +7,8 @@ import { useCurrentTime } from "@/hooks/useCurrentTime";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
-import { useResponsive } from "@/themes/responsive";
-import { iconSize, radius, spacing } from "@/themes/tokens";
+import { useResponsive, useTextScale } from "@/themes/responsive";
+import { iconSize, radius, spacing, typography } from "@/themes/tokens";
 import {
     convertTimeHoursMinToMinutes,
     isAfter,
@@ -185,9 +185,7 @@ export default function ActiveCourseCard() {
                             color={colors.brand.primary}
                             style={{ flex: 1, minWidth: 0 }}
                         >
-                            {isLastCourseOfTheDay
-                                ? "Dernier cours !"
-                                : message}
+                            {isLastCourseOfTheDay ? "Dernier cours !" : message}
                         </Text>
                     </View>
                     <Course
@@ -217,10 +215,76 @@ export default function ActiveCourseCard() {
     );
 }
 
+const getScaledLineHeight = (preset, textScale, fontScale = 1) => {
+    const def = typography[preset];
+    const scaledSize = Math.round(def.fontSize * textScale);
+    const ratio = def.lineHeight / def.fontSize;
+    const effectiveScale = def.maxFontScale
+        ? Math.min(fontScale, def.maxFontScale)
+        : fontScale;
+    const baseLineHeight =
+        scaledSize !== def.fontSize
+            ? Math.max(Math.round(scaledSize * ratio), Math.ceil(scaledSize * 1.248))
+            : def.lineHeight;
+    return Math.round(baseLineHeight * effectiveScale);
+};
+
+const useCourseCardLayout = () => {
+    const { cardPadH, cardPadV, fontScale } = useResponsive();
+    const textScale = useTextScale();
+
+    return useMemo(() => {
+        const titleRowMinHeight = Math.max(
+            getScaledLineHeight("title.md", textScale, fontScale),
+            iconSize.md
+        );
+        const metaRowMinHeight = getScaledLineHeight(
+            "body.sm",
+            textScale,
+            fontScale
+        );
+
+        return {
+            card: {
+                width: "100%",
+                minHeight: 68,
+                flexDirection: "row",
+            },
+            timeColumn: {
+                width: 64,
+                alignItems: "center",
+                justifyContent: "center",
+                paddingVertical: cardPadV,
+            },
+            contentColumn: {
+                flex: 1,
+                paddingVertical: cardPadV,
+                paddingLeft: spacing.md,
+                paddingRight: cardPadH,
+                justifyContent: "center",
+                gap: spacing.xxs,
+            },
+            titleRow: {
+                minHeight: titleRowMinHeight,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: spacing.sm,
+            },
+            metaRow: {
+                minHeight: metaRowMinHeight,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: spacing.sm,
+            },
+        };
+    }, [cardPadH, cardPadV, fontScale, textScale]);
+};
+
 const Course = ({ course, progression, isLast, onPress }) => {
     const { colors, components } = useTheme();
-    const { cardPadH, cardPadV } = useResponsive();
-    const accent = course.color || colors.brand.primary;
+    const layout = useCourseCardLayout();
 
     return (
         <ExpressivePressable
@@ -231,9 +295,7 @@ const Course = ({ course, progression, isLast, onPress }) => {
             accessibilityLabel={`En cours : ${course.libelle}`}
             onPress={onPress}
             style={{
-                width: "100%",
-                minHeight: 68,
-                flexDirection: "row",
+                ...layout.card,
                 backgroundColor: colors.surface.raised,
                 borderTopLeftRadius: radius.card,
                 borderTopRightRadius: radius.card,
@@ -241,18 +303,8 @@ const Course = ({ course, progression, isLast, onPress }) => {
                 borderBottomRightRadius: isLast ? radius.card : radius.tile,
             }}
         >
-            <View
-                style={{
-                    width: 64,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    paddingVertical: cardPadV,
-                }}
-            >
-                <Text
-                    preset="body.sm"
-                    color={colors.text.secondary}
-                >
+            <View style={layout.timeColumn}>
+                <Text preset="body.sm" color={colors.text.secondary}>
                     {course.schedules.start.time}
                 </Text>
                 <View
@@ -263,37 +315,18 @@ const Course = ({ course, progression, isLast, onPress }) => {
                         backgroundColor: colors.border.subtle,
                     }}
                 />
-                <Text
-                    preset="body.sm"
-                    color={colors.text.secondary}
-                >
+                <Text preset="body.sm" color={colors.text.secondary}>
                     {course.schedules.end.time}
                 </Text>
             </View>
 
-            <View
-                style={{
-                    flex: 1,
-                    paddingVertical: cardPadV,
-                    paddingLeft: spacing.md,
-                    paddingRight: cardPadH,
-                    justifyContent: "center",
-                    gap: spacing.xs,
-                }}
-            >
-                <View
-                    style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: spacing.sm,
-                    }}
-                >
+            <View style={layout.contentColumn}>
+                <View style={layout.titleRow}>
                     <Text
                         preset="title.md"
                         emphasized
                         oneLine
-                        color={accent}
+                        color={colors.brand.primary}
                         style={{ flexShrink: 1 }}
                     >
                         {course.libelle}
@@ -312,23 +345,23 @@ const Course = ({ course, progression, isLast, onPress }) => {
                             fill={colors.text.secondary}
                             size={iconSize.md}
                         />
-                        <Text
-                            preset="body.sm"
-                            color={colors.text.secondary}
-                        >
+                        <Text preset="body.sm" color={colors.text.secondary}>
                             {course.schedules.end.time}
                         </Text>
                     </View>
                 </View>
 
-                <ProgressBar
-                    progression={progression}
-                    color={components.progressBar.progress}
-                    style={{
-                        backgroundColor: components.progressBar.track,
-                        height: 8,
-                    }}
-                />
+                <View style={layout.metaRow}>
+                    <ProgressBar
+                        progression={progression}
+                        color={components.progressBar.progress}
+                        style={{
+                            flex: 1,
+                            backgroundColor: components.progressBar.track,
+                            height: 8,
+                        }}
+                    />
+                </View>
             </View>
         </ExpressivePressable>
     );
@@ -336,7 +369,7 @@ const Course = ({ course, progression, isLast, onPress }) => {
 
 const NextCourse = ({ course, inClass, onPress }) => {
     const { colors } = useTheme();
-    const { cardPadH, cardPadV } = useResponsive();
+    const layout = useCourseCardLayout();
     const accent = course.color || colors.brand.primary;
 
     return (
@@ -348,9 +381,7 @@ const NextCourse = ({ course, inClass, onPress }) => {
             accessibilityLabel={`Prochain cours : ${course.libelle}`}
             onPress={onPress}
             style={{
-                width: "100%",
-                minHeight: 68,
-                flexDirection: "row",
+                ...layout.card,
                 backgroundColor: colors.surface.default,
                 borderTopLeftRadius: inClass ? radius.tile : radius.card,
                 borderTopRightRadius: inClass ? radius.tile : radius.card,
@@ -358,18 +389,8 @@ const NextCourse = ({ course, inClass, onPress }) => {
                 borderBottomRightRadius: radius.card,
             }}
         >
-            <View
-                style={{
-                    width: 64,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    paddingVertical: cardPadV,
-                }}
-            >
-                <Text
-                    preset="body.sm"
-                    color={colors.text.secondary}
-                >
+            <View style={layout.timeColumn}>
+                <Text preset="body.sm" color={colors.text.secondary}>
                     {course.schedules.start.time}
                 </Text>
                 <View
@@ -380,36 +401,25 @@ const NextCourse = ({ course, inClass, onPress }) => {
                         backgroundColor: colors.text.secondary,
                     }}
                 />
-                <Text
-                    preset="body.sm"
-                    color={colors.text.secondary}
-                >
+                <Text preset="body.sm" color={colors.text.secondary}>
                     {course.schedules.end.time}
                 </Text>
             </View>
 
-            <View
-                style={{
-                    flex: 1,
-                    paddingVertical: cardPadV,
-                    paddingLeft: spacing.md,
-                    paddingRight: cardPadH,
-                    justifyContent: "center",
-                    gap: spacing.xxs,
-                }}
-            >
-                <Text preset="title.md" emphasized oneLine color={accent}>
-                    {course.libelle}
-                </Text>
+            <View style={layout.contentColumn}>
+                <View style={layout.titleRow}>
+                    <Text
+                        preset="title.md"
+                        emphasized
+                        oneLine
+                        color={accent}
+                        style={{ flexShrink: 1 }}
+                    >
+                        {course.libelle}
+                    </Text>
+                </View>
 
-                <View
-                    style={{
-                        flexDirection: "row",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: spacing.sm,
-                    }}
-                >
+                <View style={layout.metaRow}>
                     <Text
                         preset="body.sm"
                         oneLine
@@ -431,4 +441,3 @@ const NextCourse = ({ course, inClass, onPress }) => {
         </ExpressivePressable>
     );
 };
-

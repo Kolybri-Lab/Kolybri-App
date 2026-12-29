@@ -131,4 +131,3 @@ export default {
     owner: "kolybrilab",
     githubUrl: "https://github.com/Kolybri-Lab/Kolybri-App",
 };
-

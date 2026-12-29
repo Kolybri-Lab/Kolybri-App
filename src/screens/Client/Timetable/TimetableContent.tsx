@@ -237,9 +237,15 @@ export default function TimetableContent() {
                         }}
                     >
                         {view === "day" ? (
-                            <Calendar1 size={iconSize.md} color={colors.text.secondary} />
+                            <Calendar1
+                                size={iconSize.md}
+                                color={colors.text.secondary}
+                            />
                         ) : (
-                            <CalendarRange size={iconSize.md} color={colors.text.secondary} />
+                            <CalendarRange
+                                size={iconSize.md}
+                                color={colors.text.secondary}
+                            />
                         )}
                     </Pressable>
                 </View>
@@ -276,7 +282,8 @@ export default function TimetableContent() {
                                 align="center"
                                 color={colors.text.secondary}
                             >
-                                Emploi du temps non disponible hors connexion pour cette semaine.
+                                Emploi du temps non disponible hors connexion pour
+                                cette semaine.
                             </Text>
                             {!isToday && (
                                 <ExpressivePressable
@@ -294,7 +301,11 @@ export default function TimetableContent() {
                                         justifyContent: "center",
                                     }}
                                 >
-                                    <Text preset="label.lg" emphasized color={colors.text.onBrand}>
+                                    <Text
+                                        preset="label.lg"
+                                        emphasized
+                                        color={colors.text.onBrand}
+                                    >
                                         Revenir à aujourd'hui
                                     </Text>
                                 </ExpressivePressable>
@@ -458,4 +469,3 @@ const WeekView = memo(({}) => {
         </View>
     );
 });
-

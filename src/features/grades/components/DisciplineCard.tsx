@@ -29,14 +29,7 @@ import {
     touchTarget,
 } from "@/themes/tokens";
 import { Plus } from "lucide-react-native";
-import {
-    memo,
-    useCallback,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     type LayoutChangeEvent,
     Platform,
@@ -221,8 +214,7 @@ export const DisciplineCard = memo(function DisciplineCard({
 
     const hasAverage = discipline.realAverage !== null;
     const activeSub = activeSubCode
-        ? discipline.subDisciplines.find((s) => s.code === activeSubCode) ??
-          null
+        ? (discipline.subDisciplines.find((s) => s.code === activeSubCode) ?? null)
         : null;
 
     const statsSource = activeSub ?? discipline;
@@ -251,8 +243,8 @@ export const DisciplineCard = memo(function DisciplineCard({
 
     const hasStatsSim = Boolean(
         statsProjection &&
-            statsProjection.simCount > 0 &&
-            statsProjection.simulated !== null
+        statsProjection.simCount > 0 &&
+        statsProjection.simulated !== null
     );
     const statsSimColor =
         statsProjection?.delta !== null && statsProjection?.delta !== undefined
@@ -274,9 +266,7 @@ export const DisciplineCard = memo(function DisciplineCard({
     const gradesCountText = `${gradesCount} note${gradesCount > 1 ? "s" : ""}`;
 
     const hasHeaderExtras =
-        discipline.subDisciplines.length > 0 ||
-        hasStatsSpread ||
-        showStatsMeta;
+        discipline.subDisciplines.length > 0 || hasStatsSpread || showStatsMeta;
 
     let staggerIdx = 0;
 
@@ -322,8 +312,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                         {
                             paddingHorizontal: cardPadH,
                             paddingVertical: cardPadV,
-                            opacity:
-                                Platform.OS === "ios" && pressed ? 0.92 : 1,
+                            opacity: Platform.OS === "ios" && pressed ? 0.92 : 1,
                         },
                     ]}
                 >
@@ -393,20 +382,13 @@ export const DisciplineCard = memo(function DisciplineCard({
                         </View>
                     </View>
 
-                    <View
-                        style={[
-                            styles.discAvgStack,
-                            { minWidth: avgChipMinW },
-                        ]}
-                    >
+                    <View style={[styles.discAvgStack, { minWidth: avgChipMinW }]}>
                         <Text
                             preset="title.lg"
                             emphasized
                             align="right"
                             color={
-                                hasAverage
-                                    ? discipline.color
-                                    : colors.text.raised
+                                hasAverage ? discipline.color : colors.text.raised
                             }
                         >
                             {formatGrade(discipline.realAverage)}
@@ -475,8 +457,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                                         </Text>
                                     </ExpressivePressable>
                                     {discipline.subDisciplines.map((sub) => {
-                                        const isActive =
-                                            activeSubCode === sub.code;
+                                        const isActive = activeSubCode === sub.code;
                                         return (
                                             <ExpressivePressable
                                                 key={sub.code}
@@ -495,21 +476,18 @@ export const DisciplineCard = memo(function DisciplineCard({
                                                 style={[
                                                     styles.subFilterChip,
                                                     {
-                                                        backgroundColor:
-                                                            isActive
-                                                                ? withAlpha(
-                                                                      discipline.color,
-                                                                      tint.medium
-                                                                  )
-                                                                : colors.surface
-                                                                      .muted,
+                                                        backgroundColor: isActive
+                                                            ? withAlpha(
+                                                                  discipline.color,
+                                                                  tint.medium
+                                                              )
+                                                            : colors.surface.muted,
                                                         borderColor: isActive
                                                             ? withAlpha(
                                                                   discipline.color,
                                                                   tint.border
                                                               )
-                                                            : colors.border
-                                                                  .subtle,
+                                                            : colors.border.subtle,
                                                     },
                                                 ]}
                                             >
@@ -519,14 +497,11 @@ export const DisciplineCard = memo(function DisciplineCard({
                                                     color={
                                                         isActive
                                                             ? discipline.color
-                                                            : colors.text
-                                                                  .secondary
+                                                            : colors.text.secondary
                                                     }
                                                 >
                                                     {sub.libelle} ·{" "}
-                                                    {formatGrade(
-                                                        sub.realAverage
-                                                    )}
+                                                    {formatGrade(sub.realAverage)}
                                                 </Text>
                                             </ExpressivePressable>
                                         );
@@ -544,12 +519,9 @@ export const DisciplineCard = memo(function DisciplineCard({
                                                 statsSource.classAverage
                                             }
                                             max={statsSource.maxAverage}
-                                            studentValue={
-                                                statsSource.realAverage
-                                            }
+                                            studentValue={statsSource.realAverage}
                                             simulatedValue={
-                                                statsProjection?.simulated ??
-                                                null
+                                                statsProjection?.simulated ?? null
                                             }
                                             scale={targetScale}
                                             accentColor={discipline.color}
@@ -575,10 +547,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                                                 return (
                                                     <Text
                                                         preset="label.sm"
-                                                        color={
-                                                            colors.text
-                                                                .secondary
-                                                        }
+                                                        color={colors.text.secondary}
                                                     >
                                                         {parts.join(" · ")}
                                                     </Text>
@@ -617,10 +586,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                 <Animated.View style={stackContainerAnimStyle}>
                     <View
                         onLayout={handleStackLayout}
-                        style={[
-                            styles.discDetachedStack,
-                            styles.discMeasuredInner,
-                        ]}
+                        style={[styles.discDetachedStack, styles.discMeasuredInner]}
                     >
                         {discipline.appreciations.map((app, aIdx) => (
                             <StaggerTile
@@ -635,8 +601,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                                         {
                                             paddingHorizontal: cardPadH,
                                             paddingVertical: cardPadV,
-                                            backgroundColor:
-                                                colors.surface.default,
+                                            backgroundColor: colors.surface.default,
                                             borderLeftColor: discipline.color,
                                         },
                                     ]}
@@ -665,10 +630,8 @@ export const DisciplineCard = memo(function DisciplineCard({
                                         {
                                             paddingHorizontal: cardPadH,
                                             paddingVertical: cardPadV,
-                                            backgroundColor:
-                                                colors.surface.default,
-                                            borderLeftColor:
-                                                colors.text.secondary,
+                                            backgroundColor: colors.surface.default,
+                                            borderLeftColor: colors.text.secondary,
                                         },
                                     ]}
                                 >
@@ -692,18 +655,13 @@ export const DisciplineCard = memo(function DisciplineCard({
                                     key={grade.id}
                                     index={staggerIdx++}
                                     isVisible={isExpanded}
-                                    initiallyVisible={
-                                        initiallyExpandedRef.current
-                                    }
+                                    initiallyVisible={initiallyExpandedRef.current}
                                 >
                                     <GradeRow
                                         grade={grade}
                                         showSubDiscipline={!activeSubCode}
                                         onPress={(g) =>
-                                            onOpenGrade(
-                                                g,
-                                                discipline.realAverage
-                                            )
+                                            onOpenGrade(g, discipline.realAverage)
                                         }
                                     />
                                 </StaggerTile>
@@ -721,8 +679,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                                         {
                                             paddingHorizontal: cardPadH,
                                             paddingVertical: cardPadV,
-                                            backgroundColor:
-                                                colors.surface.default,
+                                            backgroundColor: colors.surface.default,
                                         },
                                     ]}
                                 >
@@ -748,9 +705,8 @@ export const DisciplineCard = memo(function DisciplineCard({
                                     sim={sim}
                                     subDisciplineLabel={
                                         sim.subDisciplineCode
-                                            ? subLabelMap[
-                                                  sim.subDisciplineCode
-                                              ] ?? sim.subDisciplineCode
+                                            ? (subLabelMap[sim.subDisciplineCode] ??
+                                              sim.subDisciplineCode)
                                             : null
                                     }
                                     onEdit={onEditSim}
@@ -774,10 +730,7 @@ export const DisciplineCard = memo(function DisciplineCard({
                                         : "Simuler une note"
                                 }
                                 onPress={() => {
-                                    onOpenSimulate(
-                                        discipline.code,
-                                        activeSubCode
-                                    );
+                                    onOpenSimulate(discipline.code, activeSubCode);
                                 }}
                                 style={[
                                     styles.addSimBtn,
@@ -869,7 +822,11 @@ const styles = StyleSheet.create({
     discDetachedStack: {
         gap: spacing.tileGap,
     },
-    subFilterRow: { flexDirection: "row", gap: spacing.sm, paddingRight: spacing.xs },
+    subFilterRow: {
+        flexDirection: "row",
+        gap: spacing.sm,
+        paddingRight: spacing.xs,
+    },
     subFilterChip: {
         minHeight: 36,
         justifyContent: "center",

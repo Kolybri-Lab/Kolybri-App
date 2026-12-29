@@ -89,10 +89,7 @@ export default function GoBackHeader({
     const headerBottomFromRow = headerBtnSize + spacing.md;
     const subtitleBottomInRow = subtitleTopInRow - titleShift + subtitleHeight;
     const spaceInsideHeader = headerBottomFromRow - subtitleBottomInRow;
-    const fadeDistance = Math.max(
-        spacing.sm,
-        spaceInsideHeader + contentPaddingTop
-    );
+    const fadeDistance = Math.max(spacing.sm, spaceInsideHeader + contentPaddingTop);
 
     const titleAnimatedStyle = useAnimatedStyle(() => {
         if (!hasSubtitle || !scrollY) {
@@ -255,4 +252,3 @@ export default function GoBackHeader({
         </View>
     );
 }
-

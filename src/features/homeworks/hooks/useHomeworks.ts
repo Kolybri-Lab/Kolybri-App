@@ -23,10 +23,7 @@ import {
     resolveFeatureState,
 } from "@/services/query/featureState";
 import { Homework, ResolvedHomeworks } from "../types";
-import {
-    isHomeworksEmpty,
-    isValidResolvedHomeworks,
-} from "../validators";
+import { isHomeworksEmpty, isValidResolvedHomeworks } from "../validators";
 
 const CUSTOM_HOMEWORK_RETENTION_DAYS = 60;
 
@@ -72,8 +69,13 @@ const updateHomeworkInCache = (
 
 export function useHomeworks(token?: string | null) {
     const queryClient = useQueryClient();
-    const { userId, token: activeToken, isEnabled, isRestoring, isBooting } =
-        useAccountQueryContext(token);
+    const {
+        userId,
+        token: activeToken,
+        isEnabled,
+        isRestoring,
+        isBooting,
+    } = useAccountQueryContext(token);
     const { isDark, officialVersion } = useSubjectColorDependencies();
     const customHomeworks = useCustomDataStore((state) => state.customHomeworks);
     const pruneExpiredHomeworks = useCustomDataStore(
@@ -97,20 +99,19 @@ export function useHomeworks(token?: string | null) {
 
     const query = useQuery<ResolvedHomeworks>({
         queryKey: queryKeys.homeworks(userId),
-        queryFn: () => homeworksResolver({ token: activeToken! }) as Promise<ResolvedHomeworks>,
+        queryFn: () =>
+            homeworksResolver({ token: activeToken! }) as Promise<ResolvedHomeworks>,
         enabled: isEnabled,
     });
 
-    const mutation = useMutation<
-        void,
-        Error,
-        { id: number; state: boolean }
-    >({
+    const mutation = useMutation<void, Error, { id: number; state: boolean }>({
         mutationKey: ["toggleHomework"],
         mutationFn: ({ id, state }) =>
             toggleHomeworkInApi({ token: activeToken!, id, state }),
         onMutate: async ({ id }) => {
-            await queryClient.cancelQueries({ queryKey: queryKeys.homeworks(userId) });
+            await queryClient.cancelQueries({
+                queryKey: queryKeys.homeworks(userId),
+            });
             await queryClient.cancelQueries({
                 queryKey: queryKeys.homeworksPastRoot(userId),
             });

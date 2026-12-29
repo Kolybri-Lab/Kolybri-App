@@ -58,10 +58,7 @@ import Animated, {
 } from "react-native-reanimated";
 import RenderHTML, { defaultSystemFonts } from "react-native-render-html";
 
-const systemFonts = [
-    ...defaultSystemFonts,
-    ...Object.values(FONT_FAMILIES.baloo),
-];
+const systemFonts = [...defaultSystemFonts, ...Object.values(FONT_FAMILIES.baloo)];
 
 const IGNORED_DOM_TAGS = ["script", "iframe", "object"];
 
@@ -140,9 +137,7 @@ function DocumentRow({
                 <Download
                     size={iconSize.sm}
                     color={
-                        isOfflineMode
-                            ? colors.text.secondary
-                            : colors.brand.primary
+                        isOfflineMode ? colors.text.secondary : colors.brand.primary
                     }
                 />
             </ExpressivePressable>
@@ -151,22 +146,21 @@ function DocumentRow({
 }
 
 export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
-    const homeworksData = route?.params?.homeworksData ?? {};
+    const homeworksData = useMemo(
+        () => route?.params?.homeworksData ?? {},
+        [route?.params?.homeworksData]
+    );
     const navigation = useNavigation();
     const { colors, isDark } = useTheme();
     const tint = getTintAlpha(isDark);
-    const { width, screenX, cardPadH, cardPadV, headerBtnSize } =
-        useResponsive();
+    const { width, screenX, cardPadH, cardPadV, headerBtnSize } = useResponsive();
     const haptic = useHaptic("success");
     const token = useUserStore((state) => state.token);
     const isOfflineMode = useNetworkStore((state) => state.isOfflineMode);
-    const { userId, token: activeToken, isEnabled } =
-        useAccountQueryContext(token);
+    const { userId, token: activeToken, isEnabled } = useAccountQueryContext(token);
 
     const { data: homeworksQueryData, toggleHomework } = useHomeworks(token);
-    const customHomeworks = useCustomDataStore(
-        (state) => state.customHomeworks
-    );
+    const customHomeworks = useCustomDataStore((state) => state.customHomeworks);
     const toggleCustomHomeworkDone = useCustomDataStore(
         (state) => state.toggleCustomHomeworkDone
     );
@@ -236,16 +230,13 @@ export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
         ? homework.homeworksContent.joinedDocuments
         : [];
     const htmlContent = homework.isCustom
-        ? homework.homeworksContent?.content ?? ""
+        ? (homework.homeworksContent?.content ?? "")
         : homework.homeworksContent?.renderHtml ||
           homework.decodedHTMLHomework ||
           "";
     const copyText = useMemo(
         () =>
-            (homework.isCustom
-                ? htmlContent
-                : htmlToPlainText(htmlContent)
-            ).trim(),
+            (homework.isCustom ? htmlContent : htmlToPlainText(htmlContent)).trim(),
         [homework.isCustom, htmlContent]
     );
 
@@ -371,10 +362,7 @@ export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
                     {
                         width: headerBtnSize,
                         height: headerBtnSize,
-                        backgroundColor: withAlpha(
-                            colors.state.warning,
-                            tint.soft
-                        ),
+                        backgroundColor: withAlpha(colors.state.warning, tint.soft),
                     },
                 ]}
             >
@@ -475,10 +463,7 @@ export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
                                         </Pill>
                                     )}
                                 </View>
-                                <Text
-                                    preset="body.sm"
-                                    color={colors.text.secondary}
-                                >
+                                <Text preset="body.sm" color={colors.text.secondary}>
                                     {[
                                         homework.givenOn
                                             ? `Donné le ${formatShortDate(homework.givenOn)}`
@@ -524,10 +509,7 @@ export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
                             </View>
 
                             {homework.isCustom ? (
-                                <Text
-                                    preset="body.lg"
-                                    color={colors.text.primary}
-                                >
+                                <Text preset="body.lg" color={colors.text.primary}>
                                     {htmlContent}
                                 </Text>
                             ) : (

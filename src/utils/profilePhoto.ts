@@ -45,4 +45,3 @@ export async function cacheProfilePhoto(
         return null;
     }
 }
-

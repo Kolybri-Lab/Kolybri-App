@@ -172,4 +172,3 @@ export default function PlusScreen({ route }) {
         </SettingSectionLayout>
     );
 }
-

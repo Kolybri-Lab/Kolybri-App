@@ -224,10 +224,7 @@ export async function restoreSessionHeadless({ timeoutMs = 15000 } = {}) {
                     cipherHex: credentials.cipherText,
                 });
                 const now = dayjs();
-                const expiration = dayjs(
-                    payload.expirationDate,
-                    "YYYY-MM-DD_HH:mm"
-                );
+                const expiration = dayjs(payload.expirationDate, "YYYY-MM-DD_HH:mm");
                 const userId = payload.userId ?? storeState.profile?.id;
 
                 if (
@@ -263,4 +260,3 @@ export async function restoreSessionHeadless({ timeoutMs = 15000 } = {}) {
         return { status: "network_error", error };
     }
 }
-

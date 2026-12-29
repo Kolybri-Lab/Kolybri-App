@@ -26,7 +26,7 @@ export default function Switch({ value, onValueChange, activeColor }) {
                   duration: motion.duration.normal,
                   easing: Easing.inOut(Easing.quad),
               });
-    }, [value, reducedMotion]);
+    }, [value, reducedMotion, transitionProgress]);
 
     const trackColorInactive = withAlpha(colors.text.primary, tint.medium);
     const trackColorActive = activeColor ?? colors.brand.primary;
@@ -81,4 +81,3 @@ export default function Switch({ value, onValueChange, activeColor }) {
         </ExpressivePressable>
     );
 }
-
