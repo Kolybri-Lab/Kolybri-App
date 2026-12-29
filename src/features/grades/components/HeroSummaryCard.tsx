@@ -1,12 +1,12 @@
 import { MorphingText, Text } from "@/components/core";
 import { Pill } from "@/components/ui";
-import SimpleFlamme from "@/features/grades/components/SimpleFlamme";
 import {
     type AverageProjection,
     formatCouncilDateFr,
     formatGrade,
     type Period,
 } from "@/features/grades";
+import SimpleFlamme from "@/features/grades/components/SimpleFlamme";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
 import { iconSize, spacing } from "@/themes/tokens";
@@ -60,6 +60,9 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
         <View style={styles.heroStack}>
             <View style={styles.duoRow}>
                 <View style={styles.statCol}>
+                    <Text preset="body.sm" color={colors.text.secondary}>
+                        Moyenne
+                    </Text>
                     <View style={styles.valueRow}>
                         <MorphingText
                             preset="headline.lg"
@@ -82,9 +85,6 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
                             </Pill>
                         ) : null}
                     </View>
-                    <Text preset="body.sm" color={colors.text.secondary}>
-                        Moyenne
-                    </Text>
                 </View>
 
                 <View
@@ -95,9 +95,12 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
                 />
 
                 <View
-                    accessibilityLabel={`Série ${period.globalStreakScore}`}
+                    accessibilityLabel={`Streak ${period.globalStreakScore}`}
                     style={styles.statCol}
                 >
+                    <Text preset="body.sm" color={colors.text.secondary}>
+                        Streak
+                    </Text>
                     <View style={styles.valueRow}>
                         <SimpleFlamme
                             size={iconSize.md}
@@ -122,9 +125,6 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
                             </Pill>
                         ) : null}
                     </View>
-                    <Text preset="body.sm" color={colors.text.secondary}>
-                        Série
-                    </Text>
                 </View>
             </View>
 
@@ -140,7 +140,7 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
 const styles = StyleSheet.create({
     heroStack: {
         alignItems: "center",
-        paddingVertical: spacing.xs,
+        paddingVertical: spacing.xl,
         marginBottom: spacing.lg,
         gap: spacing.sm,
     },

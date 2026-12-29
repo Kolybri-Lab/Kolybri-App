@@ -1,5 +1,6 @@
 import { Text } from "@/components/core";
 import GoBackHeader from "@/components/navigation/GoBackHeader";
+import { ContentFrame } from "@/components/ui";
 import {
     GradeDetailBody,
     SubjectPill,
@@ -9,7 +10,6 @@ import { findHydratedGrade, useGrades } from "@/features/grades/useGrades";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
-import { ContentFrame } from "@/components/ui";
 import { useResponsive } from "@/themes/responsive";
 import { radius, spacing } from "@/themes/tokens";
 import { type FC, useMemo } from "react";
@@ -23,7 +23,7 @@ const TypedGoBackHeader = GoBackHeader as FC<{
     buttonBackgroundColor?: string;
 }>;
 
-export function GradeDetailsScreen({
+export default function GradeDetails({
     route,
 }: {
     route?: { params?: GradeDetailsRouteParams };

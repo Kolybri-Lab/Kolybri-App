@@ -141,7 +141,7 @@ export const GRADE_BADGE_META: Record<GradeBadgeId, { label: string }> = {
     upper_than_class_average: { label: "Au-dessus de la classe" },
     upper_than_discipline_average: { label: "Au-dessus de ta moyenne" },
     equal_to_discipline_average: { label: "Égale à ta moyenne" },
-    up_the_streak: { label: "Fait grimper ta série" },
+    up_the_streak: { label: "Fait grimper ta streak" },
 };
 
 export interface EvalLevel {
