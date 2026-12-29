@@ -140,7 +140,7 @@ export const HeroSummaryCard = memo(function HeroSummaryCard({
 const styles = StyleSheet.create({
     heroStack: {
         alignItems: "center",
-        paddingVertical: spacing.xl,
+        paddingVertical: spacing.md,
         marginBottom: spacing.lg,
         gap: spacing.sm,
     },
