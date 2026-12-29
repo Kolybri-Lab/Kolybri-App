@@ -12,7 +12,7 @@ import Animated, {
     withTiming,
 } from "react-native-reanimated";
 
-export default function Switch({ value, onValueChange }) {
+export default function Switch({ value, onValueChange, activeColor }) {
     const transitionProgress = useSharedValue(value ? 1 : 0);
     const { colors, isDark } = useTheme();
     const tint = getTintAlpha(isDark);
@@ -26,10 +26,10 @@ export default function Switch({ value, onValueChange }) {
                   duration: motion.duration.normal,
                   easing: Easing.inOut(Easing.quad),
               });
-    }, [value, reducedMotion]);
+    }, [value, reducedMotion, transitionProgress]);
 
     const trackColorInactive = withAlpha(colors.text.primary, tint.medium);
-    const trackColorActive = colors.brand.primary;
+    const trackColorActive = activeColor ?? colors.brand.primary;
 
     const trackStyle = useAnimatedStyle(() => ({
         backgroundColor: interpolateColor(

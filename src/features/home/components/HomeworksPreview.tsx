@@ -6,6 +6,7 @@ import type {
     Homework as HomeworkModel,
     ResolvedHomeworks,
 } from "@/features/homeworks/types";
+import { sortHomeworks } from "@/features/homeworks/utils/homeworks";
 import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
@@ -40,7 +41,9 @@ export default function HomeworksPreview({ homeworksDatas }: HomeworksPreviewPro
             .sort(([a], [b]) => new Date(a).getTime() - new Date(b).getTime())
             .map(([date, all]) => {
                 const list = Array.isArray(all) ? all : [];
-                const todo = list.filter((item) => item.isDone === "todo");
+                const todo = sortHomeworks(
+                    list.filter((item) => item.isDone === "todo")
+                );
                 return {
                     date,
                     homeworks: todo,
@@ -166,14 +169,7 @@ const HomeworkItem = ({
                     flex: 1,
                     minHeight: hasPreview ? 64 : 48,
                     justifyContent: "center",
-                    backgroundColor: homework.isCustom
-                        ? withAlpha(colors.brand.primary, tint.soft)
-                        : colors.surface.default,
-                    borderWidth: homework.isCustom ? 1.5 : 0,
-                    borderStyle: homework.isCustom ? "dashed" : "solid",
-                    borderColor: homework.isCustom
-                        ? withAlpha(colors.brand.primary, tint.border)
-                        : "transparent",
+                    backgroundColor: colors.surface.default,
                     paddingVertical: cardPadV,
                     paddingHorizontal: cardPadH,
                     gap: hasPreview ? spacing.xxs : 0,
@@ -183,6 +179,11 @@ const HomeworkItem = ({
                         BORDER_RADIUS_INT,
                         BORDER_RADIUS_EXT
                     ),
+                },
+                homework.isCustom && {
+                    borderWidth: 1,
+                    borderStyle: "dashed",
+                    borderColor: withAlpha(colors.brand.primary, tint.border),
                 },
             ]}
         >
@@ -207,23 +208,23 @@ const HomeworkItem = ({
                 </Text>
 
                 {homework.isCustom && (
-                    <Pill variant="solid" tone={colors.brand.primary} size="xs">
+                    <Pill variant="tinted" tone={colors.brand.primary} size="xs">
                         <Text
                             preset="label.sm"
                             emphasized
-                            color={colors.text.onBrand}
+                            color={colors.brand.primary}
                         >
-                            PERSO
+                            Perso
                         </Text>
                     </Pill>
                 )}
 
                 {homework.isEvaluation && (
-                    <Pill variant="solid" tone={colors.brand.primary} size="xs">
+                    <Pill variant="tinted" tone={colors.state.warning} size="xs">
                         <Text
                             preset="label.sm"
                             emphasized
-                            color={colors.text.onBrand}
+                            color={colors.state.warning}
                         >
                             Contrôle
                         </Text>

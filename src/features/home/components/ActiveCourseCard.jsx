@@ -258,7 +258,7 @@ const Course = ({ course, now, shape, onPress }) => {
                         preset="title.md"
                         emphasized
                         oneLine
-                        color={course.color || colors.brand.primary}
+                        color={colors.brand.primary}
                         style={{ flexShrink: 1 }}
                     >
                         {course.libelle}

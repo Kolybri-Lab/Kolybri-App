@@ -25,6 +25,8 @@ import { useEffect, useMemo } from "react";
 import { Homework, ResolvedHomeworks } from "../types";
 import { isHomeworksEmpty, isValidResolvedHomeworks } from "../validators";
 
+const CUSTOM_HOMEWORK_RETENTION_DAYS = 60;
+
 const updateHomeworkInCache = (
     queryClient: ReturnType<typeof useQueryClient>,
     userId: number | string | undefined,
@@ -45,8 +47,24 @@ const updateHomeworkInCache = (
                 hw.id === id ? updater(hw) : hw
             );
         }
+        queryClient.setQueryData(queryKeys.homeworks(userId), updated);
     }
-    queryClient.setQueryData(queryKeys.homeworks(userId), updated);
+
+    queryClient.setQueriesData<Homework[]>(
+        { queryKey: queryKeys.homeworksPastRoot(userId) },
+        (old) => {
+            if (!Array.isArray(old)) return old;
+            let changed = false;
+            const next = old.map((hw) => {
+                if (hw.id === id) {
+                    changed = true;
+                    return updater(hw);
+                }
+                return hw;
+            });
+            return changed ? next : old;
+        }
+    );
 };
 
 export function useHomeworks(token?: string | null) {
@@ -65,12 +83,19 @@ export function useHomeworks(token?: string | null) {
     );
     const { date: currentTimeDate } = useCurrentTime();
     const today = currentTimeDate || dayjs().format("YYYY-MM-DD");
+    const retentionCutoff = useMemo(
+        () =>
+            dayjs(today)
+                .subtract(CUSTOM_HOMEWORK_RETENTION_DAYS, "day")
+                .format("YYYY-MM-DD"),
+        [today]
+    );
 
     useEffect(() => {
-        if (customHomeworks.some((hw) => hw.date && hw.date < today)) {
-            pruneExpiredHomeworks(today);
+        if (customHomeworks.some((hw) => hw.date && hw.date < retentionCutoff)) {
+            pruneExpiredHomeworks(retentionCutoff);
         }
-    }, [customHomeworks, today, pruneExpiredHomeworks]);
+    }, [customHomeworks, retentionCutoff, pruneExpiredHomeworks]);
 
     const query = useQuery<ResolvedHomeworks>({
         queryKey: queryKeys.homeworks(userId),
@@ -86,6 +111,9 @@ export function useHomeworks(token?: string | null) {
         onMutate: async ({ id }) => {
             await queryClient.cancelQueries({
                 queryKey: queryKeys.homeworks(userId),
+            });
+            await queryClient.cancelQueries({
+                queryKey: queryKeys.homeworksPastRoot(userId),
             });
             const isOnline = onlineManager.isOnline();
 

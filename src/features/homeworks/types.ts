@@ -6,10 +6,28 @@ export interface HomeworkDiscipline {
     textColor?: string;
 }
 
+export interface HomeworkDocument {
+    fileId: number | string;
+    fileName: string;
+    fileType: string;
+    taille?: number;
+}
+
+export interface RawHomeworkDocument {
+    id?: number | string;
+    fileId?: number | string;
+    libelle?: string;
+    nom?: string;
+    fileName?: string;
+    type?: string;
+    fileType?: string;
+    taille?: number;
+}
+
 export interface HomeworkContent {
     content: string | null;
     renderHtml?: string;
-    joinedDocuments: any[];
+    joinedDocuments: RawHomeworkDocument[];
 }
 
 export interface Homework {
@@ -37,6 +55,12 @@ export interface FormattedDate {
     isEvaluation: boolean;
     totalEvaluations?: number;
     allTasksCompleted: boolean;
+}
+
+export interface ShortDateParts {
+    long: string;
+    dayShort: string;
+    dayNum: string;
 }
 
 export type ResolvedHomeworks = Record<string, Homework[]> & {

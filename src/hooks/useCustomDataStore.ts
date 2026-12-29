@@ -55,6 +55,7 @@ interface CustomDataState {
     storageStatus: StorageStatus;
 
     addCustomHomework: (homework: Homework) => void;
+    updateCustomHomework: (id: number, updates: Partial<Homework>) => void;
     toggleCustomHomeworkDone: (id: number) => void;
     removeCustomHomework: (id: number) => void;
     pruneExpiredHomeworks: (minDate: string) => void;
@@ -77,6 +78,13 @@ export const useCustomDataStore = create<CustomDataState>()(
             addCustomHomework: (homework) =>
                 set((state) => ({
                     customHomeworks: [...state.customHomeworks, homework],
+                })),
+
+            updateCustomHomework: (id, updates) =>
+                set((state) => ({
+                    customHomeworks: state.customHomeworks.map((hw) =>
+                        hw.id === id ? { ...hw, ...updates } : hw
+                    ),
                 })),
 
             toggleCustomHomeworkDone: (id) =>

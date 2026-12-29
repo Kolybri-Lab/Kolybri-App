@@ -1,5 +1,5 @@
 import { Text } from "@/components/core";
-import { ExpressivePressable } from "@/components/ui";
+import { ExpressivePressable, Pill } from "@/components/ui";
 import {
     formatGrade,
     formatShortDateFr,
@@ -248,27 +248,22 @@ export const SimulatedGradeRow = memo(function SimulatedGradeRow({
                 {
                     paddingHorizontal: cardPadH,
                     paddingVertical: cardPadV,
-                    backgroundColor: withAlpha(colors.brand.primary, tint.soft),
+                    backgroundColor: colors.surface.default,
                     borderColor: withAlpha(colors.brand.primary, tint.border),
                 },
             ]}
         >
             <View style={styles.gradeRowLeft}>
                 <View style={styles.simTitleRow}>
-                    <View
-                        style={[
-                            styles.simBadge,
-                            { backgroundColor: colors.brand.primary },
-                        ]}
-                    >
+                    <Pill variant="tinted" tone={colors.brand.primary} size="xs">
                         <Text
                             preset="label.sm"
                             emphasized
-                            color={colors.text.onBrand}
+                            color={colors.brand.primary}
                         >
-                            SIM
+                            Sim
                         </Text>
-                    </View>
+                    </Pill>
                     <Text
                         preset="title.sm"
                         emphasized
@@ -376,12 +371,6 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.sm,
-    },
-    simBadge: {
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xxs,
-        borderRadius: radius.tile,
-        flexShrink: 0,
     },
     simRight: {
         flexDirection: "row",
