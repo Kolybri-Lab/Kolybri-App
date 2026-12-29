@@ -73,18 +73,21 @@ export const HomeworkCard = memo(function HomeworkCard({
                     paddingHorizontal: cardPadH,
                     paddingVertical: cardPadV,
                     backgroundColor: isDone
-                        ? colors.surface.muted
+                        ? withAlpha(colors.surface.default, 0.55)
                         : colors.surface.default,
                 },
                 cardRadius,
                 isCustom && {
                     borderWidth: 1,
                     borderStyle: "dashed",
-                    borderColor: withAlpha(colors.brand.primary, tint.border),
+                    borderColor: withAlpha(
+                        colors.brand.primary,
+                        isDone ? tint.border * 0.55 : tint.border
+                    ),
                 },
             ]}
         >
-            <View style={styles.content}>
+            <View style={[styles.content, isDone && styles.doneDim]}>
                 <View style={styles.titleRow}>
                     <SubjectTitle
                         color={homework.discipline?.color ?? colors.brand.primary}
@@ -158,6 +161,9 @@ export const HomeworkCard = memo(function HomeworkCard({
 export default HomeworkCard;
 
 const styles = StyleSheet.create({
+    doneDim: {
+        opacity: 0.55,
+    },
     card: {
         flexDirection: "row",
         alignItems: "center",
