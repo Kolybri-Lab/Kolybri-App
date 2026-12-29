@@ -590,6 +590,7 @@ export function GradeDetailModal({
                     >
                         <ExpressivePressable
                             variant="button"
+                            haptic="none"
                             rippleColor={colors.text.onBrand}
                             accessibilityRole="button"
                             accessibilityLabel="Fermer le détail de la note"

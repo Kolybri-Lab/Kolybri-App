@@ -9,15 +9,13 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { useResponsive, useTextScale } from "@/themes/responsive";
 import { iconSize, radius, spacing, typography } from "@/themes/tokens";
-import {
-    convertTimeHoursMinToMinutes,
-    isAfter,
-    isBefore,
-    isInInterval,
-} from "@/utils/time";
+import dynamicBorderRadius from "@/utils/borderRadius";
+import { convertTimeHoursMinToMinutes, isAfter, isInInterval } from "@/utils/time";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo } from "react";
 import { View } from "react-native";
+
+const isHeld = (course) => !course.states?.cancelled;
 
 export default function ActiveCourseCard() {
     const { colors } = useTheme();
@@ -32,127 +30,63 @@ export default function ActiveCourseCard() {
         return allWeeks.flatMap((w) => w.days || []);
     }, [allWeeks]);
 
-    const activeDay = useMemo(() => {
-        return allDays.find((d) => d.date === currentTime.date) ?? null;
+    const todayCourses = useMemo(() => {
+        const today = allDays.find((d) => d.date === currentTime.date);
+        return today?.courses?.filter(isHeld) ?? [];
     }, [allDays, currentTime.date]);
 
-    const todayCourses = useMemo(() => {
-        if (!activeDay?.courses) return [];
-        return activeDay.courses.filter((c) => !c.states?.cancelled);
-    }, [activeDay]);
-
-    const activeCourse = useMemo(() => {
-        if (todayCourses.length === 0) return null;
-        return (
-            todayCourses.find((course) =>
-                isInInterval(
-                    currentTime.time,
-                    course.schedules.start.time,
-                    course.schedules.end.time
-                )
-            ) ?? null
-        );
-    }, [todayCourses, currentTime.time]);
-
-    const progression = useMemo(() => {
-        if (!activeCourse) return 0;
-        const [activeMinutes, startMinutes, endMinutes] =
-            convertTimeHoursMinToMinutes(
-                currentTime.time,
-                activeCourse.schedules.start.time,
-                activeCourse.schedules.end.time
-            );
-        if (endMinutes <= startMinutes) return 0;
-        const progress =
-            (activeMinutes - startMinutes) / (endMinutes - startMinutes);
-        return Math.min(Math.max(parseFloat(progress.toFixed(4)), 0), 1);
-    }, [activeCourse, currentTime.time]);
-
-    const { nextCourse, isLastCourseOfTheDay } = useMemo(() => {
-        if (todayCourses.length === 0) {
-            const followingDay = allDays.find(
-                (d) =>
-                    d.date > currentTime.date &&
-                    d.courses.some((c) => !c.states?.cancelled)
-            );
-            const nextC =
-                followingDay?.courses.find((c) => !c.states?.cancelled) ?? null;
-            return { nextCourse: nextC, isLastCourseOfTheDay: false };
-        }
-
-        const firstCourse = todayCourses[0];
-        const lastCourse = todayCourses[todayCourses.length - 1];
-
-        const activeCourseIndex = activeCourse
-            ? todayCourses.findIndex((c) => c.id === activeCourse.id)
-            : -1;
-
-        const isLast =
-            activeCourseIndex !== -1 &&
-            activeCourseIndex === todayCourses.length - 1;
-
-        // 1. Avant le début des cours de la journée
-        if (isBefore(currentTime.time, firstCourse.schedules.start.time)) {
-            return {
-                nextCourse: firstCourse,
-                isLastCourseOfTheDay: todayCourses.length === 1,
-            };
-        }
-
-        // 2. Pendant une pause / récréation
-        if (
-            !activeCourse &&
+    const activeCourse =
+        todayCourses.find((course) =>
             isInInterval(
                 currentTime.time,
-                firstCourse.schedules.start.time,
-                lastCourse.schedules.end.time
+                course.schedules.start.time,
+                course.schedules.end.time
             )
-        ) {
-            const nextC =
-                todayCourses.find((c) =>
-                    isAfter(c.schedules.start.time, currentTime.time)
-                ) ?? null;
-            return {
-                nextCourse: nextC,
-                isLastCourseOfTheDay: nextC?.id === lastCourse.id,
-            };
-        }
+        ) ?? null;
 
-        // 3. En plein cours et ce n'est pas le dernier
-        if (activeCourse && !isLast) {
-            return {
-                nextCourse: todayCourses[activeCourseIndex + 1],
-                isLastCourseOfTheDay: false,
-            };
-        }
+    // Prochain cours : d'abord aujourd'hui, sinon le premier d'un jour suivant
+    const nextToday = activeCourse
+        ? todayCourses[todayCourses.indexOf(activeCourse) + 1]
+        : todayCourses.find((c) =>
+              isAfter(c.schedules.start.time, currentTime.time)
+          );
 
-        // 4. Dernier cours en cours ou fin de journée de cours
-        const followingDay = allDays.find(
-            (d) =>
-                d.date > currentTime.date &&
-                d.courses.some((c) => !c.states?.cancelled)
-        );
-        const nextC =
-            followingDay?.courses.find((c) => !c.states?.cancelled) ?? null;
+    const nextCourse =
+        nextToday ??
+        allDays
+            .find((d) => d.date > currentTime.date && d.courses?.some(isHeld))
+            ?.courses.find(isHeld) ??
+        null;
 
-        return {
-            nextCourse: nextC,
-            isLastCourseOfTheDay: isLast,
-        };
-    }, [todayCourses, allDays, activeCourse, currentTime]);
+    const hasActive = activeCourse !== null;
+    const hasNext = nextCourse !== null;
 
-    const inClass = Boolean(activeCourse);
-    const nextCourseKnown = Boolean(nextCourse);
-
-    if (timetableState.status !== "ready" || (!inClass && !nextCourseKnown)) {
+    if (timetableState.status !== "ready" || (!hasActive && !hasNext)) {
         return null;
     }
 
-    const message = nextCourseKnown ? "EN COURS" : "DERNIER COURS CONNU";
+    const isLastOfDay =
+        hasActive && activeCourse === todayCourses[todayCourses.length - 1];
+    const label = isLastOfDay
+        ? "Dernier cours !"
+        : hasNext
+          ? "EN COURS"
+          : "DERNIER COURS CONNU";
+
+    // Une seule règle : grands coins à l'extérieur du groupe, petits entre deux cartes
+    const cardCount = Number(hasActive) + Number(hasNext);
+    const shapeAt = (index) =>
+        dynamicBorderRadius(index, cardCount, radius.tile, radius.card);
+
+    const openTimetable = () => {
+        navigation.navigate(routesNames.client.timetable.group, {
+            screen: routesNames.client.timetable.content,
+        });
+    };
 
     return (
         <View style={{ width: "100%", gap: spacing.tileGap }}>
-            {inClass && (
+            {hasActive && (
                 <View style={{ position: "relative" }}>
                     <View
                         pointerEvents="none"
@@ -185,35 +119,38 @@ export default function ActiveCourseCard() {
                             color={colors.brand.primary}
                             style={{ flex: 1, minWidth: 0 }}
                         >
-                            {isLastCourseOfTheDay ? "Dernier cours !" : message}
+                            {label}
                         </Text>
                     </View>
                     <Course
                         course={activeCourse}
-                        progression={progression}
-                        isLast={isLastCourseOfTheDay}
-                        onPress={() => {
-                            navigation.navigate(routesNames.client.timetable.group, {
-                                screen: routesNames.client.timetable.content,
-                            });
-                        }}
+                        now={currentTime.time}
+                        shape={shapeAt(0)}
+                        onPress={openTimetable}
                     />
                 </View>
             )}
-            {nextCourseKnown && (
+            {hasNext && (
                 <NextCourse
                     course={nextCourse}
-                    inClass={inClass}
-                    onPress={() => {
-                        navigation.navigate(routesNames.client.timetable.group, {
-                            screen: routesNames.client.timetable.content,
-                        });
-                    }}
+                    shape={shapeAt(cardCount - 1)}
+                    onPress={openTimetable}
                 />
             )}
         </View>
     );
 }
+
+const getProgression = (now, course) => {
+    const [current, start, end] = convertTimeHoursMinToMinutes(
+        now,
+        course.schedules.start.time,
+        course.schedules.end.time
+    );
+    if (end <= start) return 0;
+    const progress = (current - start) / (end - start);
+    return Math.min(Math.max(progress, 0), 1);
+};
 
 const getScaledLineHeight = (preset, textScale, fontScale = 1) => {
     const def = typography[preset];
@@ -234,22 +171,14 @@ const useCourseCardLayout = () => {
     const textScale = useTextScale();
 
     return useMemo(() => {
-        const titleRowMinHeight = Math.max(
-            getScaledLineHeight("title.md", textScale, fontScale),
-            iconSize.md
-        );
-        const metaRowMinHeight = getScaledLineHeight(
-            "body.sm",
-            textScale,
-            fontScale
-        );
-
+        const row = {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: spacing.sm,
+        };
         return {
-            card: {
-                width: "100%",
-                minHeight: 68,
-                flexDirection: "row",
-            },
+            card: { width: "100%", minHeight: 68, flexDirection: "row" },
             timeColumn: {
                 width: 64,
                 alignItems: "center",
@@ -265,24 +194,45 @@ const useCourseCardLayout = () => {
                 gap: spacing.xxs,
             },
             titleRow: {
-                minHeight: titleRowMinHeight,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: spacing.sm,
+                ...row,
+                minHeight: Math.max(
+                    getScaledLineHeight("title.md", textScale, fontScale),
+                    iconSize.md
+                ),
             },
             metaRow: {
-                minHeight: metaRowMinHeight,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: spacing.sm,
+                ...row,
+                minHeight: getScaledLineHeight("body.sm", textScale, fontScale),
             },
         };
     }, [cardPadH, cardPadV, fontScale, textScale]);
 };
 
-const Course = ({ course, progression, isLast, onPress }) => {
+const TimeColumn = ({ course, lineColor }) => {
+    const { colors } = useTheme();
+    const layout = useCourseCardLayout();
+
+    return (
+        <View style={layout.timeColumn}>
+            <Text preset="body.sm" color={colors.text.secondary}>
+                {course.schedules.start.time}
+            </Text>
+            <View
+                style={{
+                    width: 2,
+                    height: 8,
+                    borderRadius: radius.pill,
+                    backgroundColor: lineColor,
+                }}
+            />
+            <Text preset="body.sm" color={colors.text.secondary}>
+                {course.schedules.end.time}
+            </Text>
+        </View>
+    );
+};
+
+const Course = ({ course, now, shape, onPress }) => {
     const { colors, components } = useTheme();
     const layout = useCourseCardLayout();
 
@@ -296,29 +246,11 @@ const Course = ({ course, progression, isLast, onPress }) => {
             onPress={onPress}
             style={{
                 ...layout.card,
+                ...shape,
                 backgroundColor: colors.surface.raised,
-                borderTopLeftRadius: radius.card,
-                borderTopRightRadius: radius.card,
-                borderBottomLeftRadius: isLast ? radius.card : radius.tile,
-                borderBottomRightRadius: isLast ? radius.card : radius.tile,
             }}
         >
-            <View style={layout.timeColumn}>
-                <Text preset="body.sm" color={colors.text.secondary}>
-                    {course.schedules.start.time}
-                </Text>
-                <View
-                    style={{
-                        width: 2,
-                        height: 8,
-                        borderRadius: radius.pill,
-                        backgroundColor: colors.border.subtle,
-                    }}
-                />
-                <Text preset="body.sm" color={colors.text.secondary}>
-                    {course.schedules.end.time}
-                </Text>
-            </View>
+            <TimeColumn course={course} lineColor={colors.border.subtle} />
 
             <View style={layout.contentColumn}>
                 <View style={layout.titleRow}>
@@ -331,7 +263,6 @@ const Course = ({ course, progression, isLast, onPress }) => {
                     >
                         {course.libelle}
                     </Text>
-
                     <View
                         style={{
                             flexShrink: 0,
@@ -353,7 +284,7 @@ const Course = ({ course, progression, isLast, onPress }) => {
 
                 <View style={layout.metaRow}>
                     <ProgressBar
-                        progression={progression}
+                        progression={getProgression(now, course)}
                         color={components.progressBar.progress}
                         style={{
                             flex: 1,
@@ -367,10 +298,9 @@ const Course = ({ course, progression, isLast, onPress }) => {
     );
 };
 
-const NextCourse = ({ course, inClass, onPress }) => {
+const NextCourse = ({ course, shape, onPress }) => {
     const { colors } = useTheme();
     const layout = useCourseCardLayout();
-    const accent = course.color || colors.brand.primary;
 
     return (
         <ExpressivePressable
@@ -382,29 +312,11 @@ const NextCourse = ({ course, inClass, onPress }) => {
             onPress={onPress}
             style={{
                 ...layout.card,
+                ...shape,
                 backgroundColor: colors.surface.default,
-                borderTopLeftRadius: inClass ? radius.tile : radius.card,
-                borderTopRightRadius: inClass ? radius.tile : radius.card,
-                borderBottomLeftRadius: radius.card,
-                borderBottomRightRadius: radius.card,
             }}
         >
-            <View style={layout.timeColumn}>
-                <Text preset="body.sm" color={colors.text.secondary}>
-                    {course.schedules.start.time}
-                </Text>
-                <View
-                    style={{
-                        width: 2,
-                        height: 8,
-                        borderRadius: radius.pill,
-                        backgroundColor: colors.text.secondary,
-                    }}
-                />
-                <Text preset="body.sm" color={colors.text.secondary}>
-                    {course.schedules.end.time}
-                </Text>
-            </View>
+            <TimeColumn course={course} lineColor={colors.text.secondary} />
 
             <View style={layout.contentColumn}>
                 <View style={layout.titleRow}>
@@ -412,7 +324,7 @@ const NextCourse = ({ course, inClass, onPress }) => {
                         preset="title.md"
                         emphasized
                         oneLine
-                        color={accent}
+                        color={course.color || colors.brand.primary}
                         style={{ flexShrink: 1 }}
                     >
                         {course.libelle}
