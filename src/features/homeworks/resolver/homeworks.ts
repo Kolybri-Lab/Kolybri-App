@@ -1,5 +1,5 @@
 import { useSubjectStore } from "@/hooks/useSubjectStore";
-import { createHomework } from "../utils/homeworks";
+import { createHomework, DEFAULT_EMPTY_SESSION_BASE64 } from "../utils/homeworks";
 import { extractDates } from "../utils/dates";
 import { CorruptedDataError } from "@/services/errorNormalizer";
 import fetchApi from "@/services/fetchApi";
@@ -50,7 +50,10 @@ export async function fetchHomeworksRaw({
         });
     }
     // École Directe renvoie parfois [] quand il n'y a aucun devoir
-    if (Array.isArray(homeworksResponse.data) && homeworksResponse.data.length === 0) {
+    if (
+        Array.isArray(homeworksResponse.data) &&
+        homeworksResponse.data.length === 0
+    ) {
         return {};
     }
     validateApiHomeworksOverview(homeworksResponse.data);
@@ -68,7 +71,7 @@ export default async function homeworksResolver({
     }
     syncHomeworksBaselineFromForeground(homeworks);
     const entries: [string, any][] = await Promise.all(
-        Object.entries(homeworks).map(async ([date, value]) => {
+        Object.entries(homeworks).map(async ([date]) => {
             const details = await homeworksDetails({ date, token });
             const homework = details.disciplines.map((hk) =>
                 createHomework({ ...hk, date })
@@ -88,13 +91,17 @@ export default async function homeworksResolver({
 export async function homeworksDetails({
     token,
     date,
+    silent = false,
 }: {
     token: string;
     date: string;
+    silent?: boolean;
 }): Promise<{ date: string; disciplines: any[] }> {
-    const homeworksDetailsResponse = await fetchApi<FetchApiResponse<ApiHomeworksDetailsResponse>>(
+    const homeworksDetailsResponse = await fetchApi<
+        FetchApiResponse<ApiHomeworksDetailsResponse>
+    >(
         `https://api.ecoledirecte.com/v3/Eleves/{USER_ID}/cahierdetexte/${date}.awp?verbe=get&{API_VERSION}`,
-        { headers: { "X-Token": token }, method: "POST" }
+        { headers: { "X-Token": token }, method: "POST", silent }
     );
 
     if (!homeworksDetailsResponse || homeworksDetailsResponse.data === undefined) {
@@ -110,14 +117,11 @@ export async function homeworksDetails({
         date: homeworks.date,
         disciplines: (homeworks.matieres || [])
             .filter((m) => m.aFaire !== undefined)
-            .map((homework) => formatHomeworksDetails(homework, date)),
+            .map((homework) => formatHomeworksDetails(homework)),
     };
 }
 
-function formatHomeworksDetails(
-    grade: ApiHomework,
-    date: string
-) {
+function formatHomeworksDetails(grade: ApiHomework) {
     const {
         entityCode,
         entityLibelle,
@@ -130,13 +134,10 @@ function formatHomeworksDetails(
         contenuDeSeance,
     } = grade;
 
-    const DEFAULT_BASE64_MESSAGE =
-        "PHA+Vm91cyBuJ2F2ZXogcGFzIGRlIGNvbnRlbnUgZGUgc8OpYW5jZTwvcD4=";
-
     const hkContent = aFaire?.contenuDeSeance?.contenu;
     const seanceContent = contenuDeSeance?.contenu;
 
-    let courseContent = DEFAULT_BASE64_MESSAGE;
+    let courseContent = DEFAULT_EMPTY_SESSION_BASE64;
 
     if (typeof hkContent === "string" && hkContent.trim() !== "") {
         courseContent = hkContent;
@@ -177,11 +178,10 @@ export async function toggleHomeworkInApi({
     id: number;
     state: boolean;
 }): Promise<void> {
+    const numericId = Number(id);
     const body = {
-        ...(state && {
-            idDevoirsEffectues: [id],
-        }),
-        ...(!state && { idDevoirsNonEffectues: [id] }),
+        idDevoirsEffectues: state ? [numericId] : [],
+        idDevoirsNonEffectues: state ? [] : [numericId],
     };
     return await fetchApi(
         `https://api.ecoledirecte.com/v3/Eleves/{USER_ID}/cahierdetexte.awp?verbe=put&{API_VERSION}`,

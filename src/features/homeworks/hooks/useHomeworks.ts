@@ -1,11 +1,3 @@
-import { useEffect, useMemo } from "react";
-import {
-    onlineManager,
-    useMutation,
-    useQuery,
-    useQueryClient,
-} from "@tanstack/react-query";
-import dayjs from "dayjs";
 import homeworksResolver, {
     toggleHomeworkInApi,
 } from "@/features/homeworks/resolver/homeworks";
@@ -13,20 +5,27 @@ import { injectHomeworksIntoModel } from "@/features/homeworks/utils/homeworks";
 import { useCurrentTime } from "@/hooks/useCurrentTime";
 import { useCustomDataStore } from "@/hooks/useCustomDataStore";
 import {
+    type FeatureState,
+    resolveFeatureState,
+} from "@/services/query/featureState";
+import { queryKeys } from "@/services/query/queryKeys";
+import {
     getStoreSubjectColor,
     useSubjectColorDependencies,
 } from "@/services/query/subjectColors";
 import { useAccountQueryContext } from "@/services/query/useAccountQuery";
-import { queryKeys } from "@/services/query/queryKeys";
 import {
-    type FeatureState,
-    resolveFeatureState,
-} from "@/services/query/featureState";
+    onlineManager,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from "@tanstack/react-query";
+import dayjs from "dayjs";
+import { useEffect, useMemo } from "react";
 import { Homework, ResolvedHomeworks } from "../types";
-import {
-    isHomeworksEmpty,
-    isValidResolvedHomeworks,
-} from "../validators";
+import { isHomeworksEmpty, isValidResolvedHomeworks } from "../validators";
+
+const CUSTOM_HOMEWORK_RETENTION_DAYS = 60;
 
 const updateHomeworkInCache = (
     queryClient: ReturnType<typeof useQueryClient>,
@@ -39,7 +38,7 @@ const updateHomeworkInCache = (
     );
     if (!currentData) return;
 
-    const updated = JSON.parse(JSON.stringify(currentData)) as ResolvedHomeworks;
+    const updated = structuredClone(currentData) as ResolvedHomeworks;
     for (const date of Object.keys(updated)) {
         if (date === "formatedDates") continue;
         const dayHomeworks = updated[date];
@@ -48,14 +47,35 @@ const updateHomeworkInCache = (
                 hw.id === id ? updater(hw) : hw
             );
         }
+        queryClient.setQueryData(queryKeys.homeworks(userId), updated);
     }
-    queryClient.setQueryData(queryKeys.homeworks(userId), updated);
+
+    queryClient.setQueriesData<Homework[]>(
+        { queryKey: queryKeys.homeworksPastRoot(userId) },
+        (old) => {
+            if (!Array.isArray(old)) return old;
+            let changed = false;
+            const next = old.map((hw) => {
+                if (hw.id === id) {
+                    changed = true;
+                    return updater(hw);
+                }
+                return hw;
+            });
+            return changed ? next : old;
+        }
+    );
 };
 
 export function useHomeworks(token?: string | null) {
     const queryClient = useQueryClient();
-    const { userId, token: activeToken, isEnabled, isRestoring, isBooting } =
-        useAccountQueryContext(token);
+    const {
+        userId,
+        token: activeToken,
+        isEnabled,
+        isRestoring,
+        isBooting,
+    } = useAccountQueryContext(token);
     const { isDark, officialVersion } = useSubjectColorDependencies();
     const customHomeworks = useCustomDataStore((state) => state.customHomeworks);
     const pruneExpiredHomeworks = useCustomDataStore(
@@ -63,29 +83,38 @@ export function useHomeworks(token?: string | null) {
     );
     const { date: currentTimeDate } = useCurrentTime();
     const today = currentTimeDate || dayjs().format("YYYY-MM-DD");
+    const retentionCutoff = useMemo(
+        () =>
+            dayjs(today)
+                .subtract(CUSTOM_HOMEWORK_RETENTION_DAYS, "day")
+                .format("YYYY-MM-DD"),
+        [today]
+    );
 
     useEffect(() => {
-        if (customHomeworks.some((hw) => hw.date && hw.date < today)) {
-            pruneExpiredHomeworks(today);
+        if (customHomeworks.some((hw) => hw.date && hw.date < retentionCutoff)) {
+            pruneExpiredHomeworks(retentionCutoff);
         }
-    }, [customHomeworks, today, pruneExpiredHomeworks]);
+    }, [customHomeworks, retentionCutoff, pruneExpiredHomeworks]);
 
     const query = useQuery<ResolvedHomeworks>({
         queryKey: queryKeys.homeworks(userId),
-        queryFn: () => homeworksResolver({ token: activeToken! }) as Promise<ResolvedHomeworks>,
+        queryFn: () =>
+            homeworksResolver({ token: activeToken! }) as Promise<ResolvedHomeworks>,
         enabled: isEnabled,
     });
 
-    const mutation = useMutation<
-        void,
-        Error,
-        { id: number; state: boolean }
-    >({
+    const mutation = useMutation<void, Error, { id: number; state: boolean }>({
         mutationKey: ["toggleHomework"],
         mutationFn: ({ id, state }) =>
             toggleHomeworkInApi({ token: activeToken!, id, state }),
         onMutate: async ({ id }) => {
-            await queryClient.cancelQueries({ queryKey: queryKeys.homeworks(userId) });
+            await queryClient.cancelQueries({
+                queryKey: queryKeys.homeworks(userId),
+            });
+            await queryClient.cancelQueries({
+                queryKey: queryKeys.homeworksPastRoot(userId),
+            });
             const isOnline = onlineManager.isOnline();
 
             updateHomeworkInCache(queryClient, userId, id, (hw) => ({

@@ -18,6 +18,8 @@ export const GUEST_CREDENTIALS = {
 };
 export const WEBHOOK_URL = process.env.EXPO_PUBLIC_WEBHOOK_URL ?? "";
 export const CHANGELOG_URL = process.env.EXPO_PUBLIC_CHANGELOG_URL ?? "";
-export const DISCORD_URL = process.env.EXPO_PUBLIC_DISCORD_URL ?? "";
-export const GITHUB_URL = process.env.EXPO_PUBLIC_GITHUB_URL ?? "";
-
+export const DISCORD_URL =
+    process.env.EXPO_PUBLIC_DISCORD_URL || CONFIG.discordInviteLink;
+export const GITHUB_URL =
+    process.env.EXPO_PUBLIC_GITHUB_URL ||
+    "https://github.com/Kolybri-Lab/Kolybri-App";

@@ -1,10 +1,7 @@
 import type { ApiGrade } from "@/features/grades/types";
 import type { ApiHomeworkSummary } from "@/features/homeworks/types";
 import type { ApiTimetableEntry } from "@/features/timetable/types";
-import {
-    useSettingsStore,
-    type NotificationDomain,
-} from "@/hooks/useSettingsStore";
+import { useSettingsStore, type NotificationDomain } from "@/hooks/useSettingsStore";
 import {
     forceRefreshTokenHeadless,
     restoreSessionHeadless,
@@ -229,7 +226,8 @@ const DOMAIN_SYNC_HANDLERS: Record<
                         if (hw?.idDevoir == null) continue;
                         const key = String(hw.idDevoir);
                         if (prev[key] === undefined) added.push({ date, hw });
-                        else if (prev[key] !== next[key]) modified.push({ date, hw });
+                        else if (prev[key] !== next[key])
+                            modified.push({ date, hw });
                     }
                 }
 

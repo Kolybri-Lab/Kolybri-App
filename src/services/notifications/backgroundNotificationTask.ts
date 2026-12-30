@@ -1,7 +1,4 @@
-import {
-    MIN_INTERVAL_MINUTES,
-    useSettingsStore,
-} from "@/hooks/useSettingsStore";
+import { MIN_INTERVAL_MINUTES, useSettingsStore } from "@/hooks/useSettingsStore";
 import * as BackgroundTask from "expo-background-task";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
@@ -12,8 +9,7 @@ import {
 } from "./notificationSnapshotStorage";
 import { runNotificationSync } from "./notificationSyncManager";
 
-export const BACKGROUND_NOTIFICATION_TASK =
-    "KOLYBRI_BACKGROUND_NOTIFICATION_SYNC";
+export const BACKGROUND_NOTIFICATION_TASK = "KOLYBRI_BACKGROUND_NOTIFICATION_SYNC";
 
 // Must be executed at module top-level (imported from index.js) for Android WorkManager Headless JS
 TaskManager.defineTask(BACKGROUND_NOTIFICATION_TASK, async () => {
@@ -76,10 +72,7 @@ export function registerBackgroundNotificationTask(): Promise<boolean> {
             const { enabled, intervalMinutes } =
                 useSettingsStore.getState().notifications;
             const permStatus = await getNotificationPermissionStatus();
-            if (
-                !enabled ||
-                permStatus !== Notifications.PermissionStatus.GRANTED
-            ) {
+            if (!enabled || permStatus !== Notifications.PermissionStatus.GRANTED) {
                 await safeUnregisterTask();
                 return false;
             }

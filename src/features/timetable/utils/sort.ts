@@ -109,10 +109,12 @@ const formatCourse = (entry: ApiTimetableEntry, id: number): Course => {
         },
         type,
         dayView: {
-            height: Math.max(
-                timetableConfig.minHeight,
-                (Math.round(duration.int) - 1) * timetableConfig.pxPerHour +
-                    timetableConfig.minHeight
+            height: Math.round(
+                Math.max(
+                    timetableConfig.minHeight,
+                    (duration.int - 1) * timetableConfig.pxPerHour +
+                        timetableConfig.minHeight
+                )
             ),
         },
     };
@@ -424,4 +426,3 @@ export const flattenDays = (weeks: Week[]): FlatDay[] =>
             };
         })
     );
-

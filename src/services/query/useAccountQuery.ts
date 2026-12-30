@@ -14,7 +14,9 @@ export interface AccountQueryContext {
  * Provides unified account identity, auth readiness, and cache-restoration state
  * across all feature query hooks.
  */
-export function useAccountQueryContext(tokenOverride?: string | null): AccountQueryContext {
+export function useAccountQueryContext(
+    tokenOverride?: string | null
+): AccountQueryContext {
     const storeUserId = useUserStore((state) => state.profile?.id);
     const storeToken = useUserStore((state) => state.token);
     const isBooting = useAuthStore((state) => state.isBooting);

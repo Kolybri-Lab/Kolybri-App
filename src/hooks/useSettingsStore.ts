@@ -6,11 +6,7 @@ import {
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type NotificationDomain =
-    | "grades"
-    | "messages"
-    | "homeworks"
-    | "timetable";
+export type NotificationDomain = "grades" | "messages" | "homeworks" | "timetable";
 
 export type NotificationIntervalMinutes = 20 | 30 | 60 | 120 | 240;
 
@@ -66,8 +62,8 @@ interface AccountSettings {
 }
 
 interface AppSettings {
-    appearance: {};
-    display: { showStatusBadge: boolean };
+    appearance: object;
+    display: { showStatusBadge: boolean; showProfilePhoto: boolean };
     interactions: { playAnimations: boolean; hapticsFeedback: boolean };
     notifications: NotificationSettings;
 }
@@ -110,7 +106,7 @@ const DEFAULT_NOTIFICATIONS: NotificationSettings = {
 const DEFAULT_SETTINGS: SettingsStoreState = {
     account: {},
     dataAndConfidentiality: {},
-    display: { showStatusBadge: true },
+    display: { showStatusBadge: true, showProfilePhoto: true },
     appearance: {/* theme definition is handled by theme store */},
     interactions: { hapticsFeedback: true, playAnimations: true },
     notifications: DEFAULT_NOTIFICATIONS,
@@ -224,4 +220,3 @@ export const useSettingsStore = create<SettingsStore>()(
         }
     )
 );
-

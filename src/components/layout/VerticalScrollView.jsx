@@ -67,9 +67,11 @@ const VerticalScrollView = forwardRef(({ children, arrayLength, getIndex }, ref)
             const rawTranslate = startY.value + event.translationY;
 
             if (rawTranslate > maxTranslate) {
-                translateY.value = maxTranslate + (rawTranslate - maxTranslate) * 0.2;
+                translateY.value =
+                    maxTranslate + (rawTranslate - maxTranslate) * 0.2;
             } else if (rawTranslate < minTranslate) {
-                translateY.value = minTranslate + (rawTranslate - minTranslate) * 0.2;
+                translateY.value =
+                    minTranslate + (rawTranslate - minTranslate) * 0.2;
             } else {
                 translateY.value = rawTranslate;
             }
@@ -79,11 +81,17 @@ const VerticalScrollView = forwardRef(({ children, arrayLength, getIndex }, ref)
             let targetIndex = pageIndex.value;
 
             if (event.velocityY < -500 || event.translationY < -height * 0.25) {
-                targetIndex = Math.min(arrayLength - 1, Math.floor(-currentTranslate / height) + 1);
+                targetIndex = Math.min(
+                    arrayLength - 1,
+                    Math.floor(-currentTranslate / height) + 1
+                );
             } else if (event.velocityY > 500 || event.translationY > height * 0.25) {
                 targetIndex = Math.max(0, Math.ceil(-currentTranslate / height) - 1);
             } else {
-                targetIndex = Math.max(0, Math.min(arrayLength - 1, Math.round(-currentTranslate / height)));
+                targetIndex = Math.max(
+                    0,
+                    Math.min(arrayLength - 1, Math.round(-currentTranslate / height))
+                );
             }
 
             scheduleOnRN(scrollToIndex, targetIndex);

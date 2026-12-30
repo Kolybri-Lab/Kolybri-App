@@ -8,4 +8,3 @@ export async function generateChecksum(data) {
     );
     return hash;
 }
-

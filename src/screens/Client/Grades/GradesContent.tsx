@@ -1,201 +1,229 @@
-import { Selector, Text } from "@/components";
-import { API } from "@/constants/api/api";
-import { useGrades } from "@/features/grades";
-import DisciplineGroupItem from "@/features/grades/components/DisciplineGroupItem";
-import GradeFlame from "@/features/grades/components/GradeFlame";
-import AddGradeModal from "@/features/grades/components/SimulateGradeModal";
-import { useGrade } from "@/features/grades/context/GradeContext";
-import { useSimulation } from "@/features/grades/hooks/useSimulation";
-import Period from "@/features/grades/models/Period";
-import type { FormattedPeriod } from "@/features/grades/types";
-import { formatGradeText } from "@/features/grades/utils/helpers";
+import { Selector } from "@/components";
+import { Text } from "@/components/core";
+import { BoxMascot, ErrorMascot } from "@/components/svg";
+import { ContentFrame, ExpressivePressable } from "@/components/ui";
+import {
+    computePeriodSimulationStats,
+    formatGrade,
+    type Grade,
+    type Period,
+    type SimulatedGrade,
+    useGrades,
+} from "@/features/grades";
+import { DisciplineCard } from "@/features/grades/components/DisciplineCard";
+import { GradeDetailModal } from "@/features/grades/components/GradeDetailModal";
+import { GradesSkeleton } from "@/features/grades/components/GradesSkeleton";
+import { HeroSummaryCard } from "@/features/grades/components/HeroSummaryCard";
+import { SimulateGradeModal } from "@/features/grades/components/SimulateGradeModal";
+import { useCustomDataStore } from "@/hooks/useCustomDataStore";
+import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
-import { type ComponentType, useCallback, useEffect, useState } from "react";
-import {
-    ActivityIndicator,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { useResponsive } from "@/themes/responsive";
+import { iconSize, motion, radius, spacing, touchTarget } from "@/themes/tokens";
+import { Plus, RotateCcw } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import Animated, {
+    FadeIn,
+    FadeOut,
+    useReducedMotion,
+} from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-const SelectorView = Selector as ComponentType<any>;
-const DisciplineGroupItemView = DisciplineGroupItem as ComponentType<any>;
-const GradeFlameView = GradeFlame as ComponentType<any>;
-const AddGradeModalView = AddGradeModal as ComponentType<any>;
+// Types & constants
+
+interface PeriodOption {
+    value: string;
+    label: string;
+}
+
+interface SimModalTarget {
+    disciplineCode: string | null;
+    subDisciplineCode: string;
+    editingSim?: SimulatedGrade | null;
+}
+
+interface SelectedGradeDetail {
+    grade: Grade;
+    disciplineAverage: number | null;
+}
 
 export default function GradesContent() {
     const { colors } = useTheme();
+    const reducedMotion = useReducedMotion();
+    const { screenX, headerBtnSize } = useResponsive();
+    const insets = useSafeAreaInsets();
+    const hapticLight = useHaptic("light");
+    const token = useUserStore((s) => s.token);
+    const simulatedGrades = useCustomDataStore((s) => s.simulatedGrades);
+    const removeSimulatedGrade = useCustomDataStore((s) => s.removeSimulatedGrade);
 
-    const token = useUserStore((state) => state.token);
-    const {
-        data: gradesData,
-        state: gradesState,
-        isRefetching,
-        refetch,
-    } = useGrades(token);
-    const { state, dispatch } = useGrade();
-    const [periodes, setPeriodes] = useState<
-        Array<{ label: string; value: string; id?: string }>
-    >([]);
-    const [displayPeriode, setDisplayPeriode] = useState<
-        Partial<FormattedPeriod> & Record<string, any>
-    >({});
-    const [displayPeriodeName, setDisplayPeriodeName] = useState<string>(
-        API.DEFAULT_PERIOD_KEY
+    const { data, state, isRefetching, refetch } = useGrades(token);
+
+    const [selectedPeriodCode, setSelectedPeriodCode] = useState<string | null>(
+        null
     );
-    const [generalAverage, setGeneralAverage] = useState<number>(0);
-    const [globalStreakScore, setGlobalStreakScore] = useState<number>(0);
+    const [expandedDiscCode, setExpandedDiscCode] = useState<string | null>(null);
+    const [subFilters, setSubFilters] = useState<Record<string, string>>({});
+    const [selectedDetail, setSelectedDetail] = useState<SelectedGradeDetail | null>(
+        null
+    );
+    const [simModalTarget, setSimModalTarget] = useState<SimModalTarget | null>(
+        null
+    );
 
-    const [renderDisciplinesArray, setRenderDisciplineArray] = useState<any[]>([]);
-    const [expandedChain, setExpandedChain] = useState<string | null>(null);
-
-    const [simulatedDisciplineCodes, setSimulatedDisciplineCodes] = useState<
-        Record<string, any>
-    >({});
-
-    useSimulation({
-        dispatch,
-        displayPeriodeName,
-        setSimulatedDisciplineCodes,
-        state,
-        setRenderDisciplineArray,
-        renderDisciplinesArray,
-        displayPeriode,
-        setDisplayPeriode,
-        setGeneralAverage,
-    });
-
-    const fetchAndProcessGrades = useCallback(() => {
-        try {
-            const validPeriodEntries = Object.entries(gradesData).filter(
-                ([key, val]) =>
-                    key !== "lastGrades" &&
-                    key !== "activePeriod" &&
-                    val &&
-                    typeof val === "object" &&
-                    "groups" in val
-            ) as Array<[string, FormattedPeriod]>;
-
-            const formattedPeriodes = validPeriodEntries.map(
-                ([value, { periodName }]) => ({
-                    label: periodName,
-                    value,
-                })
-            );
-
-            setPeriodes(formattedPeriodes);
-
-            const initialPeriodKey =
-                (gradesData.activePeriod as { periodCode?: string } | undefined)
-                    ?.periodCode ||
-                (gradesData[API.DEFAULT_PERIOD_KEY]
-                    ? API.DEFAULT_PERIOD_KEY
-                    : validPeriodEntries[0]?.[0]);
-
-            if (initialPeriodKey && gradesData[initialPeriodKey]) {
-                setDisplayPeriode(gradesData[initialPeriodKey] as FormattedPeriod);
-                setDisplayPeriodeName(initialPeriodKey);
-            }
-        } catch (err) {
-            console.error("Error while loading grades:", err);
-        }
-    }, [gradesData]);
-
+    // Keep user's selected period across refetches / theme toggles
     useEffect(() => {
-        if (!gradesData || Object.keys(gradesData).length === 0) return;
-        fetchAndProcessGrades();
-    }, [gradesData, fetchAndProcessGrades]);
+        if (!data || data.periods.length === 0) return;
+        setSelectedPeriodCode((prev) =>
+            prev && data.periodsByCode[prev] ? prev : data.defaultPeriodCode
+        );
+    }, [data]);
 
-    useEffect(() => {
-        if (!displayPeriode || Object.keys(displayPeriode).length === 0) return;
-
-        try {
-            setRenderDisciplineArray(flattenDisciplines(displayPeriode.groups));
-            setGeneralAverage(
-                new Period(
-                    displayPeriode,
-                    displayPeriodeName
-                ).makeGeneralAverage() ?? 0
-            );
-
-            setGlobalStreakScore(displayPeriode.globalStreakScore ?? 0);
-        } catch (error) {
-            console.error("Error when try to load periods:", error);
+    const activePeriod = useMemo<Period | null>(() => {
+        if (!data) return null;
+        if (selectedPeriodCode && data.periodsByCode[selectedPeriodCode]) {
+            return data.periodsByCode[selectedPeriodCode];
         }
-    }, [displayPeriode, displayPeriodeName]);
+        return data.defaultPeriodCode
+            ? (data.periodsByCode[data.defaultPeriodCode] ?? null)
+            : (data.periods[0] ?? null);
+    }, [data, selectedPeriodCode]);
 
-    const handleItemPress = useCallback((chain: string) => {
-        setExpandedChain((prev) => (prev === chain ? null : chain));
+    const periodOptions = useMemo<PeriodOption[]>(
+        () =>
+            (data?.periods ?? []).map((p) => ({
+                value: p.code,
+                label: p.dropdownLabel,
+            })),
+        [data]
+    );
+
+    const periodSims = useMemo<SimulatedGrade[]>(() => {
+        if (!activePeriod) return [];
+        return (simulatedGrades as SimulatedGrade[]).filter(
+            (s) => s.periodCode === activePeriod.code
+        );
+    }, [simulatedGrades, activePeriod]);
+
+    const targetScale = data?.parametrage.moyenneSur ?? 20;
+
+    const simStats = useMemo(
+        () => computePeriodSimulationStats(activePeriod, periodSims, targetScale),
+        [activePeriod, periodSims, targetScale]
+    );
+
+    const handleSelectPeriod = useCallback((option: PeriodOption) => {
+        setSelectedPeriodCode(option.value);
+        setExpandedDiscCode(null);
+        setSubFilters({});
     }, []);
 
-    const styles = createStyles(colors);
-    const insets = useSafeAreaInsets();
+    const handleToggleDisc = useCallback((code: string) => {
+        setExpandedDiscCode((prev) => (prev === code ? null : code));
+    }, []);
 
-    // Fullscreen loading placeholder (TODO: remplacer par animation dédiée)
-    if (gradesState.status === "loading") {
-        return (
-            <View
-                style={{
-                    flex: 1,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 12,
-                }}
-            >
-                <ActivityIndicator size="large" color={colors.brand.primary} />
-                <Text preset="body.md" color={colors.text.secondary}>
-                    Chargement des notes...
-                </Text>
-            </View>
+    const handleSelectSub = useCallback((discCode: string, subCode: string) => {
+        setSubFilters((prev) => ({ ...prev, [discCode]: subCode }));
+    }, []);
+
+    const handleOpenGrade = useCallback(
+        (grade: Grade, disciplineAverage: number | null) => {
+            hapticLight();
+            setSelectedDetail({ grade, disciplineAverage });
+        },
+        [hapticLight]
+    );
+
+    const handleOpenSimulate = useCallback(
+        (disciplineCode: string | null, subDisciplineCode = "") => {
+            setSimModalTarget({
+                disciplineCode,
+                subDisciplineCode,
+                editingSim: null,
+            });
+        },
+        []
+    );
+
+    const handleEditSim = useCallback((sim: SimulatedGrade) => {
+        setSimModalTarget({
+            disciplineCode: sim.disciplineCode,
+            subDisciplineCode: sim.subDisciplineCode ?? "",
+            editingSim: sim,
+        });
+    }, []);
+
+    // Period-scoped reset (NEVER call clearSimulatedGrades which wipes all periods!)
+    const handleResetPeriodSims = useCallback(() => {
+        if (periodSims.length === 0) return;
+        Alert.alert(
+            "Effacer les simulations ?",
+            `Supprimer les ${periodSims.length} simulation${periodSims.length > 1 ? "s" : ""} de cette période ?`,
+            [
+                { text: "Annuler", style: "cancel" },
+                {
+                    text: "Effacer",
+                    style: "destructive",
+                    onPress: () => {
+                        for (const sim of periodSims) {
+                            removeSimulatedGrade(sim.id);
+                        }
+                    },
+                },
+            ]
         );
+    }, [periodSims, removeSimulatedGrade]);
+
+    // Fullscreen States
+    if (state.status === "loading") {
+        return <GradesSkeleton />;
     }
 
-    // Fullscreen error placeholder (TODO: remplacer par animation dédiée)
-    if (gradesState.status === "error") {
+    if (state.status === "error") {
         return (
             <View
-                style={{
-                    flex: 1,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    paddingHorizontal: 24,
-                    gap: 14,
-                }}
+                style={[
+                    styles.centeredState,
+                    { backgroundColor: colors.background.app },
+                ]}
             >
-                <Text preset="heading.section" weight="bold" align="center">
+                <ErrorMascot size={260} />
+                <Text preset="title.lg" emphasized align="center">
                     Impossible de charger les notes
                 </Text>
                 <Text preset="body.md" align="center" color={colors.text.secondary}>
-                    {gradesState.errorKind === "corrupted"
+                    {state.errorKind === "corrupted"
                         ? "Les données reçues semblent corrompues."
-                        : gradesState.error?.message ||
+                        : state.error?.message ||
                           "Une erreur est survenue lors du chargement des notes."}
                 </Text>
-                <TouchableOpacity
-                    onPress={() => refetch()}
-                    style={{
-                        backgroundColor: colors.brand.primary,
-                        paddingHorizontal: 20,
-                        paddingVertical: 10,
-                        borderRadius: 12,
+                <ExpressivePressable
+                    variant="button"
+                    rippleColor={colors.text.onBrand}
+                    accessibilityRole="button"
+                    accessibilityLabel="Réessayer le chargement des notes"
+                    onPress={() => {
+                        void refetch();
                     }}
+                    style={[
+                        styles.retryBtn,
+                        { backgroundColor: colors.brand.primary },
+                    ]}
                 >
-                    <Text preset="control.sm" color={colors.text.onBrand}>
+                    <Text preset="label.lg" emphasized color={colors.text.onBrand}>
                         Réessayer
                     </Text>
-                </TouchableOpacity>
+                </ExpressivePressable>
             </View>
         );
     }
 
-    // Fullscreen empty placeholder (TODO: remplacer par animation dédiée)
-    if (gradesState.status === "empty") {
+    if (state.status === "empty" || !activePeriod) {
         return (
             <ScrollView
+                style={{ backgroundColor: colors.background.app }}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
                     <RefreshControl
@@ -203,18 +231,15 @@ export default function GradesContent() {
                         onRefresh={() => {
                             void refetch();
                         }}
+                        tintColor={colors.brand.primary}
+                        colors={[colors.brand.primary]}
                         progressViewOffset={insets.top}
                     />
                 }
-                contentContainerStyle={{
-                    flexGrow: 1,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    paddingHorizontal: 24,
-                    gap: 12,
-                }}
+                contentContainerStyle={styles.centeredScrollState}
             >
-                <Text preset="heading.section" weight="bold" align="center">
+                <BoxMascot size={260} />
+                <Text preset="title.lg" emphasized align="center">
                     Aucune note pour le moment
                 </Text>
                 <Text preset="body.md" align="center" color={colors.text.secondary}>
@@ -225,158 +250,334 @@ export default function GradesContent() {
     }
 
     return (
-        <View style={{ flex: 1 }}>
+        <SafeAreaView
+            edges={["top"]}
+            style={[styles.screenRoot, { backgroundColor: colors.background.app }]}
+        >
+            <ContentFrame style={{ paddingHorizontal: screenX }}>
+                <View style={styles.headerRow}>
+                    <View style={styles.headerSelectorWrap}>
+                        {periodOptions.length > 0 ? (
+                            <Selector<PeriodOption>
+                                type="dropdown"
+                                options={periodOptions}
+                                value={
+                                    periodOptions.find(
+                                        (o) => o.value === activePeriod.code
+                                    ) ?? periodOptions[0]
+                                }
+                                onSelect={handleSelectPeriod}
+                            />
+                        ) : null}
+                    </View>
+
+                    <View style={styles.headerActions}>
+                        {periodSims.length > 0 ? (
+                            <Animated.View
+                                entering={
+                                    reducedMotion
+                                        ? undefined
+                                        : FadeIn.duration(motion.duration.fast)
+                                }
+                                exiting={
+                                    reducedMotion
+                                        ? undefined
+                                        : FadeOut.duration(motion.duration.fast)
+                                }
+                            >
+                                <View>
+                                    <ExpressivePressable
+                                        variant="icon"
+                                        radiusMorph={[
+                                            headerBtnSize / 2,
+                                            radius.input,
+                                        ]}
+                                        onPress={handleResetPeriodSims}
+                                        hitSlop={4}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Réinitialiser les simulations"
+                                        style={[
+                                            styles.headerCircleBtn,
+                                            {
+                                                width: headerBtnSize,
+                                                height: headerBtnSize,
+                                                backgroundColor:
+                                                    colors.surface.default,
+                                            },
+                                        ]}
+                                    >
+                                        <RotateCcw
+                                            size={iconSize.sm}
+                                            color={colors.state.warning}
+                                        />
+                                    </ExpressivePressable>
+                                    <View
+                                        pointerEvents="none"
+                                        style={[
+                                            styles.simCountBadge,
+                                            {
+                                                backgroundColor:
+                                                    colors.brand.primary,
+                                            },
+                                        ]}
+                                    >
+                                        <Text
+                                            preset="label.sm"
+                                            emphasized
+                                            color={colors.text.onBrand}
+                                        >
+                                            {periodSims.length}
+                                        </Text>
+                                    </View>
+                                </View>
+                            </Animated.View>
+                        ) : null}
+
+                        <ExpressivePressable
+                            variant="icon"
+                            radiusMorph={[headerBtnSize / 2, radius.input]}
+                            hitSlop={4}
+                            onPress={() => {
+                                handleOpenSimulate(null, "");
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel="Simuler une note"
+                            style={[
+                                styles.headerCircleBtn,
+                                {
+                                    width: headerBtnSize,
+                                    height: headerBtnSize,
+                                    backgroundColor: colors.surface.default,
+                                },
+                            ]}
+                        >
+                            <Plus
+                                size={iconSize.md}
+                                strokeWidth={2.5}
+                                color={colors.brand.primary}
+                            />
+                        </ExpressivePressable>
+                    </View>
+                </View>
+            </ContentFrame>
+
             <ScrollView
                 showsVerticalScrollIndicator={false}
+                contentContainerStyle={[
+                    styles.scrollContent,
+                    { paddingHorizontal: screenX },
+                ]}
                 refreshControl={
                     <RefreshControl
                         refreshing={isRefetching}
                         onRefresh={() => {
                             void refetch();
                         }}
-                        progressViewOffset={insets.top}
+                        tintColor={colors.brand.primary}
+                        colors={[colors.brand.primary]}
                     />
                 }
             >
-                {periodes.length > 0 && (
-                    <SafeAreaView
-                        style={{
-                            zIndex: 10,
-                            marginTop: 20,
-                            marginLeft: 20,
-                            alignItems: "flex-start",
-                        }}
-                    >
-                        <SelectorView
-                            type="dropdown"
-                            value={
-                                periodes.find(
-                                    (p) =>
-                                        p.value === displayPeriodeName ||
-                                        p.id === displayPeriodeName
-                                ) || periodes[0]
-                            }
-                            onSelect={(item: any) => {
-                                const value = item?.value ?? item?.id ?? item;
-                                const changedPeriod = gradesData[value];
-                                if (
-                                    changedPeriod &&
-                                    typeof changedPeriod === "object"
-                                ) {
-                                    setDisplayPeriode(
-                                        changedPeriod as FormattedPeriod
-                                    );
-                                    setDisplayPeriodeName(value);
-                                }
-                            }}
-                            options={periodes}
-                            minWidth={200}
-                        />
-                    </SafeAreaView>
-                )}
-                <View style={styles.flammesContainer}>
-                    <GradeFlameView
-                        color="orange"
-                        value={globalStreakScore}
-                        label="Streak"
-                        width="30%"
+                <ContentFrame>
+                    <HeroSummaryCard
+                        period={activePeriod}
+                        periodProjection={simStats.period}
+                        simulatedStreak={simStats.simulatedStreak}
+                        streakDelta={simStats.streakDelta}
                     />
-                    <GradeFlameView
-                        color="purple"
-                        value={formatGradeText(generalAverage)}
-                        label="Moyenne"
-                        width="30%"
-                    />
-                </View>
 
-                <View
-                    style={{
-                        gap: 16,
-                        paddingHorizontal: 18,
-                        marginTop: 30,
-                    }}
-                >
-                    {Boolean(displayPeriode.periodName) &&
-                    (!displayPeriode.groups ||
-                        displayPeriode.groups.length === 0) ? (
-                        // Demi-screen empty placeholder pour période sans matière/note (TODO: animation)
-                        <View
-                            style={{
-                                paddingVertical: 40,
-                                paddingHorizontal: 24,
-                                alignItems: "center",
-                                justifyContent: "center",
-                                gap: 8,
-                            }}
+                    <View style={styles.subjectsContainer}>
+                        {activePeriod.groups.map((group, gIdx) => {
+                            const groupProj = simStats.byGroup[group.id];
+                            const hasGroupSim = Boolean(
+                                groupProj &&
+                                groupProj.simCount > 0 &&
+                                groupProj.simulated !== null
+                            );
+                            return (
+                                <View key={group.id} style={styles.groupBlock}>
+                                    <View
+                                        style={[
+                                            styles.groupHeader,
+                                            gIdx === 0 && styles.groupHeaderFirst,
+                                        ]}
+                                    >
+                                        <View style={styles.groupAvgRow}>
+                                            {group.isNamedGroup && hasGroupSim ? (
+                                                <Text
+                                                    preset="label.sm"
+                                                    emphasized
+                                                    color={
+                                                        (groupProj?.delta ?? 0) >= 0
+                                                            ? colors.state.success
+                                                            : colors.state.warning
+                                                    }
+                                                >
+                                                    →{" "}
+                                                    {formatGrade(
+                                                        groupProj?.simulated
+                                                    )}
+                                                </Text>
+                                            ) : null}
+                                        </View>
+                                    </View>
+                                    <View style={styles.discCardsStack}>
+                                        {group.disciplines.map((disc) => (
+                                            <DisciplineCard
+                                                key={`${activePeriod.code}-${disc.code}-${disc.id}`}
+                                                discipline={disc}
+                                                targetScale={targetScale}
+                                                isExpanded={
+                                                    expandedDiscCode === disc.code
+                                                }
+                                                activeSubCode={
+                                                    subFilters[disc.code] ?? ""
+                                                }
+                                                projection={
+                                                    simStats.byDiscipline[disc.code]
+                                                }
+                                                subProjections={
+                                                    simStats.bySubDiscipline
+                                                }
+                                                sims={periodSims.filter(
+                                                    (s) =>
+                                                        s.disciplineCode ===
+                                                        disc.code
+                                                )}
+                                                onToggle={handleToggleDisc}
+                                                onSelectSub={handleSelectSub}
+                                                onOpenGrade={handleOpenGrade}
+                                                onOpenSimulate={handleOpenSimulate}
+                                                onEditSim={handleEditSim}
+                                            />
+                                        ))}
+                                    </View>
+                                </View>
+                            );
+                        })}
+                    </View>
+                    {activePeriod.isClosed && !activePeriod.isAnnual ? (
+                        <Text
+                            preset="body.sm"
+                            align="center"
+                            color={colors.text.secondary}
+                            style={styles.closedFooter}
                         >
-                            <Text preset="cardTitle.md" align="center">
-                                Aucune note sur cette période
-                            </Text>
-                            <Text
-                                preset="body.md"
-                                align="center"
-                                color={colors.text.secondary}
-                            >
-                                Sélectionne une autre période pour voir tes résultats.
-                            </Text>
-                        </View>
-                    ) : (
-                        displayPeriode.groups?.map((group: any, gIndex: number) => (
-                            <DisciplineGroupItemView
-                                key={`group-${group.libelle || group.name || gIndex}-${gIndex}`}
-                                group={group}
-                                groupIndex={gIndex}
-                                expandedChain={expandedChain}
-                                onItemPress={handleItemPress}
-                                dispatch={dispatch}
-                            />
-                        ))
-                    )}
-                </View>
-                <View style={{ height: 25 }} />
+                            Période clôturée
+                        </Text>
+                    ) : null}
+                </ContentFrame>
             </ScrollView>
 
-            <AddGradeModalView
-                visible={state.simulation.modalOpen}
-                disciplineCodes={simulatedDisciplineCodes}
-            />
-        </View>
+            {/* Conditionally Mounted Modals */}
+            {selectedDetail ? (
+                <GradeDetailModal
+                    grade={selectedDetail.grade}
+                    disciplineAverage={selectedDetail.disciplineAverage}
+                    onClose={() => setSelectedDetail(null)}
+                />
+            ) : null}
+
+            {simModalTarget ? (
+                <SimulateGradeModal
+                    visible
+                    period={activePeriod}
+                    targetScale={targetScale}
+                    existingPeriodSims={periodSims}
+                    initialDisciplineCode={simModalTarget.disciplineCode}
+                    initialSubDisciplineCode={simModalTarget.subDisciplineCode}
+                    editingSim={simModalTarget.editingSim ?? null}
+                    onClose={() => setSimModalTarget(null)}
+                />
+            ) : null}
+        </SafeAreaView>
     );
 }
 
-function flattenDisciplines(groups: any[] | undefined) {
-    const result: any[] = [];
+const styles = StyleSheet.create({
+    screenRoot: { flex: 1 },
+    flexShrinkOne: { flexShrink: 1 },
+    centeredState: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: spacing.lg,
+        gap: spacing.smMd,
+    },
+    centeredScrollState: {
+        flexGrow: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: spacing.lg,
+        gap: spacing.smMd,
+    },
+    retryBtn: {
+        minHeight: touchTarget.min,
+        justifyContent: "center",
+        paddingHorizontal: spacing.mdLg,
+        paddingVertical: spacing.smMd,
+        borderRadius: radius.input,
+        marginTop: spacing.xs,
+    },
 
-    groups?.forEach((group) => {
-        result.push(group);
+    headerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: spacing.sm,
+        marginTop: spacing.md,
+        marginBottom: spacing.lg,
+    },
+    headerSelectorWrap: {
+        flex: 1,
+        minWidth: 0,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
+    },
+    headerActions: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
+        flexShrink: 0,
+    },
+    headerCircleBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: radius.pill,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    simCountBadge: {
+        position: "absolute",
+        top: -2,
+        right: -2,
+        minWidth: 16,
+        height: 16,
+        borderRadius: radius.pill,
+        paddingHorizontal: spacing.xs,
+        alignItems: "center",
+        justifyContent: "center",
+    },
 
-        if (Array.isArray(group.disciplines)) {
-            group.disciplines.forEach((discipline: any) => {
-                result.push(discipline);
-            });
-        }
-    });
+    scrollContent: {
+        paddingBottom: spacing.xl,
+    },
+    closedFooter: {
+        marginTop: spacing.lg,
+    },
 
-    return result;
-}
-
-const createStyles = (_colors: any) =>
-    StyleSheet.create({
-        flammesContainer: {
-            zIndex: -1,
-            marginTop: 10,
-            flexDirection: "row",
-            gap: "8%",
-            alignSelf: "center",
-        },
-        canardman: {
-            position: "absolute",
-            top: 12,
-            right: -148,
-            width: 336,
-            height: 336,
-            transform: [{ rotate: "5deg" }, { scaleX: -1 }],
-            zIndex: -1,
-        },
-    });
-
+    // Groups & Cards
+    subjectsContainer: { gap: spacing.xs },
+    groupBlock: { gap: spacing.tileGap },
+    groupHeader: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "baseline",
+        paddingHorizontal: spacing.sm,
+        marginTop: spacing.lg,
+    },
+    groupHeaderFirst: { marginTop: 0 },
+    groupAvgRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
+    discCardsStack: { gap: spacing.cardGap },
+});

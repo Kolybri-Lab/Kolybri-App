@@ -99,8 +99,7 @@ export default async function fetchApi<T>(
         url = url.includes("{API_VERSION}")
             ? url.replace("{API_VERSION}", `v=${API.API_VERSION}`)
             : url;
-        const userId =
-            requestPayload?.userId ?? useUserStore.getState().profile?.id;
+        const userId = requestPayload?.userId ?? useUserStore.getState().profile?.id;
         url =
             url.includes("{USER_ID}") && userId != null
                 ? url.replace("{USER_ID}", String(userId))
@@ -173,9 +172,7 @@ export default async function fetchApi<T>(
         }
 
         const normalizedTarget =
-            error && typeof error === "object"
-                ? error
-                : { message: String(error) };
+            error && typeof error === "object" ? error : { message: String(error) };
 
         const normalizedError = normalizedTarget.type
             ? normalizedTarget
@@ -196,4 +193,3 @@ export default async function fetchApi<T>(
         }
     }
 }
-

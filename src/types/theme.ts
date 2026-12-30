@@ -37,6 +37,8 @@ export type Theme = {
         state: {
             success: string;
             warning: string;
+            streak: string;
+            streakText: string;
         };
     };
     components: {
@@ -61,4 +63,3 @@ export type Theme = {
     radius: typeof radius;
     typography: typeof typography;
 };
-

@@ -1,7 +1,7 @@
 export {
     fetchGradesRaw,
     type FetchGradesRawParams,
-} from "@/features/grades/resolver/grades";
+} from "@/features/grades/resolver";
 export {
     fetchHomeworksRaw,
     type FetchHomeworksRawParams,

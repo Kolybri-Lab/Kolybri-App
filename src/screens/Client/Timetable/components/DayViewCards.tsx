@@ -1,12 +1,16 @@
 import { Text } from "@/components";
 import { Person } from "@/components/svg";
+import { Pill, SubjectTitle } from "@/components/ui";
 import { Break, Course } from "@/features/timetable";
 import { isLunchBreak } from "@/features/timetable/utils/sort";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import { getTintAlpha, iconSize, radius, spacing } from "@/themes/tokens";
 import { Coffee, ForkKnife, MapPin } from "lucide-react-native";
 import { memo, useMemo } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
+
+const TIME_COL_WIDTH = 64;
 
 interface DayViewCourseProps {
     course: Course | Course[];
@@ -29,37 +33,34 @@ function CourseCardItem({
     colors,
 }: CourseCardItemProps) {
     const { isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
+    const isCancelled = Boolean(course.states?.cancelled);
+    const isDispensed = Boolean(course.states?.dispensed);
+    const isInactive = isCancelled || isDispensed;
+    const isEdited = Boolean(course.states?.edited) && !isInactive;
 
     return (
         <View
             style={{
                 flex: 1,
-                minHeight: slotHeight,
-                backgroundColor: isDark ? "hsl(0, 0%, 0%)" : "hsl(0, 0%, 100%)",
-                borderRadius: 18,
-                borderColor: course.states?.cancelled
-                    ? colors.state.warning
-                    : course.states?.edited
-                      ? colors.brand.primary
-                      : course.states?.dispensed
-                        ? colors.text.secondary
-                        : "transparent",
-                borderWidth:
-                    course.states?.cancelled ||
-                    course.states?.dispensed ||
-                    course.states?.edited
-                        ? 2
-                        : 0,
+                minHeight: Math.max(slotHeight, 64),
+                backgroundColor: isInactive
+                    ? colors.surface.muted
+                    : colors.surface.default,
+                borderRadius: radius.card,
                 overflow: "hidden",
-                opacity: course.states?.cancelled ? 0.6 : 1,
             }}
         >
             <View
                 style={{
                     flex: 1,
                     justifyContent: "space-between",
-                    padding: isMulti ? 10 : 14,
-                    backgroundColor: withAlpha(course.color, isDark ? 0.4 : 0.3),
+                    paddingHorizontal: isMulti ? spacing.smMd : spacing.md,
+                    paddingVertical: isMulti ? spacing.sm : spacing.smMd,
+                    backgroundColor: isInactive
+                        ? colors.surface.muted
+                        : withAlpha(course.color, tint.band),
+                    opacity: isInactive ? 0.35 : 1,
                 }}
             >
                 <View
@@ -67,63 +68,49 @@ function CourseCardItem({
                         flexDirection: "row",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        gap: 6,
+                        gap: spacing.sm,
                     }}
                 >
-                    <View
-                        style={{
-                            flexDirection: "row",
-                            alignItems: "center",
-                            flex: 1,
-                            gap: 6,
-                        }}
+                    <SubjectTitle
+                        color={isInactive ? colors.text.secondary : course.color}
+                        size={isMulti ? "sm" : "md"}
+                        lineThrough={isCancelled}
+                        style={{ flex: 1 }}
                     >
-                        <View
-                            style={{
-                                width: isMulti ? 8 : 10,
-                                aspectRatio: 1,
-                                borderRadius: 50,
-                                backgroundColor: course.color,
-                                flexShrink: 0,
-                            }}
-                        />
-                        <Text
-                            preset={isMulti ? "cardTitle.sm" : "cardTitle.md"}
-                            weight="semibold"
-                            color={course.color}
-                            decoration={
-                                course.states?.cancelled ? "line-through" : "none"
-                            }
-                            oneLine
-                            style={{ flex: 1 }}
-                        >
-                            {course.libelle}
-                        </Text>
-                    </View>
+                        {course.libelle}
+                    </SubjectTitle>
+                    {isEdited && (
+                        <Pill variant="solid" tone={colors.brand.primary} size="xs">
+                            <Text
+                                preset="label.sm"
+                                emphasized
+                                color={colors.text.onBrand}
+                            >
+                                Modifié
+                            </Text>
+                        </Pill>
+                    )}
                     {!isMulti && (
-                        <View
-                            style={{
-                                backgroundColor: colors.surface.default,
-                                paddingHorizontal: 10,
-                                paddingVertical: 2,
-                                borderRadius: 50,
-                                flexShrink: 0,
-                            }}
+                        <Pill
+                            variant="neutral"
+                            size="xs"
+                            style={{ backgroundColor: colors.surface.default }}
                         >
                             <Text
-                                preset="badge.md"
+                                preset="label.md"
+                                emphasized
                                 color={colors.text.secondary}
                             >
                                 {course.schedules.duration.text.replace(":", "h")}
                             </Text>
-                        </View>
+                        </Pill>
                     )}
                 </View>
                 <View
                     style={{
                         flexDirection: isMulti ? "column" : "row",
                         alignItems: isMulti ? "flex-start" : "center",
-                        gap: isMulti ? 4 : 10,
+                        gap: isMulti ? spacing.xs : spacing.smMd,
                     }}
                 >
                     {course.teacher ? (
@@ -131,17 +118,16 @@ function CourseCardItem({
                             style={{
                                 flexDirection: "row",
                                 alignItems: "center",
-                                gap: 3,
+                                gap: spacing.xs,
                                 flexShrink: 1,
                             }}
                         >
                             <Person
                                 fill={colors.text.secondary}
-                                size={isMulti ? 13 : 15}
+                                size={isMulti ? iconSize.xs : iconSize.sm}
                             />
                             <Text
-                                preset={isMulti ? "meta.sm" : "meta.md"}
-                                size={isMulti ? 13 : 15}
+                                preset="body.sm"
                                 color={colors.text.secondary}
                                 oneLine
                             >
@@ -154,18 +140,17 @@ function CourseCardItem({
                             style={{
                                 flexDirection: "row",
                                 alignItems: "center",
-                                gap: 3,
+                                gap: spacing.xs,
                                 flexShrink: 1,
                             }}
                         >
                             <MapPin
-                                strokeWidth={2.5}
+                                strokeWidth={2}
                                 stroke={colors.text.secondary}
-                                size={isMulti ? 13 : 15}
+                                size={isMulti ? iconSize.xs : iconSize.sm}
                             />
                             <Text
-                                preset={isMulti ? "meta.sm" : "meta.md"}
-                                size={isMulti ? 13 : 15}
+                                preset="body.sm"
                                 color={colors.text.secondary}
                                 oneLine
                             >
@@ -175,6 +160,42 @@ function CourseCardItem({
                     ) : null}
                 </View>
             </View>
+            {isInactive && (
+                <View
+                    pointerEvents="none"
+                    style={[
+                        StyleSheet.absoluteFill,
+                        {
+                            alignItems: "center",
+                            justifyContent: "center",
+                        },
+                    ]}
+                >
+                    <Pill
+                        variant="solid"
+                        tone={
+                            isCancelled
+                                ? colors.state.warning
+                                : colors.text.secondary
+                        }
+                        size="md"
+                        style={{
+                            paddingHorizontal: spacing.mdLg,
+                            paddingVertical: spacing.xs,
+                            transform: [{ rotate: "-7deg" }],
+                        }}
+                    >
+                        <Text
+                            preset="label.lg"
+                            emphasized
+                            uppercase
+                            color={colors.text.onBrand}
+                        >
+                            {isCancelled ? "Annulé" : "Dispensé"}
+                        </Text>
+                    </Pill>
+                </View>
+            )}
         </View>
     );
 }
@@ -207,14 +228,12 @@ function DayViewCourseComponent({ course }: DayViewCourseProps) {
         >
             <View
                 style={{
-                    width: 68,
+                    width: TIME_COL_WIDTH,
                     justifyContent: "space-between",
                 }}
             >
-                <Text preset="meta.md" size={16}>
-                    {startTime}
-                </Text>
-                <Text preset="meta.md" color={colors.text.secondary}>
+                <Text preset="title.sm">{startTime}</Text>
+                <Text preset="body.sm" color={colors.text.secondary}>
                     {endTime}
                 </Text>
             </View>
@@ -222,7 +241,7 @@ function DayViewCourseComponent({ course }: DayViewCourseProps) {
                 style={{
                     flex: 1,
                     flexDirection: "row",
-                    gap: 8,
+                    gap: spacing.sm,
                 }}
             >
                 {coursesList.map((item) => (
@@ -238,7 +257,7 @@ function DayViewCourseComponent({ course }: DayViewCourseProps) {
         </View>
     );
 }
-function DayViewBreakComponent({ breakItem: breakItem }: DayViewBreakProps) {
+function DayViewBreakComponent({ breakItem }: DayViewBreakProps) {
     const { colors } = useTheme();
     const lunchBreak = isLunchBreak(breakItem);
     return (
@@ -246,68 +265,56 @@ function DayViewBreakComponent({ breakItem: breakItem }: DayViewBreakProps) {
             style={{
                 flexDirection: "row",
                 backgroundColor: colors.surface.default,
-                marginLeft: 68,
-                borderRadius: 18,
+                marginLeft: TIME_COL_WIDTH,
+                borderRadius: radius.card,
                 borderColor: colors.border.subtle,
                 borderWidth: 1,
-                height: breakItem?.dayView?.height || "100%",
-                padding: 12,
+                minHeight: breakItem?.dayView?.height || undefined,
+                padding: spacing.smMd,
                 justifyContent: "space-between",
                 alignItems: "center",
             }}
         >
-            <View style={{ flexDirection: "row", gap: 8 }}>
+            <View
+                style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: spacing.sm,
+                }}
+            >
                 <View
                     style={{
                         backgroundColor: colors.surface.raised,
                         aspectRatio: 1,
-                        height: 35,
-                        borderRadius: 10,
+                        height: 36,
+                        borderRadius: radius.sm,
                         alignItems: "center",
                         justifyContent: "center",
                     }}
                 >
                     {lunchBreak ? (
-                        <ForkKnife size={20} stroke={colors.text.primary} />
+                        <ForkKnife size={iconSize.md} stroke={colors.text.primary} />
                     ) : (
-                        <Coffee size={20} stroke={colors.text.primary} />
+                        <Coffee size={iconSize.md} stroke={colors.text.primary} />
                     )}
                 </View>
-                <View style={{ justifyContent: "space-between" }}>
-                    <Text
-                        preset="cardTitle.sm"
-                        weight="semibold"
-                        style={{ lineHeight: 18 }}
-                    >
+                <View style={{ gap: spacing.xxs }}>
+                    <Text preset="title.sm" emphasized>
                         {lunchBreak ? "Pause méridienne" : "Pause"}
                     </Text>
-                    <Text
-                        preset="meta.sm"
-                        weight="semibold"
-                        color={colors.text.secondary}
-                    >{`${breakItem.schedules.start.time} - ${breakItem.schedules.end.time}`}</Text>
+                    <Text preset="body.sm" color={colors.text.secondary}>
+                        {`${breakItem.schedules.start.time} - ${breakItem.schedules.end.time}`}
+                    </Text>
                 </View>
             </View>
-            <View
-                style={{
-                    backgroundColor: colors.brand.primary,
-                    alignSelf: "center",
-                    paddingVertical: 4,
-                    paddingHorizontal: 10,
-                    borderRadius: 50,
-                }}
-            >
-                <Text
-                    preset="badge.md"
-                    color={colors.text.onBrand}
-                >
+            <Pill variant="solid" tone={colors.brand.primary} size="sm">
+                <Text preset="label.md" emphasized color={colors.text.onBrand}>
                     {breakItem.schedules.duration.text.replace(":", "h")}
                 </Text>
-            </View>
+            </Pill>
         </View>
     );
 }
 
 export const DayViewCourse = memo(DayViewCourseComponent);
 export const DayViewBreak = memo(DayViewBreakComponent);
-

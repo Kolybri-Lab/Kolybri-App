@@ -1,10 +1,13 @@
+import { ExpressivePressable } from "@/components/ui";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
+import { iconSize, motion, radius, spacing, touchTarget } from "@/themes/tokens";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { type ComponentType, memo, useCallback, useEffect, useRef } from "react";
-import { type LayoutChangeEvent, TouchableOpacity, View } from "react-native";
+import { type LayoutChangeEvent, View } from "react-native";
 import Animated, {
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withSpring,
 } from "react-native-reanimated";
@@ -39,6 +42,7 @@ const NavigationBottomBar = ({
     const hasMeasuredActive = useRef(false);
     const indicatorX = useSharedValue(0);
     const haptics = useHaptic("medium");
+    const reducedMotion = useReducedMotion();
     const { components } = useTheme();
     const animatedIndicatorStyle = useAnimatedStyle(() => ({
         transform: [{ translateX: indicatorX.value }],
@@ -50,13 +54,13 @@ const NavigationBottomBar = ({
             if (!layout) return;
             const centeredX = layout.x + layout.width / 2 - BAR_WIDTH / 2;
 
-            if (animated) {
+            if (animated && !reducedMotion) {
                 indicatorX.value = withSpring(centeredX, SPRING_CONFIG);
             } else {
                 indicatorX.value = centeredX;
             }
         },
-        [indicatorX]
+        [indicatorX, reducedMotion]
     );
 
     const onTabLayout = useCallback(
@@ -110,7 +114,7 @@ const NavigationBottomBar = ({
                         position: "absolute",
                         width: BAR_WIDTH,
                         height: 3,
-                        borderRadius: 6,
+                        borderRadius: radius.pill,
                         backgroundColor: components.tabBar.active,
                     },
                     animatedIndicatorStyle,
@@ -169,32 +173,28 @@ const TabButton = memo(
         onLayout,
         IconComponent,
     }: TabButtonProps) => {
-        const BASE_ICON_SIZE = 26;
+        const BASE_ICON_SIZE = iconSize.lg;
         const FOCUSED_SCALE = 1;
-        const UNFOCUSED_SCALE = 1.3;
+        const UNFOCUSED_SCALE = 1.25;
 
         const { components } = useTheme();
+        const reducedMotion = useReducedMotion();
 
         const iconScale = useSharedValue(
             isFocused ? FOCUSED_SCALE : UNFOCUSED_SCALE
         );
-        const pressScale = useSharedValue(1);
 
         const haptics = useHaptic("success");
 
         useEffect(() => {
-            iconScale.value = withSpring(
-                isFocused ? FOCUSED_SCALE : UNFOCUSED_SCALE,
-                {
-                    damping: 100,
-                    mass: 1,
-                    stiffness: 145,
-                }
-            );
-        }, [isFocused, iconScale]);
+            const target = isFocused ? FOCUSED_SCALE : UNFOCUSED_SCALE;
+            iconScale.value = reducedMotion
+                ? target
+                : withSpring(target, motion.spring.spatialSettle);
+        }, [isFocused, iconScale, reducedMotion]);
 
         const animatedIconStyle = useAnimatedStyle(() => ({
-            transform: [{ scale: iconScale.value * pressScale.value }],
+            transform: [{ scale: iconScale.value }],
         }));
 
         const handlePress = useCallback(() => {
@@ -209,34 +209,31 @@ const TabButton = memo(
         );
 
         return (
-            <TouchableOpacity
-                accessibilityRole="button"
+            <ExpressivePressable
+                variant="card"
+                haptic="none"
+                radiusMorph={false}
+                disableRipple
+                accessibilityRole="tab"
                 accessibilityState={isFocused ? { selected: true } : {}}
                 accessibilityLabel={options.tabBarAccessibilityLabel}
                 testID={options.tabBarTestID}
                 onPress={handlePress}
-                onPressIn={() => {
-                    pressScale.value = withSpring(0.9, {
-                        damping: 10,
-                        stiffness: 350,
-                    });
-                }}
-                onPressOut={() => {
-                    pressScale.value = withSpring(1, {
-                        damping: 100,
-                        stiffness: 250,
-                    });
-                }}
                 onLongPress={() => {
                     haptics();
                 }}
                 onLayout={handleLayout}
-                style={{ flex: 1, alignItems: "center" }}
+                style={{
+                    flex: 1,
+                    alignItems: "center",
+                    borderRadius: radius.md,
+                    minHeight: touchTarget.comfortable,
+                }}
             >
                 <View
                     style={{
-                        paddingVertical: 14,
-                        paddingHorizontal: 4,
+                        paddingVertical: spacing.smMd,
+                        paddingHorizontal: spacing.xs,
                         alignItems: "center",
                         justifyContent: "center",
                         overflow: "visible",
@@ -254,17 +251,15 @@ const TabButton = memo(
                         />
                     </Animated.View>
                     <MorphingTextView
-                        preset="control.xs"
-                        weight={isFocused ? "bold" : "medium"}
+                        preset="label.md"
+                        emphasized={isFocused}
                         color={components.tabBar.active}
-                        maxFontSizeMultiplier={1.15}
                         adjustsFontSizeToFit
                         minimumFontScale={0.85}
                         value={isFocused ? (ROUTES_NAMES[route.name] ?? "N/A") : ""}
-                        style={{ letterSpacing: 0.4 }}
                     />
                 </View>
-            </TouchableOpacity>
+            </ExpressivePressable>
         );
     }
 );

@@ -1,19 +1,22 @@
 import { Text } from "@/components";
 import { ProgressBar } from "@/components/progression/ProgressBar";
+import { ExpressivePressable, Pill } from "@/components/ui";
 import type {
     FormattedDate,
     Homework as HomeworkModel,
     ResolvedHomeworks,
 } from "@/features/homeworks/types";
-import { useHaptic } from "@/hooks/useHaptics";
+import { sortHomeworks } from "@/features/homeworks/utils/homeworks";
 import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
+import { useResponsive } from "@/themes/responsive";
+import { getTintAlpha, radius, spacing } from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
 import { formatFrenchDate } from "@/utils/date";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo } from "react";
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 
 interface HomeworksPreviewProps {
     homeworksDatas?: Partial<ResolvedHomeworks>;
@@ -29,7 +32,6 @@ interface GroupedDateHomeworks {
 
 export default function HomeworksPreview({ homeworksDatas }: HomeworksPreviewProps) {
     const navigation = useNavigation<any>();
-    const haptic = useHaptic("light");
 
     const groupedHomeworks = useMemo<GroupedDateHomeworks[]>(() => {
         if (!homeworksDatas) return [];
@@ -39,7 +41,9 @@ export default function HomeworksPreview({ homeworksDatas }: HomeworksPreviewPro
             .sort(([a], [b]) => new Date(a).getTime() - new Date(b).getTime())
             .map(([date, all]) => {
                 const list = Array.isArray(all) ? all : [];
-                const todo = list.filter((item) => item.isDone === "todo");
+                const todo = sortHomeworks(
+                    list.filter((item) => item.isDone === "todo")
+                );
                 return {
                     date,
                     homeworks: todo,
@@ -58,9 +62,9 @@ export default function HomeworksPreview({ homeworksDatas }: HomeworksPreviewPro
     }
 
     return (
-        <View style={{ width: "100%", flex: 1, gap: 16 }}>
+        <View style={{ width: "100%", flex: 1, gap: spacing.sectionGap }}>
             {groupedHomeworks.map(({ date, homeworks, meta, total }) => (
-                <View key={date}>
+                <View key={date} style={{ gap: spacing.tileGap }}>
                     <DateHeader
                         date={date}
                         meta={meta}
@@ -68,10 +72,12 @@ export default function HomeworksPreview({ homeworksDatas }: HomeworksPreviewPro
                     />
 
                     {homeworks.map((item, index) => (
-                        <TouchableOpacity
+                        <HomeworkItem
                             key={item.customHomeworkMd5Key ?? `${date}-${item.id}`}
+                            homework={item}
+                            index={index}
+                            countForDate={homeworks.length}
                             onPress={() => {
-                                haptic();
                                 navigation.navigate(
                                     routesNames.client.homeworks.group,
                                     {
@@ -80,13 +86,7 @@ export default function HomeworksPreview({ homeworksDatas }: HomeworksPreviewPro
                                     }
                                 );
                             }}
-                        >
-                            <HomeworkItem
-                                homework={item}
-                                index={index}
-                                countForDate={homeworks.length}
-                            />
-                        </TouchableOpacity>
+                        />
                     ))}
                 </View>
             ))}
@@ -107,15 +107,15 @@ const DateHeader = ({
     return (
         <View
             style={{
-                paddingBottom: 4,
-                paddingHorizontal: 6,
+                paddingHorizontal: spacing.sm,
                 flexDirection: "row",
                 justifyContent: "space-between",
                 alignItems: "center",
+                gap: spacing.sm,
             }}
         >
-            <Text preset="heading.section" size={18}>
-                {(meta?.long ?? `POUR ${formatFrenchDate(date)}`).toUpperCase()}
+            <Text preset="title.sm" emphasized uppercase oneLine style={{ flex: 1 }}>
+                {meta?.long ?? `Pour ${formatFrenchDate(date)}`}
             </Text>
             <ProgressBar
                 progression={progress}
@@ -127,7 +127,7 @@ const DateHeader = ({
                 }
                 style={{
                     backgroundColor: components.progressBar.track,
-                    width: 70,
+                    width: 64,
                     height: 8,
                 }}
             />
@@ -135,34 +135,44 @@ const DateHeader = ({
     );
 };
 
-const BORDER_RADIUS_EXT = 16;
-const BORDER_RADIUS_INT = 4;
+const BORDER_RADIUS_EXT = radius.card;
+const BORDER_RADIUS_INT = radius.tile;
 
 const HomeworkItem = ({
     homework,
     index,
     countForDate,
+    onPress,
 }: {
     homework: HomeworkModel;
     index: number;
     countForDate: number;
+    onPress: () => void;
 }) => {
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const { cardPadH, cardPadV } = useResponsive();
+    const tint = getTintAlpha(isDark);
+    const accent = homework.discipline.color || colors.brand.primary;
+    const previewText = (
+        homework.isCustom ? homework.homeworksContent.content : homework.plainText
+    )?.trim();
+    const hasPreview = Boolean(previewText);
 
     return (
-        <View
+        <ExpressivePressable
+            variant="card"
+            radiusMorph={false}
+            accessibilityRole="button"
+            onPress={onPress}
             style={[
                 {
                     flex: 1,
-                    backgroundColor: homework.isCustom
-                        ? withAlpha(colors.text.primary, 0.08)
-                        : colors.surface.default,
-                    marginVertical: 1.5,
-                    alignItems: "center",
-                    flexDirection: "row",
-                    paddingVertical: 10,
-                    paddingHorizontal: 20,
-                    gap: 10,
+                    minHeight: hasPreview ? 64 : 48,
+                    justifyContent: "center",
+                    backgroundColor: colors.surface.default,
+                    paddingVertical: cardPadV,
+                    paddingHorizontal: cardPadH,
+                    gap: hasPreview ? spacing.xxs : 0,
                     ...dynamicBorderRadius(
                         index,
                         countForDate,
@@ -170,67 +180,63 @@ const HomeworkItem = ({
                         BORDER_RADIUS_EXT
                     ),
                 },
+                homework.isCustom && {
+                    borderWidth: 1,
+                    borderStyle: "dashed",
+                    borderColor: withAlpha(colors.brand.primary, tint.border),
+                },
             ]}
         >
             <View
                 style={{
                     flexDirection: "row",
                     alignItems: "center",
-                    flex: 1,
-                    gap: 6,
+                    justifyContent: "space-between",
+                    gap: spacing.sm,
                     minWidth: 0,
                 }}
             >
                 <Text
-                    preset="cardTitle.lg"
-                    weight="semibold"
-                    style={{
-                        flexShrink: 0,
-                        maxWidth: "40%",
-                    }}
+                    preset="title.md"
+                    emphasized
+                    uppercase
+                    color={accent}
+                    style={{ flex: 1, minWidth: 0 }}
                     oneLine
                 >
                     {homework.discipline.name}
                 </Text>
 
-                <View style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
-                    {homework.isCustom ? (
+                {homework.isCustom && (
+                    <Pill variant="tinted" tone={colors.brand.primary} size="xs">
                         <Text
-                            preset="body.md"
-                            color={withAlpha(colors.text.primary, 0.55)}
-                            style={{ flexShrink: 1 }}
-                            oneLine
+                            preset="label.sm"
+                            emphasized
+                            color={colors.brand.primary}
                         >
-                            {homework.homeworksContent.content}
+                            Perso
                         </Text>
-                    ) : (
-                        <Text preset="body.md" oneLine color={colors.text.secondary}>
-                            {homework.plainText}
+                    </Pill>
+                )}
+
+                {homework.isEvaluation && (
+                    <Pill variant="tinted" tone={colors.state.warning} size="xs">
+                        <Text
+                            preset="label.sm"
+                            emphasized
+                            color={colors.state.warning}
+                        >
+                            Contrôle
                         </Text>
-                    )}
-                </View>
+                    </Pill>
+                )}
             </View>
 
-            {homework.isEvaluation && (
-                <View
-                    style={{
-                        flexShrink: 0,
-                        backgroundColor: colors.brand.primary,
-                        borderRadius: 10,
-                        paddingHorizontal: 8,
-                        paddingVertical: 2,
-                        marginRight: -8,
-                    }}
-                >
-                    <Text
-                        preset="badge.sm"
-                        size={13}
-                        color={colors.text.onBrand}
-                    >
-                        Contrôle
-                    </Text>
-                </View>
-            )}
-        </View>
+            {hasPreview ? (
+                <Text preset="body.sm" oneLine color={colors.text.secondary}>
+                    {previewText}
+                </Text>
+            ) : null}
+        </ExpressivePressable>
     );
 };

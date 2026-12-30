@@ -1,4 +1,3 @@
-import type { ApiGrade } from "@/features/grades/types";
 import type { ApiHomeworksOverviewResponse } from "@/features/homeworks/types";
 import type { ApiMessage } from "@/features/messaging/types";
 import type { ApiTimetableEntry } from "@/features/timetable/types";
@@ -11,6 +10,7 @@ import {
     buildHomeworksSnapshot,
     buildMessagesSnapshot,
     buildTimetableSnapshot,
+    type SnapshotGrade,
 } from "./notificationSnapshots";
 import {
     consumeDirtyDomains,
@@ -47,14 +47,12 @@ export function flushDirtyDomainsToQueryClient(
  * so background WorkManager runs never emit duplicate notifications for items already seen.
  */
 
-export function syncGradesBaselineFromForeground(notes?: ApiGrade[]): void {
+export function syncGradesBaselineFromForeground(notes?: SnapshotGrade[]): void {
     if (!Array.isArray(notes)) return;
     setDomainSnapshot("grades", buildGradesSnapshot(notes));
 }
 
-export function syncMessagesBaselineFromForeground(
-    received?: ApiMessage[]
-): void {
+export function syncMessagesBaselineFromForeground(received?: ApiMessage[]): void {
     if (!Array.isArray(received)) return;
     const prevIds = getDomainSnapshot("messages") ?? [];
     setDomainSnapshot("messages", buildMessagesSnapshot(received, prevIds));

@@ -1,27 +1,35 @@
+import { ExpressivePressable } from "@/components/ui";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import { getTintAlpha, motion, radius, spacing } from "@/themes/tokens";
 import { useEffect } from "react";
-import { Pressable } from "react-native";
 import Animated, {
     Easing,
     interpolateColor,
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withTiming,
 } from "react-native-reanimated";
 
-export default function Switch({ value, onValueChange }) {
+export default function Switch({ value, onValueChange, activeColor }) {
     const transitionProgress = useSharedValue(value ? 1 : 0);
-    const { colors } = useTheme();
-    useEffect(() => {
-        transitionProgress.value = withTiming(value ? 1 : 0, {
-            duration: 200,
-            easing: Easing.inOut(Easing.quad),
-        });
-    }, [value]);
+    const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
+    const reducedMotion = useReducedMotion();
 
-    const trackColorInactive = withAlpha(colors.text.primary, 0.2);
-    const trackColorActive = colors.brand.primary;
+    useEffect(() => {
+        const target = value ? 1 : 0;
+        transitionProgress.value = reducedMotion
+            ? target
+            : withTiming(target, {
+                  duration: motion.duration.normal,
+                  easing: Easing.inOut(Easing.quad),
+              });
+    }, [value, reducedMotion, transitionProgress]);
+
+    const trackColorInactive = withAlpha(colors.text.primary, tint.medium);
+    const trackColorActive = activeColor ?? colors.brand.primary;
 
     const trackStyle = useAnimatedStyle(() => ({
         backgroundColor: interpolateColor(
@@ -36,13 +44,22 @@ export default function Switch({ value, onValueChange }) {
     }));
 
     return (
-        <Pressable onPress={() => onValueChange(!value)} hitSlop={8}>
+        <ExpressivePressable
+            variant="chip"
+            haptic="selection"
+            radiusMorph={false}
+            hitSlop={spacing.sm}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: value }}
+            onPress={() => onValueChange(!value)}
+            style={{ borderRadius: radius.pill }}
+        >
             <Animated.View
                 style={[
                     {
                         width: 48,
                         height: 28,
-                        borderRadius: 50,
+                        borderRadius: radius.pill,
                         padding: 3,
                         justifyContent: "center",
                     },
@@ -54,14 +71,13 @@ export default function Switch({ value, onValueChange }) {
                         {
                             width: 22,
                             height: 22,
-                            borderRadius: 50,
+                            borderRadius: radius.pill,
                             backgroundColor: colors.text.onBrand,
                         },
                         thumbStyle,
                     ]}
                 />
             </Animated.View>
-        </Pressable>
+        </ExpressivePressable>
     );
 }
-

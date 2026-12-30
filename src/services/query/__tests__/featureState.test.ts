@@ -193,9 +193,9 @@ describe("feature validators", () => {
 
     it("validates homeworks overview and detects empty vs corrupted", () => {
         expect(() => validateApiHomeworksOverview({})).not.toThrow();
-        expect(() =>
-            validateApiHomeworksOverview({ "not-a-date": [] })
-        ).toThrow(CorruptedDataError);
+        expect(() => validateApiHomeworksOverview({ "not-a-date": [] })).toThrow(
+            CorruptedDataError
+        );
         expect(isValidResolvedHomeworks({ formatedDates: {} })).toBe(true);
         expect(isHomeworksEmpty({ formatedDates: {} } as any)).toBe(true);
     });

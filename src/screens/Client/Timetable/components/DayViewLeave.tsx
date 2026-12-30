@@ -1,9 +1,9 @@
-import {
-    KolybriFreeLottie,
-    type AnimatedLottieHandle,
-} from "@/components/lottie";
+import { KolybriFreeLottie, type AnimatedLottieHandle } from "@/components/lottie";
+import { ExpressivePressable } from "@/components/ui";
+import { useResponsive } from "@/themes/responsive";
+import { spacing } from "@/themes/tokens";
 import { memo, useEffect, useRef } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useTimetablePagerStore } from "./timetablePagerStore";
 
 interface DayViewLeaveProps {
@@ -29,6 +29,8 @@ function DayViewLeaveComponent({
 
     const animRef = useRef<AnimatedLottieHandle>(null);
     const hasStartedRef = useRef(false);
+    const { ms } = useResponsive();
+    const mascotSize = ms(280);
 
     useEffect(() => {
         if (!isActive) {
@@ -53,11 +55,16 @@ function DayViewLeaveComponent({
                 flex: 1,
                 alignItems: "center",
                 justifyContent: "center",
-                paddingHorizontal: 20,
-                paddingBottom: 40,
+                paddingHorizontal: spacing.mdLg,
+                paddingBottom: spacing.xl,
             }}
         >
-            <Pressable
+            <ExpressivePressable
+                variant="icon"
+                disableRipple
+                radiusMorph={false}
+                accessibilityRole="button"
+                accessibilityLabel="Mascotte Kolybri"
                 onPress={handlePress}
                 style={{
                     alignItems: "center",
@@ -73,15 +80,14 @@ function DayViewLeaveComponent({
                     }
                     speed={1.35}
                     style={{
-                        width: 280,
-                        height: 280,
+                        width: mascotSize,
+                        height: mascotSize,
                     }}
                 />
-            </Pressable>
+            </ExpressivePressable>
             <View style={{ height: "20%" }} />
         </View>
     );
 }
 
 export const DayViewLeave = memo(DayViewLeaveComponent);
-

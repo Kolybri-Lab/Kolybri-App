@@ -1,7 +1,7 @@
 import { CONFIG } from "@/constants/config";
 import { useTheme } from "@/hooks/useThemeStore";
-import { getShadow } from "@/themes/tokens";
 import { withAlpha } from "@/themes/color";
+import { getShadow, radius, spacing } from "@/themes/tokens";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../core";
 import LinkText from "./LinkText";
@@ -13,7 +13,7 @@ export default function InDev({}) {
     const shadowColor = withAlpha(shadow.color, shadow.opacity);
     const caseColor = withAlpha(colors.surface.raised, 0.8);
     return (
-        <View style={[styles.parent]}>
+        <View style={styles.parent}>
             <View
                 style={[
                     styles.children,
@@ -30,7 +30,7 @@ export default function InDev({}) {
                 <Text align="center" preset="body.lg" color={mainColor}>
                     Rejoignez le{" "}
                     <LinkText href={CONFIG.discordInviteLink} color={mainColor}>
-                        serveur Discord d'Kolybri
+                        serveur Discord de Kolybri
                     </LinkText>{" "}
                     pour en suivre l'avancée !
                 </Text>
@@ -43,13 +43,13 @@ const styles = StyleSheet.create({
     parent: {
         height: "100%",
         alignItems: "center",
-        marginHorizontal: "4%",
+        marginHorizontal: spacing.md,
     },
     children: {
-        borderRadius: 18,
-        height: "27%",
-        padding: 20,
+        borderRadius: radius.card,
+        minHeight: "27%",
+        padding: spacing.mdLg,
+        gap: spacing.sm,
         justifyContent: "center",
     },
 });
-

@@ -1,9 +1,11 @@
+import { ExpressivePressable } from "@/components/ui/ExpressivePressable";
 import { useHaptic } from "@/hooks/useHaptics";
 import { useTheme } from "@/hooks/useThemeStore";
+import { iconSize, radius, spacing } from "@/themes/tokens";
 import { copyToClipboard } from "@/utils/clipboard";
 import { Check, Copy } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { StyleProp, TouchableOpacity, ViewStyle } from "react-native";
+import { type StyleProp, type ViewStyle } from "react-native";
 import Text from "./Text";
 
 export interface CopyButtonProps {
@@ -21,13 +23,13 @@ export interface CopyButtonProps {
 export default function CopyButton({
     text,
     getText,
-    size = 20,
+    size = iconSize.md,
     color,
     successColor,
     label,
     copiedLabel = "Copié",
     style,
-    hitSlop = 8,
+    hitSlop = spacing.sm,
 }: CopyButtonProps) {
     const { colors } = useTheme();
     const haptics = useHaptic("success");
@@ -57,15 +59,20 @@ export default function CopyButton({
         : (color ?? colors.text.primary);
 
     return (
-        <TouchableOpacity
+        <ExpressivePressable
+            variant="icon"
+            haptic="none"
+            radiusMorph={[radius.sm, radius.tile]}
             onPress={handleCopy}
             hitSlop={hitSlop}
-            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={copied ? copiedLabel : (label ?? "Copier")}
             style={[
                 {
                     flexDirection: "row",
                     alignItems: "center",
-                    gap: 6,
+                    gap: spacing.xs,
+                    padding: spacing.xs,
                 },
                 style,
             ]}
@@ -76,10 +83,10 @@ export default function CopyButton({
                 <Copy size={size} color={activeColor} />
             )}
             {label && (
-                <Text preset="control.sm" weight="medium" color={activeColor}>
+                <Text preset="label.lg" color={activeColor}>
                     {copied ? copiedLabel : label}
                 </Text>
             )}
-        </TouchableOpacity>
+        </ExpressivePressable>
     );
 }

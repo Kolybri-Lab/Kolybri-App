@@ -7,4 +7,3 @@ export const THEMES_ASSOCIATIONS: Record<AppTheme, Theme> = {
     light: lightTheme,
     dark: darkTheme,
 };
-

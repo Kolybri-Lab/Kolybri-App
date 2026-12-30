@@ -5,7 +5,8 @@ export default function LinkText({
     href,
     color,
     underline = false,
-    preset = "control.md",
+    preset = "label.lg",
+    emphasized = true,
     children,
     ...props
 }) {
@@ -20,6 +21,7 @@ export default function LinkText({
             color={color}
             onPress={openURL}
             preset={preset}
+            emphasized={emphasized}
             decoration={underline ? "underline" : undefined}
             {...props}
         >
@@ -27,4 +29,3 @@ export default function LinkText({
         </Text>
     );
 }
-

@@ -18,4 +18,3 @@ export default function FeatureGate({
     const enabled = useSettingsStore(when);
     return enabled ? <>{children}</> : <>{fallback}</>;
 }
-

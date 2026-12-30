@@ -1,6 +1,8 @@
 import { Text } from "@/components";
+import { Pill } from "@/components/ui";
 import { FlatDay } from "@/features/timetable";
 import { useTheme } from "@/hooks/useThemeStore";
+import { spacing } from "@/themes/tokens";
 import { useMemo } from "react";
 import { View } from "react-native";
 
@@ -35,11 +37,7 @@ export default function DaySummary({ day }: DaySummaryProps) {
 
     if (!infos)
         return (
-            <Text
-                preset="meta.md"
-                weight="semibold"
-                color={colors.text.secondary}
-            >
+            <Text preset="title.sm" color={colors.text.secondary}>
                 {isLeaveDay
                     ? "Aucun cours trouvé. Tu es libre !"
                     : "Aucune information sur la journée"}
@@ -47,49 +45,51 @@ export default function DaySummary({ day }: DaySummaryProps) {
         );
 
     return (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Text
-                preset="meta.md"
-                weight="semibold"
-                color={colors.text.secondary}
-            >{`${totalCourses} cours · ${infos.firstHour} - ${infos.lastHour}`}</Text>
-            <Text
-                preset="badge.md"
-                weight="medium"
-                color={
-                    infos.totalCancelled > 0
-                        ? colors.text.onBrand
-                        : colors.text.secondary
-                }
-                style={{
-                    backgroundColor:
+        <View
+            style={{
+                flexDirection: "row",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: spacing.sm,
+            }}
+        >
+            <Text preset="title.sm" color={colors.text.secondary}>
+                {`${totalCourses} cours · ${infos.firstHour} - ${infos.lastHour}`}
+            </Text>
+            <Pill
+                variant={infos.totalCancelled > 0 ? "solid" : "neutral"}
+                tone={colors.state.warning}
+                size="sm"
+            >
+                <Text
+                    preset="label.md"
+                    emphasized
+                    color={
                         infos.totalCancelled > 0
-                            ? colors.state.warning
-                            : colors.surface.default,
-                    paddingVertical: 4,
-                    paddingHorizontal: 10,
-                    borderRadius: 50,
-                }}
-            >{`${infos.totalCancelled} annulé${infos.totalCancelled > 1 ? "s" : ""}`}</Text>
-            <Text
-                preset="badge.md"
-                weight="medium"
-                color={
-                    infos.totalEdited > 0
-                        ? colors.text.onBrand
-                        : colors.text.secondary
-                }
-                style={{
-                    backgroundColor:
+                            ? colors.text.onBrand
+                            : colors.text.secondary
+                    }
+                >
+                    {`${infos.totalCancelled} annulé${infos.totalCancelled > 1 ? "s" : ""}`}
+                </Text>
+            </Pill>
+            <Pill
+                variant={infos.totalEdited > 0 ? "solid" : "neutral"}
+                tone={colors.brand.primary}
+                size="sm"
+            >
+                <Text
+                    preset="label.md"
+                    emphasized
+                    color={
                         infos.totalEdited > 0
-                            ? colors.brand.primary
-                            : colors.surface.default,
-                    paddingVertical: 4,
-                    paddingHorizontal: 10,
-                    borderRadius: 50,
-                }}
-            >{`${infos.totalEdited} modifié${infos.totalEdited > 1 ? "s" : ""}`}</Text>
+                            ? colors.text.onBrand
+                            : colors.text.secondary
+                    }
+                >
+                    {`${infos.totalEdited} modifié${infos.totalEdited > 1 ? "s" : ""}`}
+                </Text>
+            </Pill>
         </View>
     );
 }
-

@@ -1,4 +1,5 @@
-import { Linking, TouchableOpacity } from "react-native";
+import { ExpressivePressable } from "@/components/ui";
+import { Linking } from "react-native";
 
 export default function LinkButton({ url, styles, children }) {
     const openURL = () => {
@@ -8,9 +9,14 @@ export default function LinkButton({ url, styles, children }) {
     };
 
     return (
-        <TouchableOpacity style={styles} onPress={openURL}>
+        <ExpressivePressable
+            variant="card"
+            radiusMorph={false}
+            style={styles}
+            onPress={openURL}
+            accessibilityRole="link"
+        >
             {children}
-        </TouchableOpacity>
+        </ExpressivePressable>
     );
 }
-

@@ -17,7 +17,7 @@ export const motivationSentences = {
         "Ça avance !",
         "À la moitié ! on persévère...",
         "Doucement mais sûrement.",
-        "C'est pas si dûr hein ?",
+        "C'est pas si dur hein ?",
         "Étape par étape...",
     ],
     0.75: [
@@ -26,7 +26,7 @@ export const motivationSentences = {
         "Ça avance super bien !",
         "C'est presque un jeu d'enfant !",
         "Bientôt l'arrêt au stand !",
-        "Alors c'est bien Kolybri sur mobile ?",
+        "Alors c'est bien Kolybri ?",
     ],
     1: [
         "Top 1 !",
@@ -39,4 +39,3 @@ export const motivationSentences = {
         "Bravo !",
     ],
 };
-

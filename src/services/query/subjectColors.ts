@@ -23,7 +23,7 @@ export function getStoreSubjectColor(code?: string): string {
  */
 export function resolveStoreColorForTheme(
     color: string | undefined,
-    isDark: boolean,
+    isDark: boolean
 ): string | undefined {
     if (!color) return color;
     return useSubjectStore.getState().resolveColorForTheme(color, isDark);

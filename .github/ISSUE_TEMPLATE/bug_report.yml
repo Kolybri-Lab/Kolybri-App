@@ -3,112 +3,112 @@ description: Signaler un bug ou un comportement inattendu dans Kolybri
 title: "[Bug]: "
 labels: ["bug"]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Merci de prendre le temps de signaler ce bug !
+    - type: markdown
+      attributes:
+          value: |
+              Merci de prendre le temps de signaler ce bug !
 
-        > **Sécurité :** Ne signalez pas de faille de sécurité publiquement ici. Contactez plutôt `as2pick.card@outlook.fr` ou `lucas.mage@proton.me`.
-        >
-        > **Confidentialité :** Ne partagez jamais vos identifiants EcoleDirecte et pensez à masquer vos informations personnelles (nom, établissement, messages, etc.) sur vos captures d'écran.
+              > **Sécurité :** Ne signalez pas de faille de sécurité publiquement ici. Contactez plutôt `as2pick.card@outlook.fr` ou `lucas.mage@proton.me`.
+              >
+              > **Confidentialité :** Ne partagez jamais vos identifiants EcoleDirecte et pensez à masquer vos informations personnelles (nom, établissement, messages, etc.) sur vos captures d'écran.
 
-  - type: checkboxes
-    id: checks
-    attributes:
-      label: Vérifications préalables
-      description: Merci de cocher ces cases avant d'envoyer votre rapport.
-      options:
-        - label: J'ai vérifié qu'aucune issue similaire n'existe déjà.
+    - type: checkboxes
+      id: checks
+      attributes:
+          label: Vérifications préalables
+          description: Merci de cocher ces cases avant d'envoyer votre rapport.
+          options:
+              - label: J'ai vérifié qu'aucune issue similaire n'existe déjà.
+                required: true
+              - label: J'utilise la dernière version disponible de Kolybri.
+                required: false
+              - label: J'ai masqué mes informations personnelles dans les captures d'écran et les logs.
+                required: true
+
+    - type: textarea
+      id: description
+      attributes:
+          label: Description du bug
+          description: Décrivez clairement et de façon concise le problème rencontré.
+          placeholder: Ex. L'application se ferme quand j'ouvre l'onglet Devoirs...
+      validations:
           required: true
-        - label: J'utilise la dernière version disponible de Kolybri.
+
+    - type: textarea
+      id: steps
+      attributes:
+          label: Étapes pour reproduire
+          description: Indiquez les étapes précises permettant de reproduire le bug.
+          placeholder: |
+              1. Aller dans « ... »
+              2. Appuyer sur « ... »
+              3. Faire défiler jusqu'à « ... »
+              4. Constater l'erreur
+      validations:
+          required: true
+
+    - type: textarea
+      id: expected
+      attributes:
+          label: Comportement attendu
+          description: Décrivez ce qui aurait dû se passer normalement.
+          placeholder: Ex. La liste des devoirs devrait s'afficher sans erreur.
+      validations:
+          required: true
+
+    - type: textarea
+      id: screenshots
+      attributes:
+          label: Captures d'écran / vidéos
+          description: Si pertinent, ajoutez des captures d'écran ou un enregistrement d'écran pour aider à comprendre le problème. (Pensez à flouter vos données personnelles.)
+      validations:
           required: false
-        - label: J'ai masqué mes informations personnelles dans les captures d'écran et les logs.
+
+    - type: input
+      id: device
+      attributes:
+          label: Appareil
+          description: Modèle de votre smartphone ou tablette.
+          placeholder: Ex. Pixel 8, Samsung Galaxy S24
+      validations:
           required: true
 
-  - type: textarea
-    id: description
-    attributes:
-      label: Description du bug
-      description: Décrivez clairement et de façon concise le problème rencontré.
-      placeholder: Ex. L'application se ferme quand j'ouvre l'onglet Devoirs...
-    validations:
-      required: true
+    - type: input
+      id: os
+      attributes:
+          label: Version du système (OS)
+          description: Version d'Android (ou iOS le cas échéant).
+          placeholder: Ex. Android 15
+      validations:
+          required: true
 
-  - type: textarea
-    id: steps
-    attributes:
-      label: Étapes pour reproduire
-      description: Indiquez les étapes précises permettant de reproduire le bug.
-      placeholder: |
-        1. Aller dans « ... »
-        2. Appuyer sur « ... »
-        3. Faire défiler jusqu'à « ... »
-        4. Constater l'erreur
-    validations:
-      required: true
+    - type: input
+      id: app_version
+      attributes:
+          label: Version de l'application
+          description: Numéro de version de Kolybri installée sur votre appareil.
+          placeholder: Ex. 1.4.1
+      validations:
+          required: true
 
-  - type: textarea
-    id: expected
-    attributes:
-      label: Comportement attendu
-      description: Décrivez ce qui aurait dû se passer normalement.
-      placeholder: Ex. La liste des devoirs devrait s'afficher sans erreur.
-    validations:
-      required: true
+    - type: dropdown
+      id: install_source
+      attributes:
+          label: Source d'installation / variante
+          description: D'où provient votre installation de Kolybri ?
+          options:
+              - Google Play Store
+              - APK (GitHub Releases)
+              - Build de développement / Preview
+              - Autre
+      validations:
+          required: true
 
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: Captures d'écran / vidéos
-      description: Si pertinent, ajoutez des captures d'écran ou un enregistrement d'écran pour aider à comprendre le problème. (Pensez à flouter vos données personnelles.)
-    validations:
-      required: false
-
-  - type: input
-    id: device
-    attributes:
-      label: Appareil
-      description: Modèle de votre smartphone ou tablette.
-      placeholder: Ex. Pixel 8, Samsung Galaxy S24
-    validations:
-      required: true
-
-  - type: input
-    id: os
-    attributes:
-      label: Version du système (OS)
-      description: Version d'Android (ou iOS le cas échéant).
-      placeholder: Ex. Android 15
-    validations:
-      required: true
-
-  - type: input
-    id: app_version
-    attributes:
-      label: Version de l'application
-      description: Numéro de version de Kolybri installée sur votre appareil.
-      placeholder: Ex. 1.4.1
-    validations:
-      required: true
-
-  - type: dropdown
-    id: install_source
-    attributes:
-      label: Source d'installation / variante
-      description: D'où provient votre installation de Kolybri ?
-      options:
-        - Google Play Store
-        - APK (GitHub Releases)
-        - Build de développement / Preview
-        - Autre
-    validations:
-      required: true
-
-  - type: textarea
-    id: context
-    attributes:
-      label: Contexte supplémentaire
-      description: Ajoutez toute autre information utile (message d'erreur, logs, fréquence du bug, etc.).
-      placeholder: Ex. Se produit uniquement en 4G / après une reconnexion...
-    validations:
-      required: false
+    - type: textarea
+      id: context
+      attributes:
+          label: Contexte supplémentaire
+          description: Ajoutez toute autre information utile (message d'erreur, logs, fréquence du bug, etc.).
+          placeholder: Ex. Se produit uniquement en 4G / après une reconnexion...
+      validations:
+          required: false

@@ -2,9 +2,7 @@ import { CorruptedDataError } from "@/services/errorNormalizer";
 import { isPlainObject } from "@/utils/mmkvStorage";
 import type { ApiGradesResponse, FormattedPeriod, ResolvedGrades } from "./types";
 
-export function validateApiGrades(
-    data: unknown
-): asserts data is ApiGradesResponse {
+export function validateApiGrades(data: unknown): asserts data is ApiGradesResponse {
     if (!isPlainObject(data)) {
         throw new CorruptedDataError("grades_root_not_object", {
             feature: "grades",
@@ -40,7 +38,10 @@ export function validateApiGrades(
             });
         }
 
-        if (period.ensembleMatieres !== undefined && period.ensembleMatieres !== null) {
+        if (
+            period.ensembleMatieres !== undefined &&
+            period.ensembleMatieres !== null
+        ) {
             if (!isPlainObject(period.ensembleMatieres)) {
                 throw new CorruptedDataError("grades_period_invalid_ensemble", {
                     feature: "grades",

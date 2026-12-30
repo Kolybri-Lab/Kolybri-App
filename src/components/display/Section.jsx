@@ -1,18 +1,21 @@
+import { ExpressivePressable } from "@/components/ui";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
+import { radius, spacing } from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "../core";
 
 export default function Section({
     disabled = false,
     onPress,
+    onLongPress,
     index = 0,
     totalLength = 0,
-    radiusExt = 12,
+    radiusExt = radius.input,
     backgroundColor,
     textColor,
-    radiusInt = 5,
+    radiusInt = radius.tile,
     label,
     subtitle,
     icon,
@@ -20,44 +23,41 @@ export default function Section({
     children,
 }) {
     const { colors } = useTheme();
-    return (
-        <Pressable
-            onPress={onPress}
-            disabled={disabled}
-            style={({ pressed }) => ({
-                backgroundColor:
-                    backgroundColor ?? colors.surface.default,
-                minHeight: height,
-                paddingHorizontal: 14,
-                paddingVertical: subtitle ? 8 : 0,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 8,
-                opacity: pressed ? 0.6 : 1,
-                ...dynamicBorderRadius(index, totalLength, radiusInt, radiusExt),
-            })}
-        >
+    const isInteractive = Boolean(onPress || onLongPress);
+    const containerStyle = {
+        backgroundColor: backgroundColor ?? colors.surface.default,
+        minHeight: height,
+        paddingHorizontal: spacing.md,
+        paddingVertical: subtitle ? spacing.smMd : 0,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: spacing.sm,
+        ...dynamicBorderRadius(index, totalLength, radiusInt, radiusExt),
+    };
+    const content = (
+        <>
             <View
                 style={{
                     flex: 1,
                     flexDirection: "row",
                     alignItems: "center",
-                    gap: 12,
+                    gap: spacing.smMd,
                 }}
             >
                 {icon}
-                <View style={{ flex: 1 }}>
-                    <Text preset="cardTitle.md" color={textColor}>
+                <View style={{ flex: 1, gap: spacing.xxs }}>
+                    <Text preset="title.md" color={textColor}>
                         {label}
                     </Text>
                     {subtitle ? (
                         <Text
-                            preset="body.md"
-                            color={withAlpha(
-                                textColor ?? colors.text.primary,
-                                textColor ? 0.75 : 0.5
-                            )}
+                            preset="body.sm"
+                            color={
+                                textColor
+                                    ? withAlpha(textColor, 0.8)
+                                    : colors.text.secondary
+                            }
                         >
                             {subtitle}
                         </Text>
@@ -65,7 +65,25 @@ export default function Section({
                 </View>
             </View>
             {children}
-        </Pressable>
+        </>
+    );
+
+    if (!isInteractive && !disabled) {
+        return <View style={containerStyle}>{content}</View>;
+    }
+
+    return (
+        <ExpressivePressable
+            haptic="none"
+            variant="card"
+            radiusMorph={false}
+            onPress={onPress}
+            onLongPress={onLongPress}
+            disabled={disabled}
+            accessibilityRole="button"
+            style={containerStyle}
+        >
+            {content}
+        </ExpressivePressable>
     );
 }
-

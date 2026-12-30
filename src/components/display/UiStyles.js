@@ -1,38 +1,38 @@
+import { radius, spacing } from "@/themes/tokens";
 import { StyleSheet } from "react-native";
 
 export const UiStyles = StyleSheet.create({
     title: {
-        marginLeft: 20,
+        marginLeft: spacing.mdLg,
     },
     scrollview: {
-        paddingBottom: 32,
+        paddingBottom: spacing.xl,
     },
     subtitle: {
-        marginLeft: 20,
+        marginLeft: spacing.mdLg,
     },
     paragraph: {
-        marginLeft: 30,
-        marginRight: 20,
-        marginVertical: 4,
+        marginLeft: spacing.lg,
+        marginRight: spacing.mdLg,
+        marginVertical: spacing.xs,
     },
     separationParent: {
         alignItems: "center",
-        marginVertical: 14,
+        marginVertical: spacing.smMd,
     },
     separationChildren: {
         width: "92%",
         height: 1.4,
-        borderRadius: 999,
-        marginLeft: 30,
-        marginRight: 20,
+        borderRadius: radius.pill,
+        marginLeft: spacing.lg,
+        marginRight: spacing.mdLg,
         opacity: 0.4,
     },
     header: {
         flexDirection: "row",
         justifyContent: "center",
-        paddingVertical: 10,
-        marginHorizontal: 5,
+        paddingVertical: spacing.sm,
+        marginHorizontal: spacing.xs,
         position: "relative",
     },
 });
-

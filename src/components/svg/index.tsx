@@ -15,7 +15,10 @@ import FrenchFlagSvg from "assets/svg/flags/french-flag.svg";
 import DiscordSvg from "assets/svg/logos/discord.svg";
 import GithubSvg from "assets/svg/logos/github.svg";
 import KolybriSvg from "assets/svg/logos/kolybri.svg";
+import BoxMascotSvg from "assets/svg/kolybri/box.svg";
+import ErrorMascotSvg from "assets/svg/kolybri/error.svg";
 import NotificationModalSvg from "assets/svg/kolybri/notification-modal.svg";
+import UpdateModalSvg from "assets/svg/kolybri/update-modal.svg";
 
 import AccountSvg from "assets/svg/icons/account.svg";
 import AtSvg from "assets/svg/icons/at.svg";
@@ -127,11 +130,17 @@ const tabActive = ({ components }: Theme) => components.tabBar.active;
 
 // Badges (multicolor)
 export const BestGrade = createSvg(BestGradeSvg, { defaultSize: 100 });
-export const EqualToDisciplineAverage = createSvg(EqualToDisciplineAverageSvg, { defaultSize: 100 });
+export const EqualToDisciplineAverage = createSvg(EqualToDisciplineAverageSvg, {
+    defaultSize: 100,
+});
 export const MaxGrade = createSvg(MaxGradeSvg, { defaultSize: 100 });
 export const UpTheStreak = createSvg(UpTheStreakSvg, { defaultSize: 100 });
-export const UpperThanClassAverage = createSvg(UpperThanClassAverageSvg, { defaultSize: 100 });
-export const UpperThanDisciplineAverage = createSvg(UpperThanDisciplineAverageSvg, { defaultSize: 100 });
+export const UpperThanClassAverage = createSvg(UpperThanClassAverageSvg, {
+    defaultSize: 100,
+});
+export const UpperThanDisciplineAverage = createSvg(UpperThanDisciplineAverageSvg, {
+    defaultSize: 100,
+});
 
 // Flags (multicolor)
 export const FrenchFlag = createSvg(FrenchFlagSvg, { defaultSize: 30 });
@@ -140,7 +149,12 @@ export const FrenchFlag = createSvg(FrenchFlagSvg, { defaultSize: 30 });
 export const Discord = createSvg(DiscordSvg, { getColor: textPrimary });
 export const Github = createSvg(GithubSvg, { getColor: textPrimary });
 export const Kolybri = createSvg(KolybriSvg);
-export const NotificationMascot = createSvg(NotificationModalSvg, { defaultSize: 110 });
+export const BoxMascot = createSvg(BoxMascotSvg, { defaultSize: 280 });
+export const ErrorMascot = createSvg(ErrorMascotSvg, { defaultSize: 280 });
+export const NotificationMascot = createSvg(NotificationModalSvg, {
+    defaultSize: 110,
+});
+export const UpdateMascot = createSvg(UpdateModalSvg, { defaultSize: 110 });
 
 // Navigation (keep <Filter>/<FeDropShadow> in ./navigation)
 export const GradesIcon = createSvg(GradesSvg, { getColor: tabActive });

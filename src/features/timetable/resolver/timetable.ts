@@ -65,8 +65,12 @@ export default async function timetableResolver({
     mondayDate,
     token,
 }: TimetableResolverParams): Promise<Week[]> {
-    const requestedMonday = dayjs(mondayDate).startOf("isoWeek").format("YYYY-MM-DD");
-    const requestedSunday = dayjs(requestedMonday).add(6, "day").format("YYYY-MM-DD");
+    const requestedMonday = dayjs(mondayDate)
+        .startOf("isoWeek")
+        .format("YYYY-MM-DD");
+    const requestedSunday = dayjs(requestedMonday)
+        .add(6, "day")
+        .format("YYYY-MM-DD");
 
     const rawEntries = await fetchTimetableRaw({
         token,

@@ -3,44 +3,44 @@
     "data": {
         "2026-07-25": [
             {
-                "matiere": "MATIERE AU NOM TRES LONG",
-                "codeMatiere": "MANL",
+                "matiere": "MATHEMATIQUES",
+                "codeMatiere": "MATHS",
                 "aFaire": true,
                 "idDevoir": 2266,
                 "documentsAFaire": true,
                 "donneLe": "2026-07-23",
                 "effectue": false,
-                "interrogation": true,
+                "interrogation": false,
+                "rendreEnLigne": false
+            },
+            {
+                "matiere": "FRANCAIS",
+                "codeMatiere": "FRANC",
+                "aFaire": true,
+                "idDevoir": 2941,
+                "documentsAFaire": false,
+                "donneLe": "2026-07-22",
+                "effectue": true,
+                "interrogation": false,
                 "rendreEnLigne": false
             }
         ],
         "2026-07-26": [
             {
-                "matiere": "BIOLOGIE",
-                "codeMatiere": "BIO",
+                "matiere": "PHYSIQUE-CHIMIE",
+                "codeMatiere": "PH-CH",
                 "aFaire": true,
-                "idDevoir": 2941,
+                "idDevoir": 3812,
                 "documentsAFaire": true,
-                "donneLe": "2026-07-24",
-                "effectue": true,
-                "interrogation": false,
+                "donneLe": "2026-07-21",
+                "effectue": false,
+                "interrogation": true,
                 "rendreEnLigne": false
             },
             {
-                "matiere": "PHILOSOPHIE",
-                "codeMatiere": "PHIL",
-                "aFaire": false,
-                "idDevoir": 9555,
-                "documentsAFaire": true,
-                "donneLe": "2026-07-12",
-                "effectue": true,
-                "interrogation": false,
-                "rendreEnLigne": true
-            },
-            {
-                "matiere": "ANGLAIS",
+                "matiere": "ANGLAIS LV2",
                 "codeMatiere": "AGL2",
-                "aFaire": false,
+                "aFaire": true,
                 "idDevoir": 1662,
                 "documentsAFaire": false,
                 "donneLe": "2026-07-23",
@@ -49,89 +49,77 @@
                 "rendreEnLigne": true
             },
             {
-                "matiere": "Musique",
-                "codeMatiere": "Physique",
-                "aFaire": false,
+                "matiere": "HISTOIRE-GEOGRAPHIE",
+                "codeMatiere": "HI-GE",
+                "aFaire": true,
                 "idDevoir": 6513,
                 "documentsAFaire": true,
-                "donneLe": "2026-07-25",
+                "donneLe": "2026-07-22",
                 "effectue": true,
                 "interrogation": false,
-                "rendreEnLigne": true
+                "rendreEnLigne": false
             }
         ],
         "2026-07-27": [
             {
-                "matiere": "Biologie",
-                "codeMatiere": "Physique",
-                "aFaire": false,
-                "idDevoir": 2427,
-                "documentsAFaire": true,
-                "donneLe": "2026-07-09",
-                "effectue": true,
-                "interrogation": true,
-                "rendreEnLigne": true
-            },
-            {
-                "matiere": "Géographie",
-                "codeMatiere": "Histoire",
+                "matiere": "ALLEMAND LV1",
+                "codeMatiere": "ALL1",
                 "aFaire": true,
-                "idDevoir": 3812,
+                "idDevoir": 2427,
                 "documentsAFaire": false,
-                "donneLe": "2026-07-18",
+                "donneLe": "2026-07-23",
                 "effectue": true,
                 "interrogation": false,
-                "rendreEnLigne": true
+                "rendreEnLigne": false
             },
             {
-                "matiere": "Musique",
-                "codeMatiere": "Mathématiques",
-                "aFaire": false,
-                "idDevoir": 9578,
-                "documentsAFaire": false,
+                "matiere": "ENSEIGN.SCIENTIFIQUE",
+                "codeMatiere": "G-SCI",
+                "aFaire": true,
+                "idDevoir": 9555,
+                "documentsAFaire": true,
                 "donneLe": "2026-07-21",
-                "effectue": false,
-                "interrogation": true,
+                "effectue": true,
+                "interrogation": false,
                 "rendreEnLigne": false
             }
         ],
         "2026-07-28": [
             {
-                "matiere": "Français",
-                "codeMatiere": "Sciences",
+                "matiere": "SCIENCES INGENIEUR",
+                "codeMatiere": "SC-IG",
                 "aFaire": true,
                 "idDevoir": 8725,
-                "documentsAFaire": false,
-                "donneLe": "2026-07-23",
-                "effectue": true,
-                "interrogation": true,
-                "rendreEnLigne": true
-            },
-            {
-                "matiere": "Philosophie",
-                "codeMatiere": "Physique",
-                "aFaire": false,
-                "idDevoir": 9346,
-                "documentsAFaire": false,
+                "documentsAFaire": true,
                 "donneLe": "2026-07-22",
-                "effectue": true,
+                "effectue": false,
                 "interrogation": false,
                 "rendreEnLigne": true
             },
             {
-                "matiere": "Anglais",
-                "codeMatiere": "Éducation physique",
+                "matiere": "MATHEMATIQUES",
+                "codeMatiere": "MATHS",
                 "aFaire": true,
-                "idDevoir": 2801,
-                "documentsAFaire": true,
-                "donneLe": "2026-07-18",
+                "idDevoir": 9578,
+                "documentsAFaire": false,
+                "donneLe": "2026-07-23",
                 "effectue": false,
                 "interrogation": true,
-                "rendreEnLigne": true
+                "rendreEnLigne": false
+            },
+            {
+                "matiere": "ENS. MORAL & CIVIQUE",
+                "codeMatiere": "EMC",
+                "aFaire": true,
+                "idDevoir": 2801,
+                "documentsAFaire": false,
+                "donneLe": "2026-07-24",
+                "effectue": true,
+                "interrogation": false,
+                "rendreEnLigne": false
             }
         ]
     },
     "host": "HTTP00",
     "token": "token"
 }
-

@@ -40,7 +40,12 @@ function isValidSimulatedGrade(item: unknown): item is SimulatedGrade {
         Number.isFinite(item.outOf) &&
         item.outOf > 0 &&
         typeof item.coef === "number" &&
-        Number.isFinite(item.coef)
+        Number.isFinite(item.coef) &&
+        (item.subDisciplineCode === undefined ||
+            typeof item.subDisciplineCode === "string") &&
+        (item.classAverage === undefined ||
+            (typeof item.classAverage === "number" &&
+                Number.isFinite(item.classAverage)))
     );
 }
 
@@ -50,6 +55,7 @@ interface CustomDataState {
     storageStatus: StorageStatus;
 
     addCustomHomework: (homework: Homework) => void;
+    updateCustomHomework: (id: number, updates: Partial<Homework>) => void;
     toggleCustomHomeworkDone: (id: number) => void;
     removeCustomHomework: (id: number) => void;
     pruneExpiredHomeworks: (minDate: string) => void;
@@ -72,6 +78,13 @@ export const useCustomDataStore = create<CustomDataState>()(
             addCustomHomework: (homework) =>
                 set((state) => ({
                     customHomeworks: [...state.customHomeworks, homework],
+                })),
+
+            updateCustomHomework: (id, updates) =>
+                set((state) => ({
+                    customHomeworks: state.customHomeworks.map((hw) =>
+                        hw.id === id ? { ...hw, ...updates } : hw
+                    ),
                 })),
 
             toggleCustomHomeworkDone: (id) =>
@@ -191,4 +204,3 @@ export const useCustomDataStore = create<CustomDataState>()(
         }
     )
 );
-

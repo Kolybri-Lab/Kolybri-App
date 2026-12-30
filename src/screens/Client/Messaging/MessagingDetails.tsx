@@ -1,20 +1,33 @@
 import { GoBackHeader, ScreenStack, Text } from "@/components";
 import { CopyButton } from "@/components/core";
 import { File as FileIcon } from "@/components/svg";
+import { ContentFrame, ExpressivePressable, Pill } from "@/components/ui";
 import { useMessageContent } from "@/features/messaging/hooks/useMessaging";
-import type { FormattedMessage, MessageAttachment } from "@/features/messaging/types";
+import type {
+    FormattedMessage,
+    MessageAttachment,
+} from "@/features/messaging/types";
 import { downloadDocument, openDocument } from "@/helpers/documents/documentsHelper";
 import { useNetworkStore } from "@/hooks/useNetworkStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
-import { FONT_FAMILIES } from "@/themes/tokens";
+import { useResponsive } from "@/themes/responsive";
+import {
+    FONT_FAMILIES,
+    getTintAlpha,
+    iconSize,
+    radius,
+    spacing,
+    touchTarget,
+    typography,
+} from "@/themes/tokens";
 import { htmlToPlainText } from "@/utils/clipboard";
 import { formatDate } from "@/utils/date";
 import { memo, type ComponentType, useCallback, useMemo, useState } from "react";
 import {
     ActivityIndicator,
-    TouchableOpacity,
+    StyleSheet,
     useWindowDimensions,
     View,
 } from "react-native";
@@ -41,22 +54,35 @@ interface FileProps {
 }
 
 const File = memo(({ item, progress, colors, onOpen, onDownload }: FileProps) => {
-    const { colors: themeColors } = useTheme();
+    const { colors: themeColors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
     const { libelle } = item;
     const ext = libelle.slice(libelle.lastIndexOf(".") + 1).toLowerCase();
+    const isDownloading = progress !== null && progress !== undefined;
 
     return (
-        <TouchableOpacity
+        <ExpressivePressable
+            variant="card"
+            radiusMorph={false}
+            accessibilityRole="button"
+            accessibilityLabel={`Ouvrir la pièce jointe ${libelle}`}
             style={{
-                overflow: "hidden",
-                borderRadius: 9,
-                marginBottom: 4,
+                minHeight: touchTarget.min,
+                borderRadius: radius.input,
+                backgroundColor: isDownloading
+                    ? "transparent"
+                    : themeColors.surface.muted,
+                paddingHorizontal: spacing.md,
+                paddingVertical: spacing.smMd,
+                gap: spacing.smMd,
+                flexDirection: "row",
+                alignItems: "center",
             }}
             onPress={() => onOpen(item)}
             onLongPress={() => onDownload(item)}
-            disabled={progress !== null && progress !== undefined}
+            disabled={isDownloading}
         >
-            {progress !== null && progress !== undefined && (
+            {isDownloading && (
                 <View
                     style={{
                         position: "absolute",
@@ -64,42 +90,24 @@ const File = memo(({ item, progress, colors, onOpen, onDownload }: FileProps) =>
                         top: 0,
                         bottom: 0,
                         width: `${progress}%`,
-                        backgroundColor: withAlpha(themeColors.state.success, 0.4),
-                        borderRadius: 9,
+                        backgroundColor: withAlpha(
+                            themeColors.state.success,
+                            tint.medium
+                        ),
                     }}
                 />
             )}
-            <View
-                style={{
-                    backgroundColor:
-                        progress !== null && progress !== undefined
-                            ? "transparent"
-                            : themeColors.surface.raised,
-                    padding: 10,
-                    gap: 12,
-                    borderRadius: 9,
-                    flexDirection: "row",
-                    alignItems: "center",
-                }}
-            >
-                <View
-                    style={{
-                        padding: 7,
-                        backgroundColor: withAlpha(themeColors.surface.default, 0.5),
-                        alignItems: "center",
-                        justifyContent: "center",
-                        borderRadius: 10,
-                    }}
-                >
-                    <FileIcon fill={colors.text.primary} size={23} extention={ext} />
-                </View>
-                <View style={{ flex: 1 }}>
-                    <Text preset="cardTitle.sm" weight="medium" decoration="underline">
-                        {libelle}
-                    </Text>
-                </View>
+            <FileIcon
+                fill={colors.text.primary}
+                size={iconSize.md}
+                extention={ext}
+            />
+            <View style={{ flex: 1, minWidth: 0 }}>
+                <Text preset="label.lg" decoration="underline" oneLine>
+                    {libelle}
+                </Text>
             </View>
-        </TouchableOpacity>
+        </ExpressivePressable>
     );
 });
 
@@ -143,17 +151,29 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
     } = useMessageContent(token, messageId, recoveryMode);
     const isOfflineMode = useNetworkStore((state) => state.isOfflineMode);
     const { colors } = useTheme();
+    const { screenX, cardPadH } = useResponsive();
     const { width } = useWindowDimensions();
 
-    const [downloadProgress, setDownloadProgress] = useState<Record<string | number, number>>({});
+    const [downloadProgress, setDownloadProgress] = useState<
+        Record<string | number, number>
+    >({});
 
     const tagsStyles = useMemo(
         () => ({
             u: { textDecorationLine: "underline" as const },
             i: { fontStyle: "italic" as const },
-            a: { textDecorationLine: "underline" as const, color: colors.brand.primary },
-            strong: { fontFamily: FONT_FAMILIES.baloo.bold, fontWeight: "normal" as const },
-            b: { fontFamily: FONT_FAMILIES.baloo.bold, fontWeight: "normal" as const },
+            a: {
+                textDecorationLine: "underline" as const,
+                color: colors.brand.primary,
+            },
+            strong: {
+                fontFamily: FONT_FAMILIES.baloo.bold,
+                fontWeight: "normal" as const,
+            },
+            b: {
+                fontFamily: FONT_FAMILIES.baloo.bold,
+                fontWeight: "normal" as const,
+            },
         }),
         [colors.brand.primary]
     );
@@ -162,8 +182,8 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
         () => ({
             color: colors.text.primary,
             fontFamily: FONT_FAMILIES.baloo.medium,
-            fontSize: 16,
-            lineHeight: 22,
+            fontSize: typography["body.lg"].fontSize,
+            lineHeight: typography["body.lg"].lineHeight,
         }),
         [colors.text.primary]
     );
@@ -171,7 +191,7 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
     const MessageHTML = useMemo(
         () => (
             <RenderHTML
-                contentWidth={width}
+                contentWidth={Math.max(0, width - screenX * 2 - cardPadH * 2)}
                 source={{ html: messageContent?.content ?? "" }}
                 ignoredDomTags={["script", "iframe", "object", "o:p"]}
                 systemFonts={systemFonts}
@@ -179,7 +199,7 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
                 tagsStyles={tagsStyles}
             />
         ),
-        [messageContent?.content, baseStyle, tagsStyles, width]
+        [messageContent?.content, baseStyle, tagsStyles, width, screenX, cardPadH]
     );
 
     const handleOpen = useCallback(
@@ -204,147 +224,216 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
 
     if (isLoading) {
         return (
-            <View
-                style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+            <ScreenStack
+                horizontalSpacing={0}
+                style={{ backgroundColor: colors.background.app }}
             >
-                <ActivityIndicator size="large" />
-            </View>
+                <ContentFrame style={{ flex: 1, paddingHorizontal: screenX }}>
+                    <GoBackHeaderView
+                        title="Détail du message"
+                        buttonBackgroundColor={colors.surface.default}
+                        fallbackRoute={routesNames.client.messaging.content}
+                    />
+                    <View
+                        style={{
+                            flex: 1,
+                            alignItems: "center",
+                            justifyContent: "center",
+                        }}
+                    >
+                        <ActivityIndicator
+                            size="large"
+                            color={colors.brand.primary}
+                        />
+                    </View>
+                </ContentFrame>
+            </ScreenStack>
         );
     }
 
     if (isError || !messageContent) {
         return (
-            <ScreenStack horizontalSpacing={14}>
-                <GoBackHeaderView
-                    headerTitle={"Retour aux messages"}
-                    backArrow={{ color: colors.text.primary, size: 24 }}
-                    height={33}
-                    backgroundColor={colors.background.app}
-                    fallbackRoute={routesNames.client.messaging.content}
-                />
-                <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
-                    <Text preset="body.lg" align="center" color={colors.text.secondary}>
-                        {isOfflineMode
-                            ? "Contenu du message non disponible hors connexion."
-                            : "Une erreur est survenue lors du chargement du message."}
-                    </Text>
-                </View>
+            <ScreenStack
+                horizontalSpacing={0}
+                style={{ backgroundColor: colors.background.app }}
+            >
+                <ContentFrame style={{ flex: 1, paddingHorizontal: screenX }}>
+                    <GoBackHeaderView
+                        title="Détail du message"
+                        buttonBackgroundColor={colors.surface.default}
+                        fallbackRoute={routesNames.client.messaging.content}
+                    />
+                    <View
+                        style={{
+                            flex: 1,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            padding: spacing.lg,
+                        }}
+                    >
+                        <Text
+                            preset="body.lg"
+                            align="center"
+                            color={colors.text.secondary}
+                        >
+                            {isOfflineMode
+                                ? "Contenu du message non disponible hors connexion."
+                                : "Une erreur est survenue lors du chargement du message."}
+                        </Text>
+                    </View>
+                </ContentFrame>
             </ScreenStack>
         );
     }
 
     return (
-        <ScreenStack horizontalSpacing={14}>
-            <GoBackHeaderView
-                headerTitle={"Retour aux messages"}
-                backArrow={{ color: colors.text.primary, size: 24 }}
-                height={33}
-                backgroundColor={colors.background.app}
-                fallbackRoute={routesNames.client.messaging.content}
-            />
-            <ScrollView showsVerticalScrollIndicator={false}>
-                <Text preset="heading.page" style={{ marginBottom: 10, marginTop: 20 }}>
-                    Sujet : {subject}
-                </Text>
+        <ScreenStack
+            horizontalSpacing={0}
+            style={{ backgroundColor: colors.background.app }}
+        >
+            <ContentFrame style={{ flex: 1, paddingHorizontal: screenX }}>
+                <GoBackHeaderView
+                    title="Détail du message"
+                    buttonBackgroundColor={colors.surface.default}
+                    fallbackRoute={routesNames.client.messaging.content}
+                />
+                <ScrollView showsVerticalScrollIndicator={false}>
+                    <Text
+                        preset="title.lg"
+                        emphasized
+                        style={{ marginBottom: spacing.md }}
+                    >
+                        {subject}
+                    </Text>
 
-                <View
-                    style={{
-                        backgroundColor: colors.surface.default,
-                        padding: 14,
-                        borderRadius: 16,
-                    }}
-                >
                     <View
                         style={{
-                            flexDirection: "row",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            marginTop: 12,
-                            gap: 8,
+                            backgroundColor: colors.surface.default,
+                            padding: cardPadH,
+                            borderRadius: radius.card,
                         }}
                     >
                         <View
                             style={{
                                 flexDirection: "row",
-                                gap: 8,
-                                padding: 6,
-                                borderRadius: 30,
-                                flexShrink: 1,
-                                minWidth: 0,
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: spacing.sm,
                             }}
                         >
                             <View
                                 style={{
-                                    width: 42,
-                                    height: 42,
-                                    borderRadius: 21,
-                                    backgroundColor: colors.brand.primary,
+                                    flex: 1,
+                                    minWidth: 0,
+                                    flexDirection: "row",
                                     alignItems: "center",
-                                    justifyContent: "center",
+                                    gap: spacing.smMd,
+                                }}
+                            >
+                                <View
+                                    style={{
+                                        width: 40,
+                                        height: 40,
+                                        borderRadius: radius.pill,
+                                        backgroundColor: colors.brand.primary,
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    <Text
+                                        preset="label.lg"
+                                        emphasized
+                                        color={colors.text.onBrand}
+                                    >
+                                        {sender.initials ?? "??"}
+                                    </Text>
+                                </View>
+                                <View
+                                    style={{
+                                        flex: 1,
+                                        minWidth: 0,
+                                        gap: spacing.xxs,
+                                    }}
+                                >
+                                    <Text
+                                        preset="title.md"
+                                        emphasized
+                                        uppercase
+                                        oneLine
+                                    >
+                                        {sender.fullName}
+                                    </Text>
+                                    <Text
+                                        preset="body.sm"
+                                        color={colors.text.secondary}
+                                        oneLine
+                                    >
+                                        {formatDate(new Date(date), "full")}
+                                    </Text>
+                                </View>
+                            </View>
+                            <View
+                                style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    gap: spacing.sm,
                                     flexShrink: 0,
                                 }}
                             >
-                                <Text preset="control.md" color={colors.text.onBrand}>
-                                    {sender.initials ?? "??"}
-                                </Text>
-                            </View>
-                            <View>
-                                <Text
-                                    preset="cardTitle.md"
-                                    numberOfLines={1}
-                                    style={{
-                                        flexShrink: 1,
-                                        textTransform: "uppercase",
-                                    }}
+                                <Pill
+                                    variant={read ? "neutral" : "tinted"}
+                                    tone={colors.brand.primary}
+                                    size="xs"
                                 >
-                                    {sender.fullName}
-                                </Text>
-                                <Text
-                                    preset="meta.md"
-                                    numberOfLines={1}
-                                    style={{ flexShrink: 0 }}
-                                >
-                                    {formatDate(new Date(date), "full")}
-                                </Text>
-                            </View>
-                        </View>
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                            <Text>{read ? "Lu" : "Non lu"}</Text>
-                            <CopyButton
-                                getText={() => htmlToPlainText(messageContent?.content)}
-                            />
-                        </View>
-                    </View>
-
-                    <View
-                        style={{
-                            height: 1.5,
-                            borderRadius: 4,
-                            backgroundColor: colors.border.subtle,
-                            marginTop: 14,
-                            marginBottom: 24,
-                        }}
-                    />
-
-                    {MessageHTML}
-
-                    {files?.length > 0 && (
-                        <View style={{ marginTop: 16, gap: 8 }}>
-                            {files.map((item) => (
-                                <File
-                                    key={item.id}
-                                    item={item}
-                                    progress={downloadProgress[item.id] ?? null}
-                                    colors={colors}
-                                    onOpen={handleOpen}
-                                    onDownload={handleDownload}
+                                    <Text
+                                        preset="label.sm"
+                                        emphasized
+                                        color={
+                                            read
+                                                ? colors.text.secondary
+                                                : colors.brand.primary
+                                        }
+                                    >
+                                        {read ? "Lu" : "Non lu"}
+                                    </Text>
+                                </Pill>
+                                <CopyButton
+                                    getText={() =>
+                                        htmlToPlainText(messageContent?.content)
+                                    }
                                 />
-                            ))}
+                            </View>
                         </View>
-                    )}
-                </View>
-                <View style={{ height: 25 }} />
-            </ScrollView>
+
+                        <View
+                            style={{
+                                height: StyleSheet.hairlineWidth,
+                                backgroundColor: colors.border.subtle,
+                                marginVertical: spacing.md,
+                            }}
+                        />
+
+                        {MessageHTML}
+
+                        {files?.length > 0 && (
+                            <View style={{ marginTop: spacing.md, gap: spacing.xs }}>
+                                {files.map((item) => (
+                                    <File
+                                        key={item.id}
+                                        item={item}
+                                        progress={downloadProgress[item.id] ?? null}
+                                        colors={colors}
+                                        onOpen={handleOpen}
+                                        onDownload={handleDownload}
+                                    />
+                                ))}
+                            </View>
+                        )}
+                    </View>
+                    <View style={{ height: spacing.xl }} />
+                </ScrollView>
+            </ContentFrame>
         </ScreenStack>
     );
 }

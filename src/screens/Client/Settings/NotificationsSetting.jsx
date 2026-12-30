@@ -5,6 +5,7 @@ import {
     MessagingIcon,
     TimetableIcon,
 } from "@/components/svg";
+import { ExpressivePressable } from "@/components/ui";
 import {
     ALLOWED_NOTIFICATION_INTERVALS,
     useSettingsStore,
@@ -22,28 +23,34 @@ import {
 } from "@/services/notifications/notificationService";
 import { runNotificationSync } from "@/services/notifications/notificationSyncManager";
 import { withAlpha } from "@/themes/color";
+import {
+    getTintAlpha,
+    iconSize,
+    radius,
+    spacing,
+    touchTarget,
+} from "@/themes/tokens";
 import dayjs from "dayjs";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
 import { BatteryCharging, Bell, RefreshCw } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, AppState, Linking, Platform, Pressable, View } from "react-native";
+import { Alert, AppState, Linking, Platform, View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";
 
 const ICON_SIZE = 18;
 
 export default function NotificationsScreen({ route }) {
     const label = route?.params?.label || "Notifications";
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
+    const tint = getTintAlpha(isDark);
 
     const enabled = useSettingsStore((state) => state.notifications.enabled);
     const intervalMinutes = useSettingsStore(
         (state) => state.notifications.intervalMinutes
     );
     const domains = useSettingsStore((state) => state.notifications.domains);
-    const lastSyncAt = useSettingsStore(
-        (state) => state.notifications.lastSyncAt
-    );
+    const lastSyncAt = useSettingsStore((state) => state.notifications.lastSyncAt);
 
     const updateNotifications = useSettingsStore(
         (state) => state.updateNotifications
@@ -157,9 +164,8 @@ export default function NotificationsScreen({ route }) {
     }, [isSyncing, refreshDiagnostics]);
 
     const selectedInterval =
-        ALLOWED_NOTIFICATION_INTERVALS.find(
-            (item) => item.id === intervalMinutes
-        ) || ALLOWED_NOTIFICATION_INTERVALS[2];
+        ALLOWED_NOTIFICATION_INTERVALS.find((item) => item.id === intervalMinutes) ||
+        ALLOWED_NOTIFICATION_INTERVALS[2];
 
     const domainSettings = [
         {
@@ -217,7 +223,7 @@ export default function NotificationsScreen({ route }) {
             label={label}
             subtitle="Vérification automatique en arrière-plan sur votre appareil"
         >
-            <View style={{ gap: 24, paddingBottom: 32 }}>
+            <View style={{ gap: spacing.sectionGap, paddingBottom: spacing.xl }}>
                 {/* Activation générale */}
                 <Section
                     label="Activer les notifications"
@@ -228,58 +234,67 @@ export default function NotificationsScreen({ route }) {
                             opacity={0.8}
                         />
                     }
-                    disabled
+                    onPress={() => handleToggleEnabled(!enabled)}
                     index={0}
                     totalLength={1}
                 >
-                    <Switch
-                        value={enabled}
-                        onValueChange={handleToggleEnabled}
-                    />
+                    <Switch value={enabled} onValueChange={handleToggleEnabled} />
                 </Section>
 
                 {/* Fréquence de vérification */}
                 <View
                     style={{
-                        gap: 8,
+                        gap: spacing.tileGap,
                         opacity: enabled ? 1 : 0.45,
                         zIndex: 20,
                         alignItems: "flex-start",
                     }}
                 >
                     <Text
-                        preset="label2"
-                        color={withAlpha(colors.text.primary, 0.7)}
+                        preset="title.sm"
+                        emphasized
+                        uppercase
+                        color={colors.text.primary}
+                        style={{ paddingHorizontal: spacing.sm }}
                     >
                         Fréquence de vérification
                     </Text>
-                    <Selector
-                        type="dropdown"
-                        options={ALLOWED_NOTIFICATION_INTERVALS}
-                        value={selectedInterval}
-                        minWidth={200}
-                        fontSize={16}
-                        disabled={!enabled}
-                        onSelect={handleSelectInterval}
-                    />
+                    <View style={{ marginTop: spacing.xs }}>
+                        <Selector
+                            type="dropdown"
+                            options={ALLOWED_NOTIFICATION_INTERVALS}
+                            value={selectedInterval}
+                            minWidth={200}
+                            disabled={!enabled}
+                            onSelect={handleSelectInterval}
+                        />
+                    </View>
                     <Text
-                        preset="caption"
-                        color={withAlpha(colors.text.primary, 0.45)}
+                        preset="body.sm"
+                        color={colors.text.secondary}
+                        style={{
+                            marginTop: spacing.xs,
+                            paddingHorizontal: spacing.sm,
+                        }}
                     >
-                        Android optimise l'heure exacte selon la batterie et le réseau (minimum 20 minutes).
+                        Android optimise l'heure exacte selon la batterie et le
+                        réseau (minimum 20 minutes).
                     </Text>
                 </View>
 
                 {/* Catégories surveillées */}
-                <View style={{ gap: 8, opacity: enabled ? 1 : 0.45 }}>
+                <View style={{ gap: spacing.tileGap, opacity: enabled ? 1 : 0.45 }}>
                     <Text
-                        preset="label2"
-                        color={withAlpha(colors.text.primary, 0.7)}
+                        preset="title.sm"
+                        emphasized
+                        uppercase
+                        color={colors.text.primary}
+                        style={{ paddingHorizontal: spacing.sm }}
                     >
                         Catégories surveillées
                     </Text>
                     <View
-                        style={{ gap: 2 }}
+                        style={{ gap: spacing.tileGap }}
                         pointerEvents={enabled ? "auto" : "none"}
                     >
                         {domainSettings.map((item, index) => (
@@ -287,7 +302,9 @@ export default function NotificationsScreen({ route }) {
                                 key={item.key}
                                 label={item.label}
                                 icon={item.icon}
-                                disabled
+                                onPress={() =>
+                                    setDomainEnabled(item.key, !item.value)
+                                }
                                 index={index}
                                 totalLength={domainSettings.length}
                             >
@@ -306,77 +323,67 @@ export default function NotificationsScreen({ route }) {
                 <View
                     style={{
                         backgroundColor: colors.surface.default,
-                        borderRadius: 16,
-                        padding: 14,
-                        gap: 8,
+                        borderRadius: radius.card,
+                        padding: spacing.md,
+                        gap: spacing.sm,
                     }}
                 >
-                    <Text
-                        preset="label2"
-                        color={withAlpha(colors.text.primary, 0.85)}
-                    >
+                    <Text preset="title.md" emphasized>
                         État du service
                     </Text>
-                    <Text
-                        preset="caption"
-                        color={withAlpha(colors.text.primary, 0.6)}
-                    >
-                        Permission Android :{" "}
-                        {permissionGranted === null
-                            ? "Vérification..."
-                            : permissionGranted
-                              ? "Accordée"
-                              : "Refusée"}
-                    </Text>
-                    <Text
-                        preset="caption"
-                        color={withAlpha(colors.text.primary, 0.6)}
-                    >
-                        Tâche en arrière-plan :{" "}
-                        {taskRegistered === null
-                            ? "Vérification..."
-                            : taskRegistered
-                              ? "Active"
-                              : "Inactive"}
-                    </Text>
-                    <Text
-                        preset="caption"
-                        color={withAlpha(colors.text.primary, 0.6)}
-                    >
-                        Dernière vérification : {formattedLastSync}
-                    </Text>
+                    <View style={{ gap: spacing.xs }}>
+                        <Text preset="body.sm" color={colors.text.secondary}>
+                            Permission Android :{" "}
+                            {permissionGranted === null
+                                ? "Vérification..."
+                                : permissionGranted
+                                  ? "Accordée"
+                                  : "Refusée"}
+                        </Text>
+                        <Text preset="body.sm" color={colors.text.secondary}>
+                            Tâche en arrière-plan :{" "}
+                            {taskRegistered === null
+                                ? "Vérification..."
+                                : taskRegistered
+                                  ? "Active"
+                                  : "Inactive"}
+                        </Text>
+                        <Text preset="body.sm" color={colors.text.secondary}>
+                            Dernière vérification : {formattedLastSync}
+                        </Text>
+                    </View>
 
-                    <Pressable
+                    <ExpressivePressable
+                        variant="button"
                         disabled={isSyncing}
                         onPress={handleManualSync}
-                        style={({ pressed }) => ({
-                            marginTop: 6,
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: isSyncing }}
+                        style={{
+                            marginTop: spacing.xs,
                             flexDirection: "row",
                             alignItems: "center",
                             justifyContent: "center",
-                            gap: 8,
-                            paddingVertical: 10,
-                            borderRadius: 12,
+                            gap: spacing.sm,
+                            minHeight: touchTarget.min,
+                            borderRadius: radius.input,
                             backgroundColor: withAlpha(
                                 colors.brand.primary,
-                                0.18
+                                tint.soft
                             ),
-                            opacity: pressed || isSyncing ? 0.6 : 1,
-                        })}
+                        }}
                     >
-                        <RefreshCw
-                            size={15}
-                            color={colors.brand.primary}
-                        />
+                        <RefreshCw size={iconSize.sm} color={colors.brand.primary} />
                         <Text
-                            preset="label2"
+                            preset="label.lg"
+                            emphasized
                             color={colors.brand.primary}
                         >
                             {isSyncing
                                 ? "Vérification en cours..."
                                 : "Vérifier maintenant"}
                         </Text>
-                    </Pressable>
+                    </ExpressivePressable>
                 </View>
 
                 {/* Optimisation de la batterie */}
@@ -384,87 +391,78 @@ export default function NotificationsScreen({ route }) {
                     <View
                         style={{
                             backgroundColor: colors.surface.default,
-                            borderRadius: 16,
-                            padding: 14,
-                            gap: 8,
+                            borderRadius: radius.card,
+                            padding: spacing.md,
+                            gap: spacing.sm,
                         }}
                     >
-                        <Text
-                            preset="label2"
-                            color={withAlpha(colors.text.primary, 0.85)}
-                        >
+                        <Text preset="title.md" emphasized>
                             Optimisation de la batterie
                         </Text>
-                        <Text
-                            preset="caption"
-                            color={withAlpha(colors.text.primary, 0.6)}
-                        >
-                            État actuel :{" "}
-                            {batteryStatus === undefined
-                                ? "Vérification..."
-                                : batteryStatus === null
-                                  ? "Indisponible (recompilation requise)"
-                                  : batteryStatus.isBackgroundRestricted
-                                    ? "Restreinte (arrière-plan bloqué)"
-                                    : batteryStatus.isIgnoringBatteryOptimizations
-                                      ? "Non restreinte"
-                                      : "Optimisée"}
-                        </Text>
-                        {batteryStatus != null && (
-                            <Text
-                                preset="caption"
-                                color={withAlpha(colors.text.primary, 0.6)}
-                            >
-                                Économie d'énergie :{" "}
-                                {batteryStatus.isPowerSaveMode
-                                    ? "Activée"
-                                    : "Désactivée"}
+                        <View style={{ gap: spacing.xs }}>
+                            <Text preset="body.sm" color={colors.text.secondary}>
+                                État actuel :{" "}
+                                {batteryStatus === undefined
+                                    ? "Vérification..."
+                                    : batteryStatus === null
+                                      ? "Indisponible (recompilation requise)"
+                                      : batteryStatus.isBackgroundRestricted
+                                        ? "Restreinte (arrière-plan bloqué)"
+                                        : batteryStatus.isIgnoringBatteryOptimizations
+                                          ? "Non restreinte"
+                                          : "Optimisée"}
                             </Text>
-                        )}
-                        {batteryStatus?.isBlocked && (
-                            <Text
-                                preset="caption"
-                                color={colors.state.warning}
-                            >
-                                Les notifications peuvent être bloquées en arrière-plan.
-                            </Text>
-                        )}
+                            {batteryStatus != null && (
+                                <Text preset="body.sm" color={colors.text.secondary}>
+                                    Économie d'énergie :{" "}
+                                    {batteryStatus.isPowerSaveMode
+                                        ? "Activée"
+                                        : "Désactivée"}
+                                </Text>
+                            )}
+                            {batteryStatus?.isBlocked && (
+                                <Text preset="body.sm" color={colors.state.warning}>
+                                    Les notifications peuvent être bloquées en
+                                    arrière-plan.
+                                </Text>
+                            )}
+                        </View>
                         {batteryStatus != null &&
                             !batteryStatus.isIgnoringBatteryOptimizations && (
-                                <Pressable
+                                <ExpressivePressable
+                                    variant="button"
                                     onPress={() => {
-                                        useWhatsNewStore
-                                            .getState()
-                                            .setTestItem({
-                                                kind: "battery_optimization_prompt",
-                                            });
+                                        useWhatsNewStore.getState().setTestItem({
+                                            kind: "battery_optimization_prompt",
+                                        });
                                     }}
-                                    style={({ pressed }) => ({
-                                        marginTop: 6,
+                                    accessibilityRole="button"
+                                    style={{
+                                        marginTop: spacing.xs,
                                         flexDirection: "row",
                                         alignItems: "center",
                                         justifyContent: "center",
-                                        gap: 8,
-                                        paddingVertical: 10,
-                                        borderRadius: 12,
+                                        gap: spacing.sm,
+                                        minHeight: touchTarget.min,
+                                        borderRadius: radius.input,
                                         backgroundColor: withAlpha(
                                             colors.brand.primary,
-                                            0.18
+                                            tint.soft
                                         ),
-                                        opacity: pressed ? 0.6 : 1,
-                                    })}
+                                    }}
                                 >
                                     <BatteryCharging
-                                        size={15}
+                                        size={iconSize.sm}
                                         color={colors.brand.primary}
                                     />
                                     <Text
-                                        preset="label2"
+                                        preset="label.lg"
+                                        emphasized
                                         color={colors.brand.primary}
                                     >
                                         Passer en Non restreinte
                                     </Text>
-                                </Pressable>
+                                </ExpressivePressable>
                             )}
                     </View>
                 )}

@@ -15,4 +15,3 @@ export default function setDefaultProps(Component, defaultProps) {
         return componentRender.call(this, props, ref);
     };
 }
-

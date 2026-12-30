@@ -1,10 +1,14 @@
 import { Selector, Text } from "@/components";
+import { BoxMascot, ErrorMascot } from "@/components/svg";
+import { ContentFrame, ExpressivePressable } from "@/components/ui";
 import { DayViewProps, useTimetable } from "@/features/timetable";
 import { flattenDays } from "@/features/timetable/utils/sort";
 import { useCurrentTime } from "@/hooks/useCurrentTime";
 import { useNetworkStore } from "@/hooks/useNetworkStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
+import { useResponsive } from "@/themes/responsive";
+import { iconSize, motion, radius, spacing, touchTarget } from "@/themes/tokens";
 import dayjs from "dayjs";
 import { Calendar1, CalendarRange, Undo2 } from "lucide-react-native";
 import { memo, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
@@ -13,13 +17,13 @@ import {
     Pressable,
     RefreshControl,
     ScrollView,
-    TouchableOpacity,
     View,
 } from "react-native";
 import Animated, {
     Easing,
     interpolate,
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withTiming,
 } from "react-native-reanimated";
@@ -29,6 +33,8 @@ import DaySummary from "./components/DaySummary";
 
 export default function TimetableContent() {
     const { colors } = useTheme();
+    const { screenX, headerBtnSize, ms } = useResponsive();
+    const stateIllustrationSize = ms(240);
     const token = useUserStore((state) => state.token);
     const [selectedDate, setSelectedDate] = useState(dayjs().format("YYYY-MM-DD"));
     const {
@@ -66,7 +72,10 @@ export default function TimetableContent() {
 
     const day = useMemo(() => days[dayIndex], [days, dayIndex]);
     const isWeekUnavailableOffline =
-        isOfflineMode && !isLoading && (!day || !hasSelectedWeek);
+        isOfflineMode &&
+        !isLoading &&
+        timetableState.status !== "error" &&
+        (!day || !hasSelectedWeek);
 
     const goToToday = useCallback(() => {
         setSelectedDate(isoDate || dayjs().format("YYYY-MM-DD"));
@@ -81,7 +90,7 @@ export default function TimetableContent() {
                     flex: 1,
                     alignItems: "center",
                     justifyContent: "center",
-                    gap: 12,
+                    gap: spacing.smMd,
                 }}
             >
                 <ActivityIndicator size="large" color={colors.brand.primary} />
@@ -93,7 +102,7 @@ export default function TimetableContent() {
     }
 
     // Fullscreen error placeholder (TODO: remplacer par animation dédiée)
-    if (!isWeekUnavailableOffline && timetableState.status === "error") {
+    if (timetableState.status === "error") {
         return (
             <SafeAreaView
                 edges={["top"]}
@@ -101,11 +110,12 @@ export default function TimetableContent() {
                     flex: 1,
                     alignItems: "center",
                     justifyContent: "center",
-                    paddingHorizontal: 24,
-                    gap: 14,
+                    paddingHorizontal: spacing.lg,
+                    gap: spacing.smMd,
                 }}
             >
-                <Text preset="heading.section" weight="bold" align="center">
+                <ErrorMascot size={stateIllustrationSize} />
+                <Text preset="title.lg" emphasized align="center">
                     Impossible de charger l'emploi du temps
                 </Text>
                 <Text preset="body.md" align="center" color={colors.text.secondary}>
@@ -114,19 +124,25 @@ export default function TimetableContent() {
                         : timetableState.error?.message ||
                           "Une erreur est survenue lors du chargement de l'emploi du temps."}
                 </Text>
-                <TouchableOpacity
+                <ExpressivePressable
+                    variant="button"
+                    rippleColor={colors.text.onBrand}
+                    accessibilityRole="button"
                     onPress={() => refetch()}
                     style={{
                         backgroundColor: colors.brand.primary,
-                        paddingHorizontal: 20,
-                        paddingVertical: 10,
-                        borderRadius: 12,
+                        paddingHorizontal: spacing.mdLg,
+                        paddingVertical: spacing.smMd,
+                        minHeight: touchTarget.min,
+                        borderRadius: radius.input,
+                        alignItems: "center",
+                        justifyContent: "center",
                     }}
                 >
-                    <Text preset="control.sm" color={colors.text.onBrand}>
+                    <Text preset="label.lg" emphasized color={colors.text.onBrand}>
                         Réessayer
                     </Text>
-                </TouchableOpacity>
+                </ExpressivePressable>
             </SafeAreaView>
         );
     }
@@ -147,11 +163,12 @@ export default function TimetableContent() {
                         flexGrow: 1,
                         alignItems: "center",
                         justifyContent: "center",
-                        paddingHorizontal: 24,
-                        gap: 12,
+                        paddingHorizontal: spacing.lg,
+                        gap: spacing.smMd,
                     }}
                 >
-                    <Text preset="heading.section" weight="bold" align="center">
+                    <BoxMascot size={stateIllustrationSize} />
+                    <Text preset="title.lg" emphasized align="center">
                         Aucun cours prévu
                     </Text>
                     <Text
@@ -167,159 +184,194 @@ export default function TimetableContent() {
     }
 
     return (
-        <SafeAreaView edges={["top"]} style={{ flex: 1, marginHorizontal: 22 }}>
-            {/* <ViewSelector onChange={setView} value={view} /> */}
-            <View
-                style={{
-                    marginTop: 24,
-                    flexDirection: "row",
-                    alignItems: "flex-end",
-                    width: "100%",
-                }}
-            >
+        <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+            <ContentFrame style={{ flex: 1, paddingHorizontal: screenX }}>
                 <View
                     style={{
-                        flex: 1,
+                        marginTop: spacing.md,
                         flexDirection: "row",
-                        alignItems: "flex-end",
-                        gap: 8,
-                        minWidth: 0,
-                    }}
-                >
-                    {day && (
-                        <Selector
-                            type="dateselector"
-                            text={day.fullDate}
-                            date={day.date}
-                            onSelect={setSelectedDate}
-                        />
-                    )}
-
-                    <TodayButton isToday={isToday} onPress={goToToday} />
-                </View>
-
-                <Pressable
-                    disabled
-                    style={{
-                        padding: 8,
-                        backgroundColor: colors.surface.default,
-                        borderRadius: 24,
                         alignItems: "center",
-                        justifyContent: "center",
-                        opacity: 0.4,
-                        marginLeft: 8,
-                        flexShrink: 0,
+                        width: "100%",
                     }}
                 >
-                    {view === "day" ? (
-                        <Calendar1 size={24} color={colors.text.secondary} />
-                    ) : (
-                        <CalendarRange size={24} color={colors.text.secondary} />
-                    )}
-                </Pressable>
-            </View>
-
-            <View style={{ flex: 1 }}>
-                {isOfflineMode && !isWeekUnavailableOffline && (
-                    <View
-                        style={{
-                            marginTop: 10,
-                            alignSelf: "flex-start",
-                            paddingHorizontal: 10,
-                            paddingVertical: 4,
-                            borderRadius: 999,
-                            backgroundColor: colors.surface.default,
-                        }}
-                    >
-                        <Text preset="body.sm" color={colors.text.secondary}>
-                            Hors connexion (cache local)
-                        </Text>
-                    </View>
-                )}
-                {isWeekUnavailableOffline ? (
                     <View
                         style={{
                             flex: 1,
+                            flexDirection: "row",
                             alignItems: "center",
-                            justifyContent: "center",
-                            paddingHorizontal: 24,
-                            gap: 14,
+                            gap: spacing.sm,
+                            minWidth: 0,
                         }}
                     >
-                        <Text
-                            preset="body.lg"
-                            align="center"
-                            color={colors.text.secondary}
-                        >
-                            Emploi du temps non disponible hors connexion pour cette semaine.
-                        </Text>
-                        {!isToday && (
-                            <Pressable
-                                onPress={goToToday}
-                                style={{
-                                    backgroundColor: colors.brand.primary,
-                                    paddingHorizontal: 16,
-                                    paddingVertical: 10,
-                                    borderRadius: 12,
-                                }}
-                            >
-                                <Text preset="control.sm" color={colors.text.onBrand}>
-                                    Revenir à aujourd'hui
-                                </Text>
-                            </Pressable>
-                        )}
-                    </View>
-                ) : (
-                    <>
-                        <Panel visible={view === "day"}>
-                            <DayView
-                                dayIndex={dayIndex}
-                                days={days}
-                                setSelectedDate={setSelectedDate}
-                                day={day}
-                                extendForward={extendForward}
-                                extendBackward={extendBackward}
-                                isRefetching={isRefetching}
-                                onRefresh={refetch}
+                        {day && (
+                            <Selector
+                                type="dateselector"
+                                text={day.fullDate}
+                                date={day.date}
+                                onSelect={setSelectedDate}
                             />
-                        </Panel>
+                        )}
 
-                        <Panel visible={view === "week"}>
-                            <WeekView />
-                        </Panel>
-                    </>
-                )}
-            </View>
+                        <TodayButton
+                            isToday={isToday}
+                            onPress={goToToday}
+                            size={headerBtnSize}
+                        />
+                    </View>
+
+                    <Pressable
+                        disabled
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: true }}
+                        accessibilityLabel="Changer de vue bientôt disponible"
+                        style={{
+                            width: headerBtnSize,
+                            height: headerBtnSize,
+                            backgroundColor: colors.surface.default,
+                            borderRadius: radius.pill,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            opacity: 0.4,
+                            marginLeft: spacing.sm,
+                            flexShrink: 0,
+                        }}
+                    >
+                        {view === "day" ? (
+                            <Calendar1
+                                size={iconSize.md}
+                                color={colors.text.secondary}
+                            />
+                        ) : (
+                            <CalendarRange
+                                size={iconSize.md}
+                                color={colors.text.secondary}
+                            />
+                        )}
+                    </Pressable>
+                </View>
+
+                <View style={{ flex: 1 }}>
+                    {isOfflineMode && !isWeekUnavailableOffline && (
+                        <View
+                            style={{
+                                marginTop: spacing.sm,
+                                alignSelf: "flex-start",
+                                paddingHorizontal: spacing.smMd,
+                                paddingVertical: spacing.xs,
+                                borderRadius: radius.pill,
+                                backgroundColor: colors.surface.default,
+                            }}
+                        >
+                            <Text preset="body.sm" color={colors.text.secondary}>
+                                Hors connexion (cache local)
+                            </Text>
+                        </View>
+                    )}
+                    {isWeekUnavailableOffline ? (
+                        <View
+                            style={{
+                                flex: 1,
+                                alignItems: "center",
+                                justifyContent: "center",
+                                paddingHorizontal: spacing.lg,
+                                gap: spacing.smMd,
+                            }}
+                        >
+                            <Text
+                                preset="body.lg"
+                                align="center"
+                                color={colors.text.secondary}
+                            >
+                                Emploi du temps non disponible hors connexion pour
+                                cette semaine.
+                            </Text>
+                            {!isToday && (
+                                <ExpressivePressable
+                                    variant="button"
+                                    rippleColor={colors.text.onBrand}
+                                    accessibilityRole="button"
+                                    onPress={goToToday}
+                                    style={{
+                                        backgroundColor: colors.brand.primary,
+                                        paddingHorizontal: spacing.md,
+                                        paddingVertical: spacing.smMd,
+                                        minHeight: touchTarget.min,
+                                        borderRadius: radius.input,
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                    }}
+                                >
+                                    <Text
+                                        preset="label.lg"
+                                        emphasized
+                                        color={colors.text.onBrand}
+                                    >
+                                        Revenir à aujourd'hui
+                                    </Text>
+                                </ExpressivePressable>
+                            )}
+                        </View>
+                    ) : (
+                        <>
+                            <Panel visible={view === "day"}>
+                                <DayView
+                                    dayIndex={dayIndex}
+                                    days={days}
+                                    setSelectedDate={setSelectedDate}
+                                    day={day}
+                                    extendForward={extendForward}
+                                    extendBackward={extendBackward}
+                                    isRefetching={isRefetching}
+                                    onRefresh={refetch}
+                                />
+                            </Panel>
+
+                            <Panel visible={view === "week"}>
+                                <WeekView />
+                            </Panel>
+                        </>
+                    )}
+                </View>
+            </ContentFrame>
         </SafeAreaView>
     );
 }
 
-const BUTTON_SIZE = 40; // 24 (size) + 2 × 8 (padding)
-const BUTTON_GAP = 8;
-const ROLL_DISTANCE = BUTTON_SIZE + BUTTON_GAP; // 48 px
-const ROLL_ROTATION = (ROLL_DISTANCE / (BUTTON_SIZE / 2)) * (180 / Math.PI); // ≈ 137.5°
-
 const TodayButton = memo(
-    ({ isToday, onPress }: { isToday: boolean; onPress: () => void }) => {
+    ({
+        isToday,
+        onPress,
+        size,
+    }: {
+        isToday: boolean;
+        onPress: () => void;
+        size: number;
+    }) => {
         const { colors } = useTheme();
+        const reducedMotion = useReducedMotion();
+        const rollDistance = size + spacing.sm;
+        const rollRotation = (rollDistance / (size / 2)) * (180 / Math.PI);
         const progress = useSharedValue(isToday ? 1 : 0);
 
         useEffect(() => {
-            progress.value = withTiming(isToday ? 1 : 0, {
-                duration: 250,
-                easing: Easing.linear,
-            });
-        }, [isToday, progress]);
+            const target = isToday ? 1 : 0;
+            progress.value = reducedMotion
+                ? target
+                : withTiming(target, {
+                      duration: motion.duration.normal,
+                      easing: Easing.linear,
+                  });
+        }, [isToday, progress, reducedMotion]);
 
         const animatedStyle = useAnimatedStyle(() => ({
-            marginLeft: interpolate(progress.value, [0, 1], [0, -ROLL_DISTANCE]),
+            marginLeft: interpolate(progress.value, [0, 1], [0, -rollDistance]),
             opacity: interpolate(progress.value, [0, 1], [1, 0]),
             transform: [
                 {
                     rotate: `${interpolate(
                         progress.value,
                         [0, 1],
-                        [0, -ROLL_ROTATION]
+                        [0, -rollRotation]
                     )}deg`,
                 },
             ],
@@ -330,19 +382,24 @@ const TodayButton = memo(
                 pointerEvents={isToday ? "none" : "auto"}
                 style={[{ zIndex: -1, flexShrink: 0 }, animatedStyle]}
             >
-                <Pressable
+                <ExpressivePressable
+                    variant="icon"
+                    radiusMorph={[size / 2, radius.input]}
+                    hitSlop={spacing.xs}
+                    accessibilityRole="button"
+                    accessibilityLabel="Revenir à aujourd'hui"
                     onPress={onPress}
-                    style={({ pressed }) => ({
-                        padding: 8,
+                    style={{
+                        width: size,
+                        height: size,
                         backgroundColor: colors.surface.default,
-                        borderRadius: 24,
+                        borderRadius: radius.pill,
                         alignItems: "center",
                         justifyContent: "center",
-                        opacity: pressed ? 0.7 : 1,
-                    })}
+                    }}
                 >
-                    <Undo2 size={24} color={colors.text.primary} />
-                </Pressable>
+                    <Undo2 size={iconSize.md} color={colors.text.primary} />
+                </ExpressivePressable>
             </Animated.View>
         );
     }
@@ -373,6 +430,7 @@ const DayView = memo(
         isRefetching,
         onRefresh,
     }: DayViewProps) => {
+        const { screenX } = useResponsive();
         const handleIndexChange = useCallback(
             (i: number) => {
                 const target = days[i];
@@ -382,12 +440,12 @@ const DayView = memo(
         );
 
         return (
-            <View style={{ marginVertical: 14, width: "100%", flex: 1 }}>
-                <View style={{ marginVertical: 14 }}>
+            <View style={{ marginTop: spacing.lg, width: "100%", flex: 1 }}>
+                <View style={{ marginBottom: spacing.smMd }}>
                     {day && <DaySummary day={day} />}
                 </View>
                 {dayIndex >= 0 && (
-                    <View style={{ flex: 1, marginHorizontal: -22 }}>
+                    <View style={{ flex: 1, marginHorizontal: -screenX }}>
                         <DayPager
                             days={days}
                             index={dayIndex}
@@ -411,4 +469,3 @@ const WeekView = memo(({}) => {
         </View>
     );
 });
-

@@ -50,8 +50,7 @@ export interface AnnouncementItem {
 }
 
 export type GithubAnnouncementsResponse =
-    | AnnouncementItem[]
-    | { announcements: AnnouncementItem[] };
+    AnnouncementItem[] | { announcements: AnnouncementItem[] };
 
 export type WhatsNewItem =
     | {
@@ -81,8 +80,7 @@ export const useWhatsNewStore = create<WhatsNewStoreState>()(
             testItem: null,
             osPermissionGranted: false,
             setHasHydrated: (v: boolean) => set({ hasHydrated: v }),
-            setClientActive: (isClientActive: boolean) =>
-                set({ isClientActive }),
+            setClientActive: (isClientActive: boolean) => set({ isClientActive }),
             setLastSeenVersion: (v: string) => set({ lastSeenVersion: v }),
             markAnnouncementSeen: (id: string) =>
                 set((s) => ({
@@ -120,8 +118,12 @@ export const useWhatsNewStore = create<WhatsNewStoreState>()(
 // util function
 
 export const compareVersions = (a: string, b: string) => {
-    const cleanA = String(a || "").replace(/^v/i, "").split("-")[0];
-    const cleanB = String(b || "").replace(/^v/i, "").split("-")[0];
+    const cleanA = String(a || "")
+        .replace(/^v/i, "")
+        .split("-")[0];
+    const cleanB = String(b || "")
+        .replace(/^v/i, "")
+        .split("-")[0];
     const pa = cleanA.split(".").map((n) => parseInt(n, 10) || 0);
     const pb = cleanB.split(".").map((n) => parseInt(n, 10) || 0);
     const len = Math.max(pa.length, pb.length, 3);
@@ -190,22 +192,14 @@ export function useWhatsNew() {
     const hasPromptedBatteryOptimization = useSettingsStore(
         (s) => s.notifications.hasPromptedBatteryOptimization
     );
-    const notificationsEnabled = useSettingsStore(
-        (s) => s.notifications.enabled
-    );
+    const notificationsEnabled = useSettingsStore((s) => s.notifications.enabled);
     const notifHydrated = useSettingsStore((s) => s.hasHydrated);
     const updateNotifications = useSettingsStore((s) => s.updateNotifications);
 
-    const osPermissionGranted = useWhatsNewStore(
-        (s) => s.osPermissionGranted
-    );
-    const setOsPermissionGranted = useWhatsNewStore(
-        (s) => s.setOsPermissionGranted
-    );
+    const osPermissionGranted = useWhatsNewStore((s) => s.osPermissionGranted);
+    const setOsPermissionGranted = useWhatsNewStore((s) => s.setOsPermissionGranted);
     const [osPermissionChecked, setOsPermissionChecked] = useState(false);
-    const [batteryChecked, setBatteryChecked] = useState(
-        Platform.OS !== "android"
-    );
+    const [batteryChecked, setBatteryChecked] = useState(Platform.OS !== "android");
     const [isBatteryBlocked, setIsBatteryBlocked] = useState(false);
 
     useEffect(() => {
@@ -319,11 +313,7 @@ export function useWhatsNew() {
 
         if (announcement) return { kind: "announcement", announcement };
 
-        if (
-            settled &&
-            !hasPromptedNotifications &&
-            !osPermissionGranted
-        ) {
+        if (settled && !hasPromptedNotifications && !osPermissionGranted) {
             return { kind: "notification_prompt" };
         }
 
@@ -390,4 +380,3 @@ export function useWhatsNew() {
     };
     return { item, dismiss, settled, currentVersion };
 }
-

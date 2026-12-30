@@ -52,6 +52,10 @@ const colors = {
         success: "hsl(159, 65%, 45%)",
         /** Errors, destructive actions, warnings, notification badge. */
         warning: "hsl(7, 78%, 52%)",
+        /** Streak accent background/tint base. */
+        streak: "#F28931",
+        /** Accessible streak foreground text/icon. */
+        streakText: "#F4BB86",
     },
 };
 
@@ -91,4 +95,3 @@ export const darkTheme: Theme = {
     },
     ...shared,
 };
-

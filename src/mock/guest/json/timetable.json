@@ -5,20 +5,20 @@
     "data": [
         {
             "id": 1,
-            "text": "ALLEMAND LV1",
-            "matiere": "ALLEMAND LV1",
-            "codeMatiere": "ALL1",
+            "text": "FRANCAIS",
+            "matiere": "FRANCAIS",
+            "codeMatiere": "FRANC",
             "typeCours": "COURS",
             "start_date": "2026-07-13 09:10",
             "end_date": "2026-07-13 10:05",
-            "color": "#3b82f6",
+            "color": "#f59e0b",
             "dispensable": false,
             "dispense": 0,
-            "prof": "DUPONT A.",
+            "prof": "BERNARD C.",
             "salle": "Lycée salle 001",
-            "classe": "114CODA",
+            "classe": "1ERE1",
             "classeId": 79,
-            "classeCode": "114CODA",
+            "classeCode": "1ERE1",
             "evenementId": 0,
             "groupe": " ",
             "groupeCode": "",
@@ -545,4 +545,3 @@
         }
     ]
 }
-

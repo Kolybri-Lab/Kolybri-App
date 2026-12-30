@@ -106,4 +106,3 @@ export const isInDateInterval = (dateToTestInDateRange, startDate, endDate) => {
         (date.isSame(end) || date.isBefore(end))
     );
 };
-

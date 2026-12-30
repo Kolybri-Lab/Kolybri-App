@@ -12,6 +12,7 @@ import { DISCORD_URL, GITHUB_URL } from "@/constants/config";
 import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
+import { iconSize, radius, spacing } from "@/themes/tokens";
 import { openUrl } from "@/utils/url";
 import { useNavigation } from "@react-navigation/native";
 import { Heart, Share2 } from "lucide-react-native";
@@ -19,13 +20,14 @@ import { Image, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AnimatedFrenchFlag from "./components/AnimatedFrenchFlag";
 import SettingSectionLayout from "./components/SettingSectionLayout";
+
 export default function AboutScreen({ route }) {
     const label = route?.params?.label || "À propos";
     const navigation = useNavigation();
     const { colors } = useTheme();
     return (
         <SettingSectionLayout label={label}>
-            <View style={{ gap: 28 }}>
+            <View style={{ gap: spacing.lg }}>
                 <View
                     style={{
                         flexDirection: "row",
@@ -37,8 +39,8 @@ export default function AboutScreen({ route }) {
                     <View
                         style={{
                             backgroundColor: colors.surface.default,
-                            padding: 18,
-                            borderRadius: 18,
+                            padding: spacing.md,
+                            borderRadius: radius.card,
                             alignItems: "center",
                             justifyContent: "center",
                         }}
@@ -53,14 +55,11 @@ export default function AboutScreen({ route }) {
                         justifyContent: "center",
                         alignItems: "center",
                         backgroundColor: withAlpha(colors.surface.raised, 0.7),
-                        marginHorizontal: 10,
-                        padding: 16,
-                        borderRadius: 28,
-                        gap: 20,
-                        marginBottom: 20,
+                        padding: spacing.md,
+                        borderRadius: radius.card,
                     }}
                 >
-                    <Text preset="body.lg" align="center">
+                    <Text preset="body.md" align="center">
                         Kolybri simplifie l'accès à vos données École Directe grâce à
                         une interface moderne, rapide et respectueuse de votre vie
                         privée. Aucune donnée n'est collectée ni revendue : votre
@@ -69,10 +68,17 @@ export default function AboutScreen({ route }) {
                 </View>
             </View>
 
-            <View style={{ gap: 4, flex: 1, justifyContent: "center" }}>
+            <View
+                style={{ gap: spacing.tileGap, flex: 1, justifyContent: "center" }}
+            >
                 <Text
-                    preset="meta.md"
-                    style={{ marginTop: 26 }}
+                    preset="title.sm"
+                    emphasized
+                    uppercase
+                    style={{
+                        marginTop: spacing.sectionGap,
+                        paddingHorizontal: spacing.sm,
+                    }}
                     color={colors.text.primary}
                 >
                     Développeurs principaux
@@ -86,13 +92,19 @@ export default function AboutScreen({ route }) {
                             source={{
                                 uri: "https://avatars.githubusercontent.com/u/187793762?v=4",
                             }}
-                            style={{ width: 32, height: 32, borderRadius: 16 }}
+                            style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: radius.pill,
+                            }}
                         />
                     }
-                    height={48}
                     onPress={() => openUrl("https://github.com/as2pick")}
                 >
-                    <Link size={24} fill={withAlpha(colors.text.primary, 0.3)} />
+                    <Link
+                        size={iconSize.md}
+                        fill={withAlpha(colors.text.primary, 0.3)}
+                    />
                 </Section>
                 <Section
                     index={1}
@@ -103,28 +115,38 @@ export default function AboutScreen({ route }) {
                             source={{
                                 uri: "https://avatars.githubusercontent.com/u/208399537?v=4",
                             }}
-                            style={{ width: 32, height: 32, borderRadius: 16 }}
+                            style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: radius.pill,
+                            }}
                         />
                     }
-                    height={48}
                     onPress={() => openUrl("https://github.com/Lucilus78")}
                 >
-                    <Link size={24} fill={withAlpha(colors.text.primary, 0.3)} />
+                    <Link
+                        size={iconSize.md}
+                        fill={withAlpha(colors.text.primary, 0.3)}
+                    />
                 </Section>
                 <Text
-                    preset="meta.md"
-                    style={{ marginTop: 26 }}
+                    preset="title.sm"
+                    emphasized
+                    uppercase
+                    style={{
+                        marginTop: spacing.sectionGap,
+                        paddingHorizontal: spacing.sm,
+                    }}
                     color={colors.text.primary}
                 >
                     Le projet et les contributeurs
                 </Text>
-                <View></View>
-                <View style={{ gap: 8 }}>
+                <View style={{ gap: spacing.cardGap }}>
                     <View
                         style={{
                             flexDirection: "row",
                             justifyContent: "space-between",
-                            gap: 9,
+                            gap: spacing.cardGap,
                         }}
                     >
                         <View style={{ flex: 1 }}>
@@ -134,15 +156,14 @@ export default function AboutScreen({ route }) {
                                 label={"Github"}
                                 icon={
                                     <GithubLogo
-                                        size={24}
+                                        size={22}
                                         fill={colors.text.primary}
                                     />
                                 }
-                                height={48}
                                 onPress={() => openUrl(GITHUB_URL)}
                             >
                                 <Link
-                                    size={24}
+                                    size={iconSize.md}
                                     fill={withAlpha(colors.text.primary, 0.3)}
                                 />
                             </Section>
@@ -151,33 +172,45 @@ export default function AboutScreen({ route }) {
                             <Section
                                 index={0}
                                 totalLength={1}
-                                label={"Contributeurs"}
+                                label={"Discord"}
                                 icon={
-                                    <Person size={22} fill={colors.text.primary} />
+                                    <DiscordLogo
+                                        size={22}
+                                        fill={colors.text.primary}
+                                    />
                                 }
-                                height={48}
-                                onPress={() =>
-                                    navigation.navigate(
-                                        routesNames.settings.about_settings
-                                            .contributors,
-                                        { label: "Contributeurs" }
-                                    )
-                                }
+                                onPress={() => openUrl(DISCORD_URL)}
                             >
-                                <Chevron
-                                    size={16}
+                                <Link
+                                    size={iconSize.md}
                                     fill={withAlpha(colors.text.primary, 0.3)}
                                 />
                             </Section>
                         </View>
                     </View>
-                    <View style={{ gap: 4 }}>
+                    <View style={{ gap: spacing.tileGap }}>
                         <Section
                             index={0}
                             totalLength={3}
+                            label={"Contributeurs"}
+                            icon={<Person size={20} fill={colors.text.primary} />}
+                            onPress={() =>
+                                navigation.navigate(
+                                    routesNames.settings.about_settings.contributors,
+                                    { label: "Contributeurs" }
+                                )
+                            }
+                        >
+                            <Chevron
+                                size={iconSize.sm}
+                                fill={withAlpha(colors.text.primary, 0.3)}
+                            />
+                        </Section>
+                        <Section
+                            index={1}
+                            totalLength={3}
                             label={"Partager l'application"}
-                            icon={<Share2 size={22} color={colors.text.primary} />}
-                            height={48}
+                            icon={<Share2 size={20} color={colors.text.primary} />}
                             onPress={() =>
                                 navigation.navigate(
                                     routesNames.settings.about_settings.share
@@ -185,22 +218,7 @@ export default function AboutScreen({ route }) {
                             }
                         >
                             <Chevron
-                                size={16}
-                                fill={withAlpha(colors.text.primary, 0.3)}
-                            />
-                        </Section>
-                        <Section
-                            index={1}
-                            totalLength={3}
-                            label={"Discord"}
-                            icon={
-                                <DiscordLogo size={24} fill={colors.text.primary} />
-                            }
-                            height={48}
-                            onPress={() => openUrl(DISCORD_URL)}
-                        >
-                            <Link
-                                size={24}
+                                size={iconSize.sm}
                                 fill={withAlpha(colors.text.primary, 0.3)}
                             />
                         </Section>
@@ -208,8 +226,7 @@ export default function AboutScreen({ route }) {
                             index={2}
                             totalLength={3}
                             label={"Plus..."}
-                            icon={<Info size={24} fill={colors.text.primary} />}
-                            height={48}
+                            icon={<Info size={22} fill={colors.text.primary} />}
                             onPress={() =>
                                 navigation.navigate(
                                     routesNames.settings.about_settings.plus,
@@ -218,7 +235,7 @@ export default function AboutScreen({ route }) {
                             }
                         >
                             <Chevron
-                                size={16}
+                                size={iconSize.sm}
                                 fill={withAlpha(colors.text.primary, 0.3)}
                             />
                         </Section>
@@ -230,24 +247,19 @@ export default function AboutScreen({ route }) {
                 edges={["bottom"]}
                 style={{
                     alignItems: "center",
-
-                    marginVertical: 20,
+                    gap: spacing.xs,
+                    marginVertical: spacing.mdLg,
                 }}
             >
-                <Text preset="body.lg" weight="semibold" align="center">
-                    Cette application à été designé, concue et développée par des
-                    étudiant français avec
+                <Text preset="body.md" emphasized align="center">
+                    Cette application a été designée, conçue et développée par des
+                    étudiants français avec
                 </Text>
-                <Heart fill={"hsl(0, 70%, 60%)"} color={"transparent"} size={30} />
-                <Text
-                    weight="regular"
-                    size={7}
-                    color={withAlpha(colors.text.primary, 0.14)}
-                >
+                <Heart fill={"hsl(0, 70%, 60%)"} color={"transparent"} size={28} />
+                <Text preset="label.sm" color={withAlpha(colors.text.primary, 0.25)}>
                     mais genre vrm ;-)
                 </Text>
             </SafeAreaView>
         </SettingSectionLayout>
     );
 }
-
