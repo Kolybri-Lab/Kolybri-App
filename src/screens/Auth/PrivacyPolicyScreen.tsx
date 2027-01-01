@@ -1,11 +1,19 @@
 import { Text } from "@/components/core";
 import { CopyLeft } from "@/components/svg";
+import { ExpressivePressable } from "@/components/ui";
 import { CONFIG, GITHUB_URL } from "@/constants/config";
 import { useTheme } from "@/hooks/useThemeStore";
+import { radius, spacing, touchTarget } from "@/themes/tokens";
 import { logger } from "@/utils/logger";
 import { fetch } from "expo/fetch";
-import { type ReactNode, useEffect, useState } from "react";
-import { type StyleProp, StyleSheet, type TextStyle, View } from "react-native";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+    ActivityIndicator,
+    type StyleProp,
+    StyleSheet,
+    type TextStyle,
+    View,
+} from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import packageJson from "../../../package.json";
@@ -62,10 +70,21 @@ const Link = ({ href, isPeople = false, children }: LinkProps) => {
 
 function useContributors(repo: string) {
     const [contributors, setContributors] = useState<Contributor[] | null>(null);
+    const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const mountedRef = useRef(true);
 
     useEffect(() => {
-        let cancelled = false;
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+        };
+    }, []);
+
+    const loadContributors = useCallback(() => {
+        if (loading) return;
+        setLoading(true);
+        setError(null);
         const url = `https://api.github.com/repos/${repo}/contributors?per_page=100`;
         logger.log(`[FETCH] GET ${url}`);
 
@@ -75,18 +94,21 @@ function useContributors(repo: string) {
                 return res.json();
             })
             .then((data) => {
-                if (!cancelled) setContributors(data as Contributor[]);
+                if (mountedRef.current) {
+                    setContributors(
+                        Array.isArray(data) ? (data as Contributor[]) : []
+                    );
+                }
             })
             .catch((e: Error) => {
-                if (!cancelled) setError(e.message);
+                if (mountedRef.current) setError(e.message);
+            })
+            .finally(() => {
+                if (mountedRef.current) setLoading(false);
             });
+    }, [repo, loading]);
 
-        return () => {
-            cancelled = true;
-        };
-    }, [repo]);
-
-    return { contributors, error };
+    return { contributors, loading, error, loadContributors };
 }
 
 type ContributorsCreditProps = {
@@ -114,7 +136,8 @@ const ContributorsCredit = ({ title, people }: ContributorsCreditProps) => {
 
 export default function PrivacyPolicyScreen() {
     const { colors } = useTheme();
-    const { contributors, error } = useContributors(GITHUB_REPO);
+    const { contributors, loading, error, loadContributors } =
+        useContributors(GITHUB_REPO);
 
     const mainDevs =
         contributors?.filter((c) => MAIN_DEVS_LOGINS.includes(c.login)) ?? [];
@@ -364,8 +387,19 @@ export default function PrivacyPolicyScreen() {
                     <Paragraph>
                         • La déconnexion de l'utilisateur entraîne immédiatement la
                         suppression des informations d'authentification, du token de
-                        session, du cache des données scolaires et des instantanés de
-                        notifications stockés localement.
+                        session, du cache des données scolaires, de la photo de
+                        profil en cache, des pièces jointes temporaires et des
+                        instantanés de notifications stockés localement.
+                    </Paragraph>
+                    <Paragraph>
+                        • Lorsque les notifications locales sont activées, une tâche
+                        périodique en arrière-plan (Android WorkManager) vérifie
+                        automatiquement les nouveautés (notes, messages, devoirs,
+                        emploi du temps) directement auprès d'Ecole Directe à
+                        intervalle configurable (minimum 20 minutes, 60 minutes par
+                        défaut) en utilisant les identifiants stockés localement.
+                        Cette synchronisation est désactivable à tout moment depuis
+                        Paramètres &gt; Notifications.
                     </Paragraph>
                     <Paragraph>
                         • Lors de la déconnexion, l'utilisateur peut choisir de
@@ -395,7 +429,11 @@ export default function PrivacyPolicyScreen() {
                         scolaires stockées localement (chiffrement AES-256) et
                         utilise le stockage sécurisé fourni par le système via Expo
                         SecureStore pour protéger les identifiants et la clé de
-                        chiffrement.
+                        chiffrement. À titre d'exception technique, la photo de
+                        profil mise en cache et les pièces jointes ouvertes dans une
+                        application externe sont temporairement enregistrées en clair
+                        dans le répertoire cache privé de l'application et supprimées
+                        lors de la déconnexion.
                     </Paragraph>
                     <Paragraph>
                         • Les données sont utilisées uniquement dans le cadre des
@@ -624,14 +662,7 @@ export default function PrivacyPolicyScreen() {
                     <Separation />
                     <Title>Crédits</Title>
 
-                    {error ? (
-                        <Paragraph>
-                            Impossible de charger la liste des contributeurs pour le
-                            moment.
-                        </Paragraph>
-                    ) : !contributors ? (
-                        <Paragraph>Chargement des contributeurs...</Paragraph>
-                    ) : (
+                    {contributors ? (
                         <>
                             <ContributorsCredit
                                 title="Développeurs principaux :"
@@ -642,6 +673,44 @@ export default function PrivacyPolicyScreen() {
                                 people={otherContributors}
                             />
                         </>
+                    ) : (
+                        <View style={styles.contributorsActionContainer}>
+                            {error ? (
+                                <Paragraph style={styles.contributorsError}>
+                                    Impossible de charger la liste des contributeurs
+                                    pour le moment.
+                                </Paragraph>
+                            ) : null}
+                            <ExpressivePressable
+                                variant="button"
+                                disabled={loading}
+                                onPress={loadContributors}
+                                accessibilityRole="button"
+                                accessibilityState={{
+                                    disabled: loading,
+                                    busy: loading,
+                                }}
+                                style={[
+                                    styles.contributorsButton,
+                                    { backgroundColor: colors.brand.primary },
+                                ]}
+                            >
+                                {loading ? (
+                                    <ActivityIndicator
+                                        size="small"
+                                        color={colors.text.onBrand}
+                                    />
+                                ) : (
+                                    <Text
+                                        preset="label.lg"
+                                        emphasized
+                                        color={colors.text.onBrand}
+                                    >
+                                        Charger les contributeurs
+                                    </Text>
+                                )}
+                            </ExpressivePressable>
+                        </View>
                     )}
 
                     <Paragraph>
@@ -749,5 +818,24 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         marginHorizontal: 5,
         position: "relative",
+    },
+    contributorsActionContainer: {
+        marginLeft: 30,
+        marginRight: 20,
+        marginVertical: 8,
+        gap: spacing.sm,
+        alignItems: "flex-start",
+    },
+    contributorsError: {
+        marginLeft: 0,
+        marginRight: 0,
+    },
+    contributorsButton: {
+        minHeight: touchTarget.min,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        borderRadius: radius.pill,
+        alignItems: "center",
+        justifyContent: "center",
     },
 });

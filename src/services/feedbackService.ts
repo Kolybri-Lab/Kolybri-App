@@ -15,10 +15,29 @@ const TECH_FIELD_LABELS: Record<string, string> = {
     theme: "🎨 Thème",
 };
 
+const isValidHttpsWebhookUrl = (rawUrl: string): boolean => {
+    if (!rawUrl || !rawUrl.startsWith("https://")) return false;
+    try {
+        return new URL(rawUrl).protocol === "https:";
+    } catch {
+        return false;
+    }
+};
+
+const escapeDiscordCodeBlock = (value: string): string =>
+    String(value ?? "").replace(/```/g, "`\u200b`\u200b`");
+
 export const sendDevReport = async ({
     form,
     type = "feedback",
 }: ReportOptions): Promise<{ success: boolean; message?: string }> => {
+    if (!isValidHttpsWebhookUrl(WEBHOOK_URL)) {
+        return {
+            success: false,
+            message: "Service de retour non configuré ou invalide.",
+        };
+    }
+
     // Anti-spam
     const now = Date.now();
     if (now - lastSentTimestamp < RATE_LIMIT_DELAY_MS) {
@@ -55,8 +74,14 @@ export const sendDevReport = async ({
             .slice(0, 1000);
     }
 
+    const safeTitle = escapeDiscordCodeBlock(form.title);
+    const safeCategory = escapeDiscordCodeBlock(form.category);
+    const safeMessage = escapeDiscordCodeBlock(form.message);
+    const safeFormattedError = escapeDiscordCodeBlock(formattedError);
+
     const payload = {
         username: "Feedback Service",
+        allowed_mentions: { parse: [] },
         avatar_url:
             "https://people.com/thmb/ikAfqWriYr0hk_e1UcST5TfWLeI=/4000x0/filters:no_upscale():max_bytes(150000):strip_icc():focal(749x0:751x2)/peggy-the-dog-Deadpool--Wolverine-world-premiere--205-07222024-3b178eb773654f1b9934c982ebd951b7.jpg", // avatar custom
         embeds: [
@@ -66,26 +91,26 @@ export const sendDevReport = async ({
                         ? "🚨 Erreur / Crash signalé"
                         : "💬 Retour utilisateur",
                 description: `
-                ## 📢 Titre: "${form.title}"
-                ### Catégorie: *${form.category}*\n`,
+                ## 📢 Titre: "${safeTitle}"
+                ### Catégorie: *${safeCategory}*\n`,
                 color: type === "error" ? 0xe74c3c : 0x7c83eb,
                 fields: [
                     {
                         name: "📝 Message",
-                        value: `\`\`\`${form.message}\`\`\``,
+                        value: `\`\`\`${safeMessage}\`\`\``,
                         inline: true,
                     },
 
                     ...Object.entries(form.tech).map(([key, value]) => ({
                         name: TECH_FIELD_LABELS[key] ?? key,
-                        value: String(value),
+                        value: escapeDiscordCodeBlock(String(value)),
                         inline: false,
                     })),
                     ...(type === "error"
                         ? [
                               {
                                   name: "⚠️ Détails de l'erreur",
-                                  value: `\`\`\`\n${formattedError}\n\`\`\``, // bloc of code
+                                  value: `\`\`\`\n${safeFormattedError}\n\`\`\``, // bloc of code
                                   inline: false,
                               },
                           ]

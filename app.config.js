@@ -62,7 +62,7 @@ export default {
     },
     scheme: getScheme(),
     plugins: [
-        "expo-dev-client",
+        ...(IS_DEV ? ["expo-dev-client"] : []),
         ["expo-secure-store", { configureAndroidBackup: false }],
         "expo-font",
         "expo-splash-screen",
@@ -80,6 +80,7 @@ export default {
             "expo-build-properties",
             {
                 android: {
+                    minSdkVersion: 28,
                     enableProguardInReleaseBuilds: true,
                     enableShrinkResourcesInReleaseBuilds: true,
                     extraProguardRules: [

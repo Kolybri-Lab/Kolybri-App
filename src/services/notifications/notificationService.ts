@@ -59,6 +59,8 @@ export async function ensureNotificationChannel(): Promise<void> {
                 {
                     name: KOLYBRI_NOTIFICATION_CHANNEL_NAME,
                     importance: Notifications.AndroidImportance.HIGH,
+                    lockscreenVisibility:
+                        Notifications.AndroidNotificationVisibility.PRIVATE,
                     enableVibrate: true,
                     vibrationPattern: [0, 250, 250, 250],
                     enableLights: true,

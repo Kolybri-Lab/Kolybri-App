@@ -44,6 +44,7 @@ import {
 import dynamicBorderRadius from "@/utils/borderRadius";
 import { htmlToPlainText } from "@/utils/clipboard";
 import { formatFrenchDate, formatShortDate } from "@/utils/date";
+import { openExternalUrl } from "@/utils/url";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { Download, FileText, Pencil, Trash2 } from "lucide-react-native";
@@ -265,6 +266,17 @@ export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
             b: {
                 fontFamily: FONT_FAMILIES.baloo.bold,
                 fontWeight: "normal" as const,
+            },
+        }),
+        []
+    );
+
+    const renderersProps = useMemo(
+        () => ({
+            a: {
+                onPress: (_event: unknown, href: string) => {
+                    openExternalUrl(href);
+                },
             },
         }),
         []
@@ -519,6 +531,7 @@ export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
                                     systemFonts={systemFonts}
                                     baseStyle={baseStyle}
                                     tagsStyles={tagsStyles}
+                                    renderersProps={renderersProps}
                                 />
                             )}
                         </View>
@@ -594,6 +607,7 @@ export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
                                     systemFonts={systemFonts}
                                     baseStyle={baseStyle}
                                     tagsStyles={tagsStyles}
+                                    renderersProps={renderersProps}
                                 />
                             </View>
                         </View>

@@ -15,6 +15,7 @@ import {
     getStoredOwnerUserId,
     isTokenSessionValid,
     readSessionAsync,
+    rotateMmkvEncryptionKey,
     saveSession,
     setStoredOwnerUserId,
     type StoredCredentials,
@@ -109,13 +110,15 @@ export function applyAccountSession({
     }
 }
 
-function wipePersonalData(userId?: number | string | null): void {
+async function wipePersonalData(userId?: number | string | null): Promise<void> {
     useUserStore.getState().reset();
     useCustomDataStore.getState().reset();
     useSubjectStore.getState().reset();
     setStoredOwnerUserId(null);
     clearSecureStorage();
+    clearCacheStorage();
     clearProfilePhotoCache(userId);
+    await rotateMmkvEncryptionKey();
 }
 
 export async function logout({
@@ -127,7 +130,7 @@ export async function logout({
 } = {}): Promise<void> {
     if (inFlightLogout) {
         await inFlightLogout;
-        if (clearPersonalData) wipePersonalData(null);
+        if (clearPersonalData) await wipePersonalData(null);
         return;
     }
 
@@ -144,7 +147,8 @@ export async function logout({
         await clearStoredSession();
         clearCacheStorage();
         clearDocumentCache();
-        if (clearPersonalData) wipePersonalData(userId);
+        clearProfilePhotoCache(userId);
+        if (clearPersonalData) await wipePersonalData(userId);
 
         const {
             unregisterBackgroundNotificationTask,

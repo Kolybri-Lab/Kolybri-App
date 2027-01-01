@@ -7,6 +7,7 @@ import {
     DevSettings,
     ScrollView,
 } from "react-native";
+import * as Updates from "expo-updates";
 import { CopyButton } from "@/components/core";
 import { ErrorMascot } from "@/components/svg";
 import { RotateCcw } from "lucide-react-native";
@@ -18,10 +19,20 @@ export function CrashScreen({
     error?: Error | null;
     onRestart?: () => void;
 }) {
-    const handleRestart = () => {
+    const handleRestart = async () => {
         if (onRestart) {
             onRestart();
-        } else {
+            return;
+        }
+        if (!__DEV__ && Updates.isEnabled) {
+            try {
+                await Updates.reloadAsync();
+                return;
+            } catch {
+                // Fallback below
+            }
+        }
+        if (__DEV__ && typeof DevSettings?.reload === "function") {
             DevSettings.reload();
         }
     };

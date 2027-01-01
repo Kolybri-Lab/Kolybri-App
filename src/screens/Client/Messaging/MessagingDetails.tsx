@@ -24,6 +24,7 @@ import {
 } from "@/themes/tokens";
 import { htmlToPlainText } from "@/utils/clipboard";
 import { formatDate } from "@/utils/date";
+import { openExternalUrl } from "@/utils/url";
 import { memo, type ComponentType, useCallback, useMemo, useState } from "react";
 import {
     ActivityIndicator,
@@ -188,6 +189,17 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
         [colors.text.primary]
     );
 
+    const renderersProps = useMemo(
+        () => ({
+            a: {
+                onPress: (_event: unknown, href: string) => {
+                    openExternalUrl(href);
+                },
+            },
+        }),
+        []
+    );
+
     const MessageHTML = useMemo(
         () => (
             <RenderHTML
@@ -197,9 +209,18 @@ export default function MessagingDetails({ route }: MessagingDetailsProps) {
                 systemFonts={systemFonts}
                 baseStyle={baseStyle}
                 tagsStyles={tagsStyles}
+                renderersProps={renderersProps}
             />
         ),
-        [messageContent?.content, baseStyle, tagsStyles, width, screenX, cardPadH]
+        [
+            messageContent?.content,
+            baseStyle,
+            tagsStyles,
+            renderersProps,
+            width,
+            screenX,
+            cardPadH,
+        ]
     );
 
     const handleOpen = useCallback(

@@ -120,7 +120,7 @@ export default async function fetchApi<T>(
         const userId = requestPayload?.userId ?? useUserStore.getState().profile?.id;
         url =
             url.includes("{USER_ID}") && userId != null
-                ? url.replace("{USER_ID}", String(userId))
+                ? url.replace("{USER_ID}", encodeURIComponent(String(userId)))
                 : url;
 
         if (!silent) {

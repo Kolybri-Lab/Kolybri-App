@@ -35,6 +35,9 @@
             "android": { "buildType": "app-bundle" }
         },
         "github-apk": {
+            "env": {
+                "APP_ENV": "production"
+            },
             "android": { "buildType": "apk" },
             "autoIncrement": true
         }

@@ -1,4 +1,4 @@
-import { Linking } from "react-native";
+import { openExternalUrl } from "@/utils/url";
 import { Text } from "../core";
 
 export default function LinkText({
@@ -11,9 +11,7 @@ export default function LinkText({
     ...props
 }) {
     const openURL = () => {
-        Linking.openURL(href).catch((err) =>
-            console.error("Erreur lors de l'ouverture du lien :", err)
-        );
+        openExternalUrl(href);
     };
 
     return (

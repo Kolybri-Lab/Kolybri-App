@@ -51,6 +51,8 @@ export function initLogger(): void {
         console.log = () => {};
         console.debug = () => {};
         console.info = () => {};
+        console.warn = () => {};
+        console.error = () => {};
     }
 }
 

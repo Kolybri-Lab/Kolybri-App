@@ -4,6 +4,7 @@ import { extractDates } from "../utils/dates";
 import { CorruptedDataError } from "@/services/errorNormalizer";
 import fetchApi from "@/services/fetchApi";
 import { syncHomeworksBaselineFromForeground } from "@/services/notifications/queryNotificationBridge";
+import { ISO_DATE_REGEX } from "@/storage/validation";
 import { FetchApiResponse } from "@/types";
 import {
     validateApiHomeworksDetails,
@@ -104,10 +105,16 @@ export async function homeworksDetails({
     silent?: boolean;
     signal?: AbortSignal;
 }): Promise<{ date: string; disciplines: any[] }> {
+    if (!ISO_DATE_REGEX.test(date)) {
+        throw new CorruptedDataError(`homeworks_invalid_date:${date}`, {
+            feature: "homeworks",
+        });
+    }
+
     const homeworksDetailsResponse = await fetchApi<
         FetchApiResponse<ApiHomeworksDetailsResponse>
     >(
-        `https://api.ecoledirecte.com/v3/Eleves/{USER_ID}/cahierdetexte/${date}.awp?verbe=get&{API_VERSION}`,
+        `https://api.ecoledirecte.com/v3/Eleves/{USER_ID}/cahierdetexte/${encodeURIComponent(date)}.awp?verbe=get&{API_VERSION}`,
         { headers: { "X-Token": token }, method: "POST", silent, signal }
     );
 

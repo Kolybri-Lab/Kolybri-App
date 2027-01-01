@@ -63,6 +63,13 @@ function createMemoryFallback(id: string): MMKV {
     } as unknown as MMKV;
 }
 
+function generateRandomKey(): string {
+    const bytes = Crypto.getRandomBytes(32);
+    let key = "";
+    for (let i = 0; i < 32; i++) key += KEY_ALPHABET[bytes[i] & 63];
+    return key;
+}
+
 function getEncryptionKey(): string | null {
     if (cachedKey) return cachedKey;
     try {
@@ -70,9 +77,7 @@ function getEncryptionKey(): string | null {
         if (existing && existing.length === 32) {
             return (cachedKey = existing);
         }
-        const bytes = Crypto.getRandomBytes(32);
-        let key = "";
-        for (let i = 0; i < 32; i++) key += KEY_ALPHABET[bytes[i] & 63];
+        const key = generateRandomKey();
         SecureStore.setItem(KEY_NAME, key, STORE_OPTS);
         safeDelete(SECURE_ID);
         safeDelete(CACHE_ID);
@@ -167,6 +172,38 @@ export function clearCacheStorage(): void {
 export function clearSecureStorage(): void {
     getSecureStorage().clearAll();
     if (fallbackIds.has(SECURE_ID)) safeDelete(SECURE_ID);
+}
+
+export async function rotateMmkvEncryptionKey(): Promise<void> {
+    cachedKey = null;
+    try {
+        await SecureStore.deleteItemAsync(KEY_NAME, STORE_OPTS);
+    } catch (error) {
+        console.warn("[Storage] Échec de suppression de la clé MMKV :", error);
+    }
+
+    try {
+        const nextKey = generateRandomKey();
+        await SecureStore.setItemAsync(KEY_NAME, nextKey, STORE_OPTS);
+
+        if (secureStorage && !fallbackIds.has(SECURE_ID)) {
+            secureStorage.clearAll();
+            secureStorage.encrypt(nextKey, "AES-256");
+        } else {
+            safeDelete(SECURE_ID);
+        }
+
+        if (cacheStorage && !fallbackIds.has(CACHE_ID)) {
+            cacheStorage.clearAll();
+            cacheStorage.encrypt(nextKey, "AES-256");
+        } else {
+            safeDelete(CACHE_ID);
+        }
+    } catch (error) {
+        console.warn("[Storage] Échec de rotation de la clé MMKV :", error);
+    } finally {
+        cachedKey = null;
+    }
 }
 
 export const getStoredOwnerUserId = (): string | null =>

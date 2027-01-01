@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { DevSettings } from "react-native";
+import * as Updates from "expo-updates";
 import CrashScreen from "@/screens/Crash/CrashScreen";
 import { useErrorStore } from "@/hooks/useErrorStore";
 
@@ -44,10 +45,20 @@ export class ErrorBoundary extends Component<Props, State> {
         );
     }
 
-    private handleRestart = () => {
+    private handleRestart = async () => {
         useErrorStore.getState().clearAll();
         this.setState({ hasError: false, error: null });
-        DevSettings.reload();
+        if (!__DEV__ && Updates.isEnabled) {
+            try {
+                await Updates.reloadAsync();
+                return;
+            } catch {
+                // Fallback below
+            }
+        }
+        if (__DEV__ && typeof DevSettings?.reload === "function") {
+            DevSettings.reload();
+        }
     };
 
     public render() {

@@ -65,9 +65,7 @@ export default function DataAndConfidentialityScreen({ route }) {
     const isLoading = buttonState === BUTTON_STATE.LOADING;
     const isSuccess = buttonState === BUTTON_STATE.SUCCESS;
     const isDisabled = !selectedCustomData || isLoading;
-    const maskedToken = token
-        ? `${token.slice(0, Math.ceil(token.length / 2))}********`
-        : "Non connecté";
+    const sessionStatusLabel = token ? "Session active" : "Aucune session";
 
     return (
         <SettingSectionLayout label={label}>
@@ -218,12 +216,12 @@ export default function DataAndConfidentialityScreen({ route }) {
                         color={colors.text.primary}
                         style={{ paddingHorizontal: spacing.sm }}
                     >
-                        Jeton d'API actuel
+                        État de la session
                     </Text>
                     <Section
                         index={0}
                         totalLength={1}
-                        label={maskedToken}
+                        label={sessionStatusLabel}
                         icon={
                             <Key
                                 fill={withAlpha(colors.text.primary, 0.35)}

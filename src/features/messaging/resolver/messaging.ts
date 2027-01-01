@@ -63,7 +63,7 @@ export async function fetchMessagesRaw({
     const messagingResponse = await fetchApi<
         FetchApiResponse<ApiMessagingResponseData>
     >(
-        `https://api.ecoledirecte.com/v3/eleves/{USER_ID}/messages.awp?force=false&typeRecuperation=${typeOfRecovery}&idClasseur=${binderId}&orderBy=date&order=desc&query=&onlyRead=&page=${page}&itemsPerPage=${itemsPerPage}&getAll=0&verbe=get&{API_VERSION}`,
+        `https://api.ecoledirecte.com/v3/eleves/{USER_ID}/messages.awp?force=false&typeRecuperation=${encodeURIComponent(String(typeOfRecovery))}&idClasseur=${encodeURIComponent(String(binderId))}&orderBy=date&order=desc&query=&onlyRead=&page=${encodeURIComponent(String(page))}&itemsPerPage=${encodeURIComponent(String(itemsPerPage))}&getAll=0&verbe=get&{API_VERSION}`,
         {
             headers: { "X-Token": token },
             method: "POST",
@@ -247,7 +247,7 @@ async function fetchMessageContentRaw(
     signal?: AbortSignal
 ) {
     return await fetchApi<FetchApiResponse<any>>(
-        `https://api.ecoledirecte.com/v3/eleves/{USER_ID}/messages/${messageId}.awp?verbe=get&mode=${formatMode[mode]}&{API_VERSION}`,
+        `https://api.ecoledirecte.com/v3/eleves/{USER_ID}/messages/${encodeURIComponent(String(messageId))}.awp?verbe=get&mode=${encodeURIComponent(formatMode[mode])}&{API_VERSION}`,
         {
             headers: { "X-Token": token },
             method: "POST",

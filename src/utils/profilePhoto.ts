@@ -1,6 +1,19 @@
 import { API } from "@/constants/api/api";
 import { File, Paths } from "expo-file-system";
 
+function isAllowedProfilePhotoUrl(rawUrl: string): boolean {
+    try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol !== "https:") return false;
+        const hostname = parsed.hostname.toLowerCase();
+        return (
+            hostname === "ecoledirecte.com" || hostname.endsWith(".ecoledirecte.com")
+        );
+    } catch {
+        return false;
+    }
+}
+
 export async function cacheProfilePhoto(
     userId: number | string,
     remoteUrl: string,
@@ -11,6 +24,10 @@ export async function cacheProfilePhoto(
     const formattedUrl = remoteUrl.startsWith("//")
         ? `https:${remoteUrl}`
         : remoteUrl;
+
+    if (!isAllowedProfilePhotoUrl(formattedUrl)) {
+        return null;
+    }
 
     const localFile = new File(Paths.cache, `user_${userId}.jpg`);
 

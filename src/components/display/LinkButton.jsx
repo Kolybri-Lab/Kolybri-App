@@ -1,11 +1,9 @@
 import { ExpressivePressable } from "@/components/ui";
-import { Linking } from "react-native";
+import { openExternalUrl } from "@/utils/url";
 
 export default function LinkButton({ url, styles, children }) {
     const openURL = () => {
-        Linking.openURL(url).catch((err) =>
-            console.error("Erreur lors de l'ouverture du lien :", err)
-        );
+        openExternalUrl(url);
     };
 
     return (

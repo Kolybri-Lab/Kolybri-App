@@ -42,10 +42,10 @@ const FEEDBACK_OPT = [
 ];
 
 const DEFAULT_TECH_SHARING = {
-    modelInfo: true,
-    osInfo: true,
-    screenInfo: true,
-    theme: true,
+    modelInfo: false,
+    osInfo: false,
+    screenInfo: false,
+    theme: false,
 };
 
 const MESSAGE_MAX_LENGTH = 500;
