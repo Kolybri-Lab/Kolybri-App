@@ -1,4 +1,4 @@
-import { ScreenStack, Section, Text } from "@/components";
+import { ScreenStack, Section, Switch, Text } from "@/components";
 import {
     Chevron,
     GraduationCap,
@@ -9,7 +9,7 @@ import {
     SafetyShield,
     Star,
 } from "@/components/svg";
-import { ContentFrame, ExpressivePressable } from "@/components/ui";
+import { AppModalCard, ContentFrame, ExpressivePressable } from "@/components/ui";
 import { useSettingsStore } from "@/hooks/useSettingsStore";
 import { useSignIn } from "@/hooks/useSignIn";
 import { useTheme } from "@/hooks/useThemeStore";
@@ -17,14 +17,28 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { routesNames } from "@/router/config/routesNames";
 import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
-import { getTintAlpha, iconSize, radius, spacing } from "@/themes/tokens";
+import {
+    getTintAlpha,
+    iconSize,
+    radius,
+    spacing,
+    touchTarget,
+} from "@/themes/tokens";
 import { isProductionUpdatesChannel } from "@/updates/updateConfig";
 import { useUpdateStore } from "@/updates/useUpdateStore";
 import { useNavigation } from "@react-navigation/native";
 import * as Updates from "expo-updates";
 import { Bell, Download, Palette, SlidersHorizontal, X } from "lucide-react-native";
-import { useEffect } from "react";
-import { ActivityIndicator, Image, ScrollView, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+    ActivityIndicator,
+    Image,
+    Modal,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const ICON_SIZE = 18;
@@ -74,6 +88,32 @@ export default function SettingsScreen({}) {
     const { screenX, headerBtnSize } = useResponsive();
     const tint = getTintAlpha(isDark);
     const navigation = useNavigation();
+    const [logoutModalVisible, setLogoutModalVisible] = useState(false);
+    const [keepPersonalData, setKeepPersonalData] = useState(true);
+    const [isSigningOut, setIsSigningOut] = useState(false);
+
+    const openLogoutModal = () => {
+        setKeepPersonalData(true);
+        setLogoutModalVisible(true);
+    };
+
+    const closeLogoutModal = () => {
+        if (isSigningOut) return;
+        setLogoutModalVisible(false);
+    };
+
+    const handleConfirmSignOut = async () => {
+        if (isSigningOut) return;
+        setIsSigningOut(true);
+        try {
+            await signOut({ clearPersonalData: !keepPersonalData });
+            setLogoutModalVisible(false);
+        } catch (error) {
+            console.warn("Échec lors de la déconnexion :", error);
+        } finally {
+            setIsSigningOut(false);
+        }
+    };
     const profile = useUserStore((state) => state.profile);
     const token = useUserStore((state) => state.token);
     const showProfilePhoto = useSettingsStore(
@@ -498,7 +538,7 @@ export default function SettingsScreen({}) {
                                         fill={colors.text.onBrand}
                                     />
                                 }
-                                onPress={signOut}
+                                onPress={openLogoutModal}
                                 index={0}
                                 totalLength={1}
                                 backgroundColor={withAlpha(
@@ -532,6 +572,194 @@ export default function SettingsScreen({}) {
                     </SafeAreaView>
                 </ContentFrame>
             </ScrollView>
+
+            <Modal
+                visible={logoutModalVisible}
+                transparent
+                animationType="fade"
+                statusBarTranslucent
+                onRequestClose={closeLogoutModal}
+            >
+                <View
+                    style={[
+                        styles.modalBackdrop,
+                        { backgroundColor: colors.background.modal },
+                    ]}
+                >
+                    <Pressable
+                        onPress={closeLogoutModal}
+                        style={StyleSheet.absoluteFill}
+                    />
+                    <AppModalCard>
+                        <View style={{ padding: spacing.lg, gap: spacing.md }}>
+                            <View
+                                style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    gap: spacing.smMd,
+                                }}
+                            >
+                                <View
+                                    style={{
+                                        width: 40,
+                                        height: 40,
+                                        borderRadius: radius.pill,
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        backgroundColor: withAlpha(
+                                            colors.state.warning,
+                                            isDark ? 0.2 : 0.14
+                                        ),
+                                    }}
+                                >
+                                    <Power
+                                        size={iconSize.sm}
+                                        fill={colors.state.warning}
+                                    />
+                                </View>
+                                <View style={{ flex: 1 }}>
+                                    <Text
+                                        preset="title.md"
+                                        emphasized
+                                        color={colors.text.primary}
+                                    >
+                                        Se déconnecter
+                                    </Text>
+                                    <Text
+                                        preset="body.sm"
+                                        color={colors.text.secondary}
+                                    >
+                                        Votre session et votre cache scolaire seront
+                                        effacés.
+                                    </Text>
+                                </View>
+                            </View>
+
+                            <ExpressivePressable
+                                variant="tile"
+                                onPress={() => setKeepPersonalData((prev) => !prev)}
+                                disabled={isSigningOut}
+                                style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    gap: spacing.smMd,
+                                    padding: spacing.md,
+                                    borderRadius: radius.card,
+                                    backgroundColor: colors.surface.raised,
+                                }}
+                            >
+                                <View style={{ flex: 1, gap: spacing.xxs }}>
+                                    <Text
+                                        preset="title.sm"
+                                        emphasized
+                                        color={colors.text.primary}
+                                    >
+                                        Conserver mes données personnalisées
+                                    </Text>
+                                    <Text
+                                        preset="body.sm"
+                                        color={colors.text.secondary}
+                                    >
+                                        Devoirs personnalisés, notes simulées et
+                                        couleurs de matières pour ce compte.
+                                        Supprimées automatiquement si un autre compte
+                                        se connecte.
+                                    </Text>
+                                </View>
+                                <Switch
+                                    value={keepPersonalData}
+                                    onValueChange={setKeepPersonalData}
+                                    disabled={isSigningOut}
+                                />
+                            </ExpressivePressable>
+
+                            {!keepPersonalData && (
+                                <Text
+                                    preset="body.sm"
+                                    color={colors.state.warning}
+                                    style={{ paddingHorizontal: spacing.xs }}
+                                >
+                                    Toutes vos données personnalisées et préférences
+                                    de compte seront définitivement effacées de cet
+                                    appareil.
+                                </Text>
+                            )}
+
+                            <View
+                                style={{
+                                    flexDirection: "row",
+                                    gap: spacing.sm,
+                                    marginTop: spacing.xs,
+                                }}
+                            >
+                                <ExpressivePressable
+                                    variant="button"
+                                    onPress={closeLogoutModal}
+                                    disabled={isSigningOut}
+                                    style={{
+                                        flex: 1,
+                                        minHeight: touchTarget.comfortable,
+                                        borderRadius: radius.pill,
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        paddingHorizontal: spacing.md,
+                                        backgroundColor: colors.surface.raised,
+                                    }}
+                                >
+                                    <Text
+                                        preset="label.lg"
+                                        emphasized
+                                        color={colors.text.primary}
+                                    >
+                                        Annuler
+                                    </Text>
+                                </ExpressivePressable>
+                                <ExpressivePressable
+                                    variant="button"
+                                    onPress={handleConfirmSignOut}
+                                    disabled={isSigningOut}
+                                    style={{
+                                        flex: 1,
+                                        minHeight: touchTarget.comfortable,
+                                        borderRadius: radius.pill,
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        paddingHorizontal: spacing.md,
+                                        backgroundColor: colors.state.warning,
+                                        opacity: isSigningOut ? 0.7 : 1,
+                                    }}
+                                >
+                                    {isSigningOut ? (
+                                        <ActivityIndicator
+                                            size="small"
+                                            color={colors.text.onBrand}
+                                        />
+                                    ) : (
+                                        <Text
+                                            preset="label.lg"
+                                            emphasized
+                                            color={colors.text.onBrand}
+                                        >
+                                            {keepPersonalData
+                                                ? "Se déconnecter"
+                                                : "Tout effacer"}
+                                        </Text>
+                                    )}
+                                </ExpressivePressable>
+                            </View>
+                        </View>
+                    </AppModalCard>
+                </View>
+            </Modal>
         </ScreenStack>
     );
 }
+
+const styles = StyleSheet.create({
+    modalBackdrop: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        padding: spacing.lg,
+    },
+});

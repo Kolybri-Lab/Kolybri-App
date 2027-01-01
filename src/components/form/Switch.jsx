@@ -12,7 +12,12 @@ import Animated, {
     withTiming,
 } from "react-native-reanimated";
 
-export default function Switch({ value, onValueChange, activeColor }) {
+export default function Switch({
+    value,
+    onValueChange,
+    activeColor,
+    disabled = false,
+}) {
     const transitionProgress = useSharedValue(value ? 1 : 0);
     const { colors, isDark } = useTheme();
     const tint = getTintAlpha(isDark);
@@ -49,10 +54,13 @@ export default function Switch({ value, onValueChange, activeColor }) {
             haptic="selection"
             radiusMorph={false}
             hitSlop={spacing.sm}
+            disabled={disabled}
             accessibilityRole="switch"
-            accessibilityState={{ checked: value }}
-            onPress={() => onValueChange(!value)}
-            style={{ borderRadius: radius.pill }}
+            accessibilityState={{ checked: value, disabled }}
+            onPress={() => {
+                if (!disabled) onValueChange(!value);
+            }}
+            style={{ borderRadius: radius.pill, opacity: disabled ? 0.5 : 1 }}
         >
             <Animated.View
                 style={[
