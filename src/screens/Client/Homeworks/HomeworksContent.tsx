@@ -268,7 +268,7 @@ function HomeworkGroups({
 
 export default function HomeworksContent() {
     const navigation = useNavigation<any>();
-    const { colors } = useTheme();
+    const { colors, isDark } = useTheme();
     const { screenX, headerBtnSize, ms } = useResponsive();
     const token = useUserStore((state) => state.token);
 
@@ -549,6 +549,38 @@ export default function HomeworksContent() {
                                     color={colors.brand.primary}
                                 />
                             </View>
+                        ) : pastQuery.isError ? (
+                            <ContentFrame style={styles.centeredState}>
+                                <ErrorMascot size={ms(240)} />
+                                <Text preset="title.lg" emphasized align="center">
+                                    Chargement impossible
+                                </Text>
+                                <Text
+                                    preset="body.md"
+                                    color={colors.text.secondary}
+                                    align="center"
+                                >
+                                    {pastQuery.error?.message ||
+                                        "Vérifie ta connexion et réessaie."}
+                                </Text>
+                                <ExpressivePressable
+                                    variant="button"
+                                    rippleColor={colors.text.onBrand}
+                                    onPress={() => pastQuery.refetchFailed()}
+                                    style={[
+                                        styles.retryBtn,
+                                        { backgroundColor: colors.brand.primary },
+                                    ]}
+                                >
+                                    <Text
+                                        preset="label.lg"
+                                        emphasized
+                                        color={colors.text.onBrand}
+                                    >
+                                        Réessayer
+                                    </Text>
+                                </ExpressivePressable>
+                            </ContentFrame>
                         ) : pastQuery.sortedHwDates.length === 0 ? (
                             <ContentFrame
                                 style={[
@@ -591,6 +623,58 @@ export default function HomeworksContent() {
                                     onLoadMore={handleLoadMorePast}
                                     isLoadingMore={pastQuery.isFetching}
                                 />
+
+                                {pastQuery.hasPartialError && (
+                                    <ContentFrame
+                                        style={{ paddingHorizontal: screenX }}
+                                    >
+                                        <View
+                                            style={[
+                                                styles.partialErrorBanner,
+                                                {
+                                                    backgroundColor: withAlpha(
+                                                        colors.state.warning,
+                                                        isDark ? 0.16 : 0.12
+                                                    ),
+                                                },
+                                            ]}
+                                        >
+                                            <Text
+                                                preset="body.sm"
+                                                color={colors.text.primary}
+                                                style={styles.flexOne}
+                                            >
+                                                {pastQuery.error?.message ||
+                                                    "Certains jours n'ont pas pu être chargés."}
+                                            </Text>
+                                            <ExpressivePressable
+                                                variant="button"
+                                                disabled={pastQuery.isFetching}
+                                                onPress={() =>
+                                                    pastQuery.refetchFailed()
+                                                }
+                                                style={[
+                                                    styles.partialRetryBtn,
+                                                    {
+                                                        backgroundColor:
+                                                            colors.state.warning,
+                                                        opacity: pastQuery.isFetching
+                                                            ? 0.6
+                                                            : 1,
+                                                    },
+                                                ]}
+                                            >
+                                                <Text
+                                                    preset="label.sm"
+                                                    emphasized
+                                                    color={colors.text.onBrand}
+                                                >
+                                                    Réessayer
+                                                </Text>
+                                            </ExpressivePressable>
+                                        </View>
+                                    </ContentFrame>
+                                )}
 
                                 <ContentFrame style={{ paddingHorizontal: screenX }}>
                                     <HomeworkGroups
@@ -721,6 +805,21 @@ const styles = StyleSheet.create({
         minHeight: touchTarget.min,
         paddingHorizontal: spacing.mdLg,
         borderRadius: radius.input,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    partialErrorBanner: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.smMd,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.smMd,
+        borderRadius: radius.card,
+    },
+    partialRetryBtn: {
+        minHeight: touchTarget.min,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.pill,
         alignItems: "center",
         justifyContent: "center",
     },

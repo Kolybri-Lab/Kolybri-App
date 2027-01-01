@@ -22,6 +22,7 @@ export interface FetchHomeworksRawParams {
     signal?: AbortSignal;
     timeoutMs?: number;
     silent?: boolean;
+    skipAuthRefresh?: boolean;
 }
 
 export async function fetchHomeworksRaw({
@@ -30,6 +31,7 @@ export async function fetchHomeworksRaw({
     signal,
     timeoutMs,
     silent,
+    skipAuthRefresh,
 }: FetchHomeworksRawParams): Promise<ApiHomeworksOverviewResponse | null> {
     const homeworksResponse = await fetchApi<
         FetchApiResponse<ApiHomeworksOverviewResponse>
@@ -42,6 +44,7 @@ export async function fetchHomeworksRaw({
             signal,
             timeoutMs,
             silent,
+            skipAuthRefresh,
         }
     );
     if (!homeworksResponse || homeworksResponse.data === undefined) {
@@ -62,17 +65,19 @@ export async function fetchHomeworksRaw({
 
 export default async function homeworksResolver({
     token,
+    signal,
 }: {
     token: string;
+    signal?: AbortSignal;
 }): Promise<ResolvedHomeworks | Record<string, never>> {
-    const homeworks = await fetchHomeworksRaw({ token });
+    const homeworks = await fetchHomeworksRaw({ token, signal });
     if (!homeworks) {
         return {};
     }
     syncHomeworksBaselineFromForeground(homeworks);
     const entries: [string, any][] = await Promise.all(
         Object.entries(homeworks).map(async ([date]) => {
-            const details = await homeworksDetails({ date, token });
+            const details = await homeworksDetails({ date, token, signal });
             const homework = details.disciplines.map((hk) =>
                 createHomework({ ...hk, date })
             );
@@ -92,16 +97,18 @@ export async function homeworksDetails({
     token,
     date,
     silent = false,
+    signal,
 }: {
     token: string;
     date: string;
     silent?: boolean;
+    signal?: AbortSignal;
 }): Promise<{ date: string; disciplines: any[] }> {
     const homeworksDetailsResponse = await fetchApi<
         FetchApiResponse<ApiHomeworksDetailsResponse>
     >(
         `https://api.ecoledirecte.com/v3/Eleves/{USER_ID}/cahierdetexte/${date}.awp?verbe=get&{API_VERSION}`,
-        { headers: { "X-Token": token }, method: "POST", silent }
+        { headers: { "X-Token": token }, method: "POST", silent, signal }
     );
 
     if (!homeworksDetailsResponse || homeworksDetailsResponse.data === undefined) {
@@ -111,6 +118,15 @@ export async function homeworksDetails({
     }
 
     const homeworks = homeworksDetailsResponse.data;
+    if (
+        (Array.isArray(homeworks) && homeworks.length === 0) ||
+        (typeof homeworks === "object" &&
+            homeworks !== null &&
+            !Array.isArray(homeworks) &&
+            Object.keys(homeworks).length === 0)
+    ) {
+        return { date, disciplines: [] };
+    }
     validateApiHomeworksDetails(homeworks);
 
     return {

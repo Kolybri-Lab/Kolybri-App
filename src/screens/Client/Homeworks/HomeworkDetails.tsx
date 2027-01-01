@@ -13,10 +13,7 @@ import {
 } from "@/features/homeworks";
 import { AnimatedToggle, HomeworkModal } from "@/features/homeworks/components";
 import { fetchPastHomeworksDay } from "@/features/homeworks/hooks/usePastHomeworks";
-import {
-    downloadDocument,
-    openDocument,
-} from "@/features/homeworks/utils/documents";
+import { downloadDocument, openDocument } from "@/helpers/documents/documentsHelper";
 import {
     assignUnit,
     createHomework,
@@ -56,7 +53,7 @@ import Animated, {
     useAnimatedScrollHandler,
     useSharedValue,
 } from "react-native-reanimated";
-import RenderHTML, { defaultSystemFonts } from "react-native-render-html";
+import RenderHTML, { defaultSystemFonts } from "@native-html/render";
 
 const systemFonts = [...defaultSystemFonts, ...Object.values(FONT_FAMILIES.baloo)];
 
@@ -187,10 +184,12 @@ export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
             Boolean(homeworksData.date) &&
             Boolean(activeToken),
         staleTime: 1000 * 60 * 10,
-        queryFn: () =>
+        meta: { silent: true },
+        queryFn: ({ signal }) =>
             fetchPastHomeworksDay({
                 token: activeToken!,
                 date: homeworksData.date!,
+                signal,
             }),
     });
 
@@ -309,7 +308,7 @@ export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
 
     const handleOpenDoc = useCallback(
         (rawDoc: RawHomeworkDocument) => {
-            if (isOfflineMode) return;
+            if (isOfflineMode || !token) return;
             const doc = normalizeHomeworkDocument(rawDoc);
             if (!doc.fileId) return;
             void openDocument(doc, token, setProgressById);
@@ -319,7 +318,7 @@ export default function HomeworkDetails({ route }: HomeworkDetailsProps) {
 
     const handleDownloadDoc = useCallback(
         (rawDoc: RawHomeworkDocument) => {
-            if (isOfflineMode) return;
+            if (isOfflineMode || !token) return;
             const doc = normalizeHomeworkDocument(rawDoc);
             if (!doc.fileId) return;
             void downloadDocument(doc, token, setProgressById);

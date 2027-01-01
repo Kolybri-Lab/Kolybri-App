@@ -36,18 +36,25 @@ const updateHomeworkInCache = (
     const currentData = queryClient.getQueryData<ResolvedHomeworks>(
         queryKeys.homeworks(userId)
     );
-    if (!currentData) return;
-
-    const updated = structuredClone(currentData) as ResolvedHomeworks;
-    for (const date of Object.keys(updated)) {
-        if (date === "formatedDates") continue;
-        const dayHomeworks = updated[date];
-        if (Array.isArray(dayHomeworks)) {
-            updated[date] = dayHomeworks.map((hw) =>
-                hw.id === id ? updater(hw) : hw
-            );
+    if (currentData) {
+        let changed = false;
+        const updated: ResolvedHomeworks = { ...currentData };
+        for (const date of Object.keys(currentData)) {
+            if (date === "formatedDates") continue;
+            const dayHomeworks = currentData[date];
+            if (
+                Array.isArray(dayHomeworks) &&
+                dayHomeworks.some((hw) => hw.id === id)
+            ) {
+                changed = true;
+                updated[date] = dayHomeworks.map((hw) =>
+                    hw.id === id ? updater(hw) : hw
+                );
+            }
         }
-        queryClient.setQueryData(queryKeys.homeworks(userId), updated);
+        if (changed) {
+            queryClient.setQueryData(queryKeys.homeworks(userId), updated);
+        }
     }
 
     queryClient.setQueriesData<Homework[]>(
@@ -99,8 +106,11 @@ export function useHomeworks(token?: string | null) {
 
     const query = useQuery<ResolvedHomeworks>({
         queryKey: queryKeys.homeworks(userId),
-        queryFn: () =>
-            homeworksResolver({ token: activeToken! }) as Promise<ResolvedHomeworks>,
+        queryFn: ({ signal }) =>
+            homeworksResolver({
+                token: activeToken!,
+                signal,
+            }) as Promise<ResolvedHomeworks>,
         enabled: isEnabled,
     });
 

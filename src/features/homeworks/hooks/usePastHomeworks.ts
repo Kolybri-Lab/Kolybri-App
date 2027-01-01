@@ -30,16 +30,14 @@ function colorizeHomework(hw: Homework): Homework {
 export async function fetchPastHomeworksDay({
     token,
     date,
+    signal,
 }: {
     token: string;
     date: string;
+    signal?: AbortSignal;
 }): Promise<Homework[]> {
-    try {
-        const details = await homeworksDetails({ token, date, silent: true });
-        return details.disciplines.map((hk) => createHomework({ ...hk, date }));
-    } catch {
-        return [];
-    }
+    const details = await homeworksDetails({ token, date, silent: true, signal });
+    return details.disciplines.map((hk) => createHomework({ ...hk, date }));
 }
 
 export function usePastHomeworks(
@@ -64,7 +62,9 @@ export function usePastHomeworks(
             queryKey: queryKeys.homeworksPastDay(userId, date),
             enabled: isEnabled && enabled && Boolean(activeToken),
             staleTime: PAST_DAY_STALE_TIME,
-            queryFn: () => fetchPastHomeworksDay({ token: activeToken!, date }),
+            meta: { silent: true },
+            queryFn: ({ signal }) =>
+                fetchPastHomeworksDay({ token: activeToken!, date, signal }),
         })),
     });
 
@@ -102,16 +102,34 @@ export function usePastHomeworks(
         officialVersion,
     ]);
 
+    const hasAnyData = sortedHwDates.length > 0;
+    const isFetching = enabled && queries.some((q) => q.isFetching);
     const isLoading =
         enabled &&
         queries.length > 0 &&
-        queries.every((q) => q.data === undefined && q.isLoading);
-    const isFetching = enabled && queries.some((q) => q.isFetching);
+        !hasAnyData &&
+        queries.some((q) => q.data === undefined && q.isLoading);
+    const hasError = enabled && queries.some((q) => q.isError);
+    const isError = hasError && !hasAnyData && !isLoading;
+    const hasPartialError = hasError && hasAnyData;
+    const error = hasError
+        ? ((queries.find((q) => q.isError && q.error)?.error as {
+              message?: string;
+          } | null) ?? null)
+        : null;
 
     const refetch = useCallback(async () => {
         await queryClient.refetchQueries({
             queryKey: queryKeys.homeworksPastRoot(userId),
             type: "active",
+        });
+    }, [queryClient, userId]);
+
+    const refetchFailed = useCallback(async () => {
+        await queryClient.refetchQueries({
+            queryKey: queryKeys.homeworksPastRoot(userId),
+            type: "active",
+            predicate: (query) => query.state.status === "error",
         });
     }, [queryClient, userId]);
 
@@ -121,6 +139,10 @@ export function usePastHomeworks(
         today,
         isLoading,
         isFetching,
+        isError,
+        hasPartialError,
+        error,
         refetch,
+        refetchFailed,
     };
 }
