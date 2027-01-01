@@ -27,6 +27,7 @@ export interface WhatsNewStoreState {
     isClientActive: boolean;
     testItem: WhatsNewItem | null;
     osPermissionGranted: boolean;
+    hasShownAnnouncementThisSession: boolean;
     setHasHydrated: (v: boolean) => void;
     setClientActive: (v: boolean) => void;
     setLastSeenVersion: (version: string) => void;
@@ -34,6 +35,7 @@ export interface WhatsNewStoreState {
     initialize: (version: string, announcementIds: string[]) => void;
     setTestItem: (item: WhatsNewItem | null) => void;
     setOsPermissionGranted: (v: boolean) => void;
+    setHasShownAnnouncementThisSession: (v: boolean) => void;
     reset: () => void;
 }
 
@@ -79,6 +81,7 @@ export const useWhatsNewStore = create<WhatsNewStoreState>()(
             isClientActive: false,
             testItem: null,
             osPermissionGranted: false,
+            hasShownAnnouncementThisSession: false,
             setHasHydrated: (v: boolean) => set({ hasHydrated: v }),
             setClientActive: (isClientActive: boolean) => set({ isClientActive }),
             setLastSeenVersion: (v: string) => set({ lastSeenVersion: v }),
@@ -96,11 +99,14 @@ export const useWhatsNewStore = create<WhatsNewStoreState>()(
             setTestItem: (item) => set({ testItem: item }),
             setOsPermissionGranted: (osPermissionGranted) =>
                 set({ osPermissionGranted }),
+            setHasShownAnnouncementThisSession: (hasShownAnnouncementThisSession) =>
+                set({ hasShownAnnouncementThisSession }),
             reset: () =>
                 set({
                     lastSeenVersion: null,
                     seenAnnouncementIds: [],
                     testItem: null,
+                    hasShownAnnouncementThisSession: false,
                 }),
         }),
         {
@@ -148,6 +154,12 @@ const OFFICIAL_ANNOUNCEMENTS_URL =
 export function useWhatsNew() {
     const seenAnnouncementIds = useWhatsNewStore((s) => s.seenAnnouncementIds);
     const markAnnouncementSeen = useWhatsNewStore((s) => s.markAnnouncementSeen);
+    const hasShownAnnouncementThisSession = useWhatsNewStore(
+        (s) => s.hasShownAnnouncementThisSession
+    );
+    const setHasShownAnnouncementThisSession = useWhatsNewStore(
+        (s) => s.setHasShownAnnouncementThisSession
+    );
     const hasHydrated = useWhatsNewStore((s) => s.hasHydrated);
     const isClientActive = useWhatsNewStore((s) => s.isClientActive);
     const isUpdateModalVisible = useUpdateStore((s) => s.isModalVisible);
@@ -309,7 +321,9 @@ export function useWhatsNew() {
                       .map(({ item: a }) => a)
                 : [];
 
-        const announcement = eligibleAnnouncements[0] ?? null;
+        const announcement = hasShownAnnouncementThisSession
+            ? null
+            : (eligibleAnnouncements[0] ?? null);
 
         if (announcement) return { kind: "announcement", announcement };
 
@@ -339,6 +353,7 @@ export function useWhatsNew() {
         data,
         hasHydrated,
         seenAnnouncementIds,
+        hasShownAnnouncementThisSession,
         currentVersion,
         settled,
         hasPromptedNotifications,
@@ -377,6 +392,7 @@ export function useWhatsNew() {
             return;
         }
         markAnnouncementSeen(item.announcement.id);
+        setHasShownAnnouncementThisSession(true);
     };
     return { item, dismiss, settled, currentVersion };
 }
