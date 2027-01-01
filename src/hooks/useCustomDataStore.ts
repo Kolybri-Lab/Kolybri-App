@@ -1,16 +1,15 @@
 import type { SimulatedGrade } from "@/features/grades";
 import type { Homework } from "@/features/homeworks";
 import {
-    createMMKVStorage,
+    createZustandStorage,
+    getSecureStorage,
     ISO_DATE_REGEX,
     isPlainObject,
-    type StorageStatus,
-} from "@/utils/mmkvStorage";
+} from "@/storage";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-const { storage: mmkvStorage, consumeCorruptedFlag } =
-    createMMKVStorage("custom-data-store");
+const mmkvStorage = createZustandStorage(getSecureStorage());
 
 function isValidCustomHomework(item: unknown): item is Homework {
     if (!isPlainObject(item)) return false;
@@ -52,7 +51,6 @@ function isValidSimulatedGrade(item: unknown): item is SimulatedGrade {
 interface CustomDataState {
     customHomeworks: Homework[];
     simulatedGrades: SimulatedGrade[];
-    storageStatus: StorageStatus;
 
     addCustomHomework: (homework: Homework) => void;
     updateCustomHomework: (id: number, updates: Partial<Homework>) => void;
@@ -73,7 +71,6 @@ export const useCustomDataStore = create<CustomDataState>()(
         (set, get) => ({
             customHomeworks: [] as Homework[],
             simulatedGrades: [] as SimulatedGrade[],
-            storageStatus: "ok",
 
             addCustomHomework: (homework) =>
                 set((state) => ({
@@ -146,7 +143,6 @@ export const useCustomDataStore = create<CustomDataState>()(
                 set({
                     customHomeworks: [],
                     simulatedGrades: [],
-                    storageStatus: "ok",
                 }),
         }),
         {
@@ -159,46 +155,24 @@ export const useCustomDataStore = create<CustomDataState>()(
                 simulatedGrades: state?.simulatedGrades,
             }),
             merge: (persistedState: unknown, currentState) => {
-                const rawJsonCorrupted = consumeCorruptedFlag();
                 if (!isPlainObject(persistedState)) {
-                    return {
-                        ...currentState,
-                        storageStatus:
-                            rawJsonCorrupted || persistedState != null
-                                ? "corrupted"
-                                : "ok",
-                    };
+                    return currentState;
                 }
-
-                let status: StorageStatus = "ok";
 
                 const rawHomeworks = persistedState.customHomeworks;
-                let customHomeworks: Homework[] = [];
-                if (Array.isArray(rawHomeworks)) {
-                    customHomeworks = rawHomeworks.filter(isValidCustomHomework);
-                    if (customHomeworks.length !== rawHomeworks.length) {
-                        status = "recovered";
-                    }
-                } else if (rawHomeworks !== undefined) {
-                    status = "recovered";
-                }
+                const customHomeworks = Array.isArray(rawHomeworks)
+                    ? rawHomeworks.filter(isValidCustomHomework)
+                    : [];
 
                 const rawGrades = persistedState.simulatedGrades;
-                let simulatedGrades: SimulatedGrade[] = [];
-                if (Array.isArray(rawGrades)) {
-                    simulatedGrades = rawGrades.filter(isValidSimulatedGrade);
-                    if (simulatedGrades.length !== rawGrades.length) {
-                        status = "recovered";
-                    }
-                } else if (rawGrades !== undefined) {
-                    status = "recovered";
-                }
+                const simulatedGrades = Array.isArray(rawGrades)
+                    ? rawGrades.filter(isValidSimulatedGrade)
+                    : [];
 
                 return {
                     ...currentState,
                     customHomeworks,
                     simulatedGrades,
-                    storageStatus: status,
                 };
             },
         }

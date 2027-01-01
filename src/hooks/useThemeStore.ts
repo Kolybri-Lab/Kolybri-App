@@ -1,17 +1,11 @@
+import { createZustandStorage, getPlainStorage } from "@/storage";
 import { THEMES_ASSOCIATIONS } from "@/themes/themes";
 import { Appearance } from "react-native";
-import { createMMKV } from "react-native-mmkv";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import type { AppTheme, AppThemeConfig } from "../types";
 
-const storage = createMMKV({ id: "theme-store" });
-
-const mmkvStorage = createJSONStorage(() => ({
-    getItem: (key) => storage.getString(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
-    removeItem: (key) => storage.remove(key),
-}));
+const mmkvStorage = createZustandStorage(getPlainStorage("theme-store"));
 
 interface ThemeState {
     themeMode: AppTheme;

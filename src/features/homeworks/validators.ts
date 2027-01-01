@@ -1,5 +1,5 @@
 import { CorruptedDataError } from "@/services/errorNormalizer";
-import { ISO_DATE_REGEX, isPlainObject } from "@/utils/mmkvStorage";
+import { ISO_DATE_REGEX, isPlainObject } from "@/storage/validation";
 import type {
     ApiHomeworksDetailsResponse,
     ApiHomeworksOverviewResponse,

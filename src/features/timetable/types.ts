@@ -92,6 +92,7 @@ export interface Week {
 export interface TimetableResolverParams {
     mondayDate: string; // YYYY-MM-DD
     token?: string;
+    signal?: AbortSignal;
 }
 
 export type TimelineItem =

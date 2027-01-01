@@ -45,6 +45,7 @@ export interface FetchGradesRawParams {
     signal?: AbortSignal;
     timeoutMs?: number;
     silent?: boolean;
+    skipAuthRefresh?: boolean;
 }
 
 export async function fetchGradesRaw({
@@ -53,6 +54,7 @@ export async function fetchGradesRaw({
     signal,
     timeoutMs,
     silent,
+    skipAuthRefresh,
 }: FetchGradesRawParams): Promise<ApiGradesResponse | null> {
     const gradesResponse = await fetchApi<FetchApiResponse<ApiGradesResponse>>(
         "https://api.ecoledirecte.com/v3/eleves/{USER_ID}/notes.awp?verbe=get&{API_VERSION}",
@@ -66,6 +68,7 @@ export async function fetchGradesRaw({
             signal,
             timeoutMs,
             silent,
+            skipAuthRefresh,
         }
     );
     if (!gradesResponse || gradesResponse.data === undefined) {

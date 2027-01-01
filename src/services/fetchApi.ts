@@ -1,4 +1,5 @@
 import { API } from "@/constants/api/api";
+import { useAuthStore } from "@/hooks/useAuthStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { logger } from "@/utils/logger";
 import { fetch } from "expo/fetch";
@@ -13,15 +14,22 @@ export interface FetchApiRequestPayload {
     timeoutMs?: number;
     userId?: string | number;
     silent?: boolean;
+    skipAuthRefresh?: boolean;
+    _hasRetriedLatestToken?: boolean;
+    _hasRetriedAuth?: boolean;
 }
 
 export default async function fetchApi<T>(
     url: string,
     requestPayload?: FetchApiRequestPayload
 ): Promise<T> {
+    const originalUrl = url;
     const reqMethod = requestPayload?.method || "GET";
     const startTime = Date.now();
     const silent = Boolean(requestPayload?.silent);
+    const isAuthEndpoint =
+        originalUrl.includes("/login.awp") ||
+        originalUrl.includes("/doubleauth.awp");
 
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController | undefined;
@@ -42,10 +50,18 @@ export default async function fetchApi<T>(
         }
 
         const defaultHeaders = {
-            "User-Agent": `Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0`,
+            "User-Agent": API.USER_AGENT,
         };
 
         const isLogin = url.includes("/login.awp");
+
+        const encodeLoginBody = (json: string) =>
+            json
+                .replace(/%/g, "%25")
+                .replace(/&/g, "%26")
+                .replace(/\+/g, "%2B")
+                .replace(/=/g, "%3D")
+                .replace(/#/g, "%23");
 
         const buildBody = (payload: any) => {
             if (reqMethod === "GET") return null;
@@ -53,8 +69,10 @@ export default async function fetchApi<T>(
 
             const json = JSON.stringify(payload);
 
+            // Preserve raw JSON punctuation on /login.awp while escaping
+            // form-urlencoded metacharacters (% first to avoid double-encoding).
             return isLogin
-                ? `data=${json.replace(/&/g, "%26")}` // idk why but work, we may need to add filters in the future.
+                ? `data=${encodeLoginBody(json)}`
                 : `data=${encodeURIComponent(json)}`;
         };
 
@@ -112,6 +130,9 @@ export default async function fetchApi<T>(
         try {
             apiResponse = await fetch(url, requestConfig as any);
         } catch (fetchError: any) {
+            if (requestPayload?.signal?.aborted) {
+                throw fetchError;
+            }
             throw {
                 isNetworkError: true,
                 message: fetchError?.message || "Connexion Internet interrompue",
@@ -163,6 +184,9 @@ export default async function fetchApi<T>(
             responseHeaders: (apiResponse.headers as any)?.map,
         } as T;
     } catch (error: any) {
+        if (requestPayload?.signal?.aborted) {
+            throw error;
+        }
         const duration = Date.now() - startTime;
         if (!silent) {
             logger.log(
@@ -177,6 +201,105 @@ export default async function fetchApi<T>(
         const normalizedError = normalizedTarget.type
             ? normalizedTarget
             : errorNormalizer(normalizedTarget);
+
+        const isSessionExpired =
+            normalizedError?.code === 520 || normalizedError?.code === 525;
+        const currentToken =
+            requestPayload?.headers?.["X-Token"] || useUserStore.getState().token;
+
+        if (
+            isSessionExpired &&
+            !isAuthEndpoint &&
+            !requestPayload?.skipAuthRefresh &&
+            !requestPayload?._hasRetriedAuth &&
+            !requestPayload?.signal?.aborted &&
+            useAuthStore.getState().isAuthenticated &&
+            currentToken !== "guest_token"
+        ) {
+            const sentToken = requestPayload?.headers?.["X-Token"];
+            const latestToken = useUserStore.getState().token;
+            if (
+                !requestPayload?._hasRetriedLatestToken &&
+                sentToken &&
+                latestToken &&
+                latestToken !== sentToken &&
+                latestToken !== "guest_token"
+            ) {
+                return await fetchApi<T>(originalUrl, {
+                    ...requestPayload,
+                    headers: {
+                        ...requestPayload?.headers,
+                        "X-Token": latestToken,
+                    },
+                    _hasRetriedLatestToken: true,
+                });
+            }
+
+            const {
+                forceRefreshTokenHeadless,
+                getSessionEpoch,
+                softLogoutExpiredSession,
+            } = require("./auth/sessionManager");
+            const refreshEpoch = getSessionEpoch();
+            const refreshed = await forceRefreshTokenHeadless({
+                timeoutMs: requestPayload?.timeoutMs ?? 15000,
+            });
+
+            if (
+                refreshed?.status === "cancelled" ||
+                getSessionEpoch() !== refreshEpoch ||
+                requestPayload?.signal?.aborted ||
+                !useAuthStore.getState().isAuthenticated
+            ) {
+                throw normalizedError || normalizedTarget;
+            }
+
+            if (refreshed?.status === "ok" && refreshed.token) {
+                return await fetchApi<T>(originalUrl, {
+                    ...requestPayload,
+                    headers: {
+                        ...requestPayload?.headers,
+                        "X-Token": refreshed.token,
+                    },
+                    _hasRetriedAuth: true,
+                });
+            }
+
+            if (refreshed?.status === "network_error") {
+                const refreshError =
+                    (refreshed.error && errorNormalizer(refreshed.error)) ||
+                    errorNormalizer({
+                        isNetworkError: true,
+                        message: "Connexion Internet interrompue",
+                        originalError: refreshed.error,
+                    });
+                if (!silent) {
+                    console.warn(
+                        "Erreur lors du rafraîchissement de session dans fetchApi :",
+                        refreshError
+                    );
+                }
+                throw refreshError;
+            }
+
+            if (
+                refreshed?.status === "auth_required" ||
+                refreshed?.status === "no_credentials"
+            ) {
+                if (useAuthStore.getState().isAuthenticated) {
+                    await softLogoutExpiredSession();
+                }
+                const authError = {
+                    ...(normalizedError || normalizedTarget),
+                    refreshStatus: refreshed.status,
+                };
+                if (!silent) {
+                    console.warn("Erreur capturée dans fetchApi :", authError);
+                }
+                throw authError;
+            }
+        }
+
         if (!silent) {
             console.warn(
                 "Erreur capturée dans fetchApi :",

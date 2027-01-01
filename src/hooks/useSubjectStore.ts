@@ -1,16 +1,11 @@
 import { generateSubjectColor } from "@/themes/color";
-import {
-    createMMKVStorage,
-    isPlainObject,
-    type StorageStatus,
-} from "@/utils/mmkvStorage";
+import { createZustandStorage, getSecureStorage, isPlainObject } from "@/storage";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { OfficialSubject, SubjectColor } from "../types";
 import { useThemeStore } from "./useThemeStore";
 
-const { storage: mmkvStorage, consumeCorruptedFlag } =
-    createMMKVStorage("subject-store");
+const mmkvStorage = createZustandStorage(getSecureStorage());
 
 function isValidOfficialSubject(value: unknown): value is OfficialSubject {
     if (!isPlainObject(value)) return false;
@@ -42,7 +37,6 @@ interface SubjectStoreState {
     subjects: Record<string, OfficialSubject>;
     nextIndex: number;
     officialVersion: number;
-    storageStatus: StorageStatus;
     // Warning: Updates store state, do not call inside render methods!
     registerSubject: (input: RegisterSubjectInput) => string;
     getSubject: (code?: string) => OfficialSubject | undefined;
@@ -60,7 +54,6 @@ export const useSubjectStore = create<SubjectStoreState>()(
             subjects: {},
             nextIndex: 0,
             officialVersion: 0,
-            storageStatus: "ok",
 
             registerSubject: ({ code, name, teachers }): string => {
                 const key = code?.trim();
@@ -181,7 +174,12 @@ export const useSubjectStore = create<SubjectStoreState>()(
                     };
                 }),
 
-            reset: () => set({ subjects: {}, nextIndex: 0 }),
+            reset: () =>
+                set((state) => ({
+                    subjects: {},
+                    nextIndex: 0,
+                    officialVersion: state.officialVersion + 1,
+                })),
         }),
         {
             name: "subject-store",
@@ -193,32 +191,19 @@ export const useSubjectStore = create<SubjectStoreState>()(
                 nextIndex: state.nextIndex,
             }),
             merge: (persistedState: unknown, currentState) => {
-                const rawJsonCorrupted = consumeCorruptedFlag();
                 if (!isPlainObject(persistedState)) {
-                    return {
-                        ...currentState,
-                        storageStatus:
-                            rawJsonCorrupted || persistedState != null
-                                ? "corrupted"
-                                : "ok",
-                    };
+                    return currentState;
                 }
 
-                let status: StorageStatus = "ok";
                 const subjects: Record<string, OfficialSubject> = {};
-
                 if (isPlainObject(persistedState.subjects)) {
                     for (const [key, value] of Object.entries(
                         persistedState.subjects
                     )) {
                         if (isValidOfficialSubject(value)) {
                             subjects[key] = value;
-                        } else {
-                            status = "recovered";
                         }
                     }
-                } else if (persistedState.subjects !== undefined) {
-                    status = "recovered";
                 }
 
                 const nextIndex =
@@ -231,7 +216,6 @@ export const useSubjectStore = create<SubjectStoreState>()(
                     ...currentState,
                     subjects,
                     nextIndex,
-                    storageStatus: status,
                 };
             },
         }

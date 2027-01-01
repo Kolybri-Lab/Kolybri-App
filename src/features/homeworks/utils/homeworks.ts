@@ -8,7 +8,15 @@ import type {
 } from "@/features/homeworks/types";
 import { formatDate, formatFrenchDate } from "@/utils/date";
 import base64Handler from "@/utils/handleBase64";
-import MD5 from "crypto-js/md5";
+
+function hashStringFnv1a(input: string): string {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < input.length; i++) {
+        hash ^= input.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+    }
+    return (hash >>> 0).toString(16).padStart(8, "0");
+}
 
 export const DEFAULT_EMPTY_SESSION_BASE64 =
     "PHA+Vm91cyBuJ2F2ZXogcGFzIGRlIGNvbnRlbnUgZGUgc8OpYW5jZTwvcD4=";
@@ -145,15 +153,15 @@ export function buildCustomHomework({
     isEvaluation,
 }: BuildCustomHomeworkParams): Homework {
     const trimmed = content.trim();
-    const md5Key = MD5(
+    const hashKey = hashStringFnv1a(
         JSON.stringify({
             disciplineCode: discipline.code ?? discipline.name,
             date,
             content: trimmed,
             isEvaluation: Boolean(isEvaluation),
         })
-    ).toString();
-    const id = existingId ?? hashToNumberInRange(14000, 19998, md5Key);
+    );
+    const id = existingId ?? hashToNumberInRange(14000, 19998, hashKey);
 
     return createHomework({
         id,
@@ -171,7 +179,7 @@ export function buildCustomHomework({
             content: trimmed,
             joinedDocuments: [],
         },
-        customHomeworkMd5Key: md5Key,
+        customHomeworkMd5Key: hashKey,
     });
 }
 

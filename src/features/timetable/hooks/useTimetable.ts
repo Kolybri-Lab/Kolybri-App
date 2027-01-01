@@ -82,10 +82,11 @@ export function useTimetable(token?: string | null, selectedDate?: string) {
     const queries = useQueries({
         queries: weekMondays.map((mondayDate) => ({
             queryKey: queryKeys.timetableWeek(activeUserId, mondayDate),
-            queryFn: () =>
+            queryFn: ({ signal }) =>
                 timetableResolver({
                     mondayDate,
                     token: activeToken ?? undefined,
+                    signal,
                 }) as Promise<Week[]>,
             enabled: isEnabled,
         })),

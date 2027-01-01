@@ -1,6 +1,14 @@
 import { API } from "@/constants/api/api";
+import { useAuthStore } from "@/hooks/useAuthStore";
+import { useUserStore } from "@/hooks/useUserStore";
+import {
+    forceRefreshTokenHeadless,
+    getSessionEpoch,
+    softLogoutExpiredSession,
+} from "@/services/auth";
+import { getDocumentCacheFile, sanitizeFileName } from "@/storage";
 import { logger } from "@/utils/logger";
-import { Directory, File, Paths } from "expo-file-system";
+import { Directory } from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
 import { fetch } from "expo/fetch";
 import { Alert } from "react-native";
@@ -31,20 +39,37 @@ const getMimeType = (fileName: string): string => {
     return MIME_TYPES[ext] ?? "application/octet-stream";
 };
 
+class SilentAuthAbortError extends Error {
+    constructor() {
+        super("Session interrompue");
+        this.name = "SilentAuthAbortError";
+    }
+}
+
+const getFirstNonWhitespaceByte = (bytes: Uint8Array): number => {
+    for (let i = 0; i < Math.min(bytes.length, 32); i++) {
+        const b = bytes[i];
+        if (b !== 0x20 && b !== 0x09 && b !== 0x0a && b !== 0x0d) return b;
+    }
+    return -1;
+};
+
 const fetchAndConvertToBase64 = async (
     fileId: string | number,
     fileType: string,
     userAccesToken: string,
-    onProgress: (progress: number) => void
+    onProgress: (progress: number) => void,
+    hasRetriedAuth = false
 ): Promise<string> => {
-    const url = `https://api.ecoledirecte.com/v3/telechargement.awp?verbe=get&fichierId=${fileId}&leTypeDeFichier=${fileType}&v=${API.API_VERSION}`;
+    const url = `https://api.ecoledirecte.com/v3/telechargement.awp?verbe=get&fichierId=${encodeURIComponent(String(fileId))}&leTypeDeFichier=${encodeURIComponent(fileType)}&v=${API.API_VERSION}`;
+    const activeToken = useUserStore.getState().token || userAccesToken;
     logger.log(`[FETCH] POST ${url}`);
     const response = await fetch(url, {
         method: "POST",
         headers: {
             "Content-Type": "application/x-www-form-urlencoded",
             "User-Agent": API.USER_AGENT,
-            "X-Token": userAccesToken,
+            "X-Token": activeToken,
         },
         body: `data=${JSON.stringify({ forceDownload: 0 })}`,
     });
@@ -54,9 +79,70 @@ const fetchAndConvertToBase64 = async (
     onProgress(40);
 
     const arrayBuffer = await response.arrayBuffer();
+    const uint8Array = new Uint8Array(arrayBuffer);
+
+    const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+    const looksLikeJson =
+        contentType.includes("application/json") ||
+        getFirstNonWhitespaceByte(uint8Array) === 0x7b;
+
+    if (looksLikeJson && uint8Array.byteLength < 8192) {
+        let rawText = "";
+        if (typeof TextDecoder !== "undefined") {
+            rawText = new TextDecoder("utf-8").decode(uint8Array);
+        } else {
+            for (let i = 0; i < uint8Array.length; i++) {
+                rawText += String.fromCharCode(uint8Array[i]);
+            }
+        }
+        let jsonPayload: any = null;
+        try {
+            jsonPayload = JSON.parse(rawText);
+        } catch {
+            // Pas un JSON d'erreur ED : laisser passer le contenu binaire
+        }
+        const code = jsonPayload?.code;
+        if (typeof code === "number" && code !== 200) {
+            if (
+                (code === 520 || code === 525) &&
+                !hasRetriedAuth &&
+                activeToken !== "guest_token" &&
+                useAuthStore.getState().isAuthenticated
+            ) {
+                const epoch = getSessionEpoch();
+                const refreshed = await forceRefreshTokenHeadless();
+                if (
+                    refreshed.status === "cancelled" ||
+                    getSessionEpoch() !== epoch ||
+                    !useAuthStore.getState().isAuthenticated
+                ) {
+                    throw new SilentAuthAbortError();
+                }
+                if (refreshed.status === "ok" && refreshed.token) {
+                    return await fetchAndConvertToBase64(
+                        fileId,
+                        fileType,
+                        refreshed.token,
+                        onProgress,
+                        true
+                    );
+                }
+                if (
+                    refreshed.status === "auth_required" ||
+                    refreshed.status === "no_credentials"
+                ) {
+                    await softLogoutExpiredSession();
+                    throw new SilentAuthAbortError();
+                }
+            }
+            throw new Error(
+                jsonPayload?.message || `Erreur téléchargement (code ${code})`
+            );
+        }
+    }
+
     onProgress(60);
 
-    const uint8Array = new Uint8Array(arrayBuffer);
     let binary = "";
     const chunkSize = 8192;
     const total = uint8Array.length;
@@ -78,7 +164,7 @@ export const openDocument = async (
     const { fileName, fileType, fileId } = file;
 
     setDownloadProgress((prev) => ({ ...prev, [fileId]: 0 }));
-    const tempFile = new File(Paths.cache, fileName);
+    const tempFile = getDocumentCacheFile(fileName);
 
     try {
         if (tempFile.exists) tempFile.delete();
@@ -116,13 +202,15 @@ export const openDocument = async (
         });
         return { sucess: true, message: "" };
     } catch (error) {
-        console.error("Erreur :", error);
         setDownloadProgress((prev) => {
             const next = { ...prev };
             delete next[fileId];
             return next;
         });
-        Alert.alert("Erreur", "Impossible de télécharger le fichier.");
+        if (!(error instanceof SilentAuthAbortError)) {
+            console.error("Erreur :", error);
+            Alert.alert("Erreur", "Impossible de télécharger le fichier.");
+        }
         return { sucess: false, message: error };
     }
 };
@@ -135,11 +223,8 @@ export const downloadDocument = async (
     const { fileName, fileType, fileId } = file;
 
     setDownloadProgress((prev) => ({ ...prev, [fileId]: 0 }));
-    const tempFile = new File(Paths.cache, fileName);
 
     try {
-        if (tempFile.exists) tempFile.delete();
-
         setDownloadProgress((prev) => ({ ...prev, [fileId]: 10 }));
 
         const base64 = await fetchAndConvertToBase64(
@@ -156,7 +241,8 @@ export const downloadDocument = async (
             "content://com.android.externalstorage.documents/tree/primary%3ADownload"
         );
 
-        const destFile = directory.createFile(fileName, getMimeType(fileName));
+        const safeName = sanitizeFileName(fileName);
+        const destFile = directory.createFile(safeName, getMimeType(safeName));
         await destFile.write(base64, { encoding: "base64" });
 
         setDownloadProgress((prev) => ({ ...prev, [fileId]: 100 }));
@@ -176,7 +262,9 @@ export const downloadDocument = async (
             delete next[fileId];
             return next;
         });
-        Alert.alert("Erreur", "Impossible de télécharger le fichier.");
+        if (!(error instanceof SilentAuthAbortError)) {
+            Alert.alert("Erreur", "Impossible de télécharger le fichier.");
+        }
         return { sucess: false, message: error };
     }
 };

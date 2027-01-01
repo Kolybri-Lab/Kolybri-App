@@ -8,13 +8,8 @@ import ErrorBoundary from "@/components/error/ErrorBoundary";
 import ErrorToast from "@/components/error/ErrorToast";
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useActiveThemeMode, useTheme } from "@/hooks/useThemeStore";
-import { useUserStore } from "@/hooks/useUserStore";
 import SplashScreen from "@/screens/Splash/SplashScreen";
-import authService from "@/services/login/authService";
-import {
-    tryLoginWithStoredCreds,
-    tryRestoreToken,
-} from "@/services/login/tools/bootstrapAsync";
+import { bootstrapSession } from "@/services/auth";
 import { toNavigationTheme } from "@/themes/navigation";
 import { linking } from "./config/routesNames";
 import Auth from "./display/auth/Auth";
@@ -32,50 +27,7 @@ export default function AuthNavigator() {
     const isBooting = useAuthStore((state) => state.isBooting);
 
     useEffect(() => {
-        const bootstrapAsync = async () => {
-            try {
-                const credentials = await authService.restoreCredentials();
-                const hasCipher = Boolean(credentials?.cipherText);
-                const hasLoginCreds = Boolean(credentials?.password);
-                const cachedProfile = useUserStore.getState().profile;
-
-                if (hasCipher) {
-                    const success = await tryLoginWithStoredCreds({
-                        cipherText: credentials.cipherText,
-                    });
-                    if (success) return;
-                }
-
-                if (hasLoginCreds || cachedProfile) {
-                    if (cachedProfile && !useUserStore.getState().profile) {
-                        useUserStore.getState().setProfile(cachedProfile);
-                    }
-                    useAuthStore.getState().setAuthenticated(true);
-                    useAuthStore.getState().setBooting(false);
-
-                    if (hasLoginCreds) {
-                        tryRestoreToken({
-                            credentialsPassword: credentials.password,
-                        }).catch((err: unknown) => {
-                            console.warn(
-                                "Échec du rafraîchissement du token en arrière-plan :",
-                                err
-                            );
-                        });
-                    }
-                    return;
-                }
-
-                useAuthStore.getState().setAuthenticated(false);
-                useAuthStore.getState().setBooting(false);
-            } catch (error) {
-                console.error("ERROR IN BOOTSTRAPASYNC", error);
-                useAuthStore.getState().setAuthenticated(false);
-                useAuthStore.getState().setBooting(false);
-            }
-        };
-
-        bootstrapAsync();
+        bootstrapSession();
     }, []);
 
     const theme = useTheme();

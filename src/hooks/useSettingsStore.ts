@@ -1,8 +1,4 @@
-import {
-    createMMKVStorage,
-    isPlainObject,
-    type StorageStatus,
-} from "@/utils/mmkvStorage";
+import { createZustandStorage, getPlainStorage, isPlainObject } from "@/storage";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -53,8 +49,7 @@ export interface NotificationSettings {
     lastSyncAt: string | null;
 }
 
-const { storage: mmkvStorage, consumeCorruptedFlag } =
-    createMMKVStorage("settings-store");
+const mmkvStorage = createZustandStorage(getPlainStorage("settings-store"));
 
 interface AccountSettings {
     account: Record<string, never>;
@@ -83,7 +78,6 @@ interface SettingsStoreActions {
 
 interface HydrationState {
     hasHydrated: boolean;
-    storageStatus: StorageStatus;
     setHasHydrated: (value: boolean) => void;
 }
 
@@ -149,7 +143,6 @@ export const useSettingsStore = create<SettingsStore>()(
                 })),
 
             hasHydrated: false,
-            storageStatus: "ok" as StorageStatus,
             setHasHydrated: (value) => set({ hasHydrated: value }),
         }),
         {
@@ -166,15 +159,8 @@ export const useSettingsStore = create<SettingsStore>()(
                 notifications: s.notifications,
             }),
             merge: (persistedState: unknown, currentState) => {
-                const rawJsonCorrupted = consumeCorruptedFlag();
                 if (!isPlainObject(persistedState)) {
-                    return {
-                        ...currentState,
-                        storageStatus:
-                            rawJsonCorrupted || persistedState != null
-                                ? "corrupted"
-                                : "ok",
-                    };
+                    return currentState;
                 }
 
                 const rawNotifs = isPlainObject(persistedState.notifications)
@@ -211,7 +197,6 @@ export const useSettingsStore = create<SettingsStore>()(
                                 : DEFAULT_INTERVAL_MINUTES
                         ),
                     },
-                    storageStatus: "ok" as StorageStatus,
                 };
             },
             onRehydrateStorage: () => (state) => {

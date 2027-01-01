@@ -63,7 +63,7 @@ export default {
     scheme: getScheme(),
     plugins: [
         "expo-dev-client",
-        "expo-secure-store",
+        ["expo-secure-store", { configureAndroidBackup: false }],
         "expo-font",
         "expo-splash-screen",
         "@react-native-community/datetimepicker",
@@ -75,6 +75,7 @@ export default {
             },
         ],
         "expo-background-task",
+        "./plugins/withAllowBackupFalse",
         [
             "expo-build-properties",
             {

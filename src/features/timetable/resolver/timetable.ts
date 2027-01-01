@@ -20,6 +20,7 @@ export interface FetchTimetableRawParams {
     signal?: AbortSignal;
     timeoutMs?: number;
     silent?: boolean;
+    skipAuthRefresh?: boolean;
 }
 
 export async function fetchTimetableRaw({
@@ -31,6 +32,7 @@ export async function fetchTimetableRaw({
     signal,
     timeoutMs,
     silent,
+    skipAuthRefresh,
 }: FetchTimetableRawParams): Promise<ApiTimetableEntry[] | null> {
     const timetableResponse = await fetchApi<FetchApiResponse<ApiTimetableEntry[]>>(
         `https://api.ecoledirecte.com/v3/E/{USER_ID}/emploidutemps.awp?verbe=get&{API_VERSION}`,
@@ -46,6 +48,7 @@ export async function fetchTimetableRaw({
             signal,
             timeoutMs,
             silent,
+            skipAuthRefresh,
         }
     );
 
@@ -64,6 +67,7 @@ export async function fetchTimetableRaw({
 export default async function timetableResolver({
     mondayDate,
     token,
+    signal,
 }: TimetableResolverParams): Promise<Week[]> {
     const requestedMonday = dayjs(mondayDate)
         .startOf("isoWeek")
@@ -77,6 +81,7 @@ export default async function timetableResolver({
         dateDebut: requestedMonday,
         dateFin: requestedSunday,
         avecTrous: true,
+        signal,
     });
 
     if (!rawEntries) {

@@ -41,13 +41,14 @@ export function useMessaging(
 
     const query = useInfiniteQuery<ResolvedMessaging>({
         queryKey: queryKeys.messaging(userId, typeOfRecovery, binderId),
-        queryFn: ({ pageParam = 0 }) =>
+        queryFn: ({ pageParam = 0, signal }) =>
             messagingResolver({
                 token: activeToken!,
                 page: pageParam as number,
                 itemsPerPage,
                 typeOfRecovery,
                 binderId,
+                signal,
             }) as Promise<ResolvedMessaging>,
         initialPageParam: 0,
         getNextPageParam: (lastPage, allPages) => {
@@ -167,11 +168,12 @@ export function useMessageContent(
 
     const query = useQuery<MessageContent>({
         queryKey: queryKeys.messageContent(userId, messageId, mode),
-        queryFn: () =>
+        queryFn: ({ signal }) =>
             messageContentResolver({
                 token: activeToken!,
                 messageId: messageId!,
                 mode,
+                signal,
             }) as Promise<MessageContent>,
         enabled: isEnabled && messageId !== undefined,
     });

@@ -1,3 +1,4 @@
+import { isTokenSessionValid, readSessionSync } from "@/storage";
 import { create } from "zustand";
 import { useUserStore } from "./useUserStore";
 
@@ -14,7 +15,6 @@ interface AuthState {
         fa: any[] | null;
     } | null;
     a2fToken: string | null;
-    gtk: string | null;
     keepConnected: boolean;
 
     setAuthenticated: (value: boolean) => void;
@@ -23,25 +23,49 @@ interface AuthState {
     setMcqDatas: (datas: AuthState["mcqDatas"]) => void;
     setSelectedChoice: (choice: string) => void;
 
-    setA2fInfos: (infos: Partial<AuthState["a2fInfos"]>) => void;
+    setA2fInfos: (infos: Partial<NonNullable<AuthState["a2fInfos"]>> | null) => void;
     setA2fToken: (token: string | null) => void;
-    setGtk: (gtk: string | null) => void;
     setKeepConnected: (keep: boolean) => void;
+    clearA2f: () => void;
 
     reset: () => void;
 }
 
-const hasExistingAccount = Boolean(useUserStore.getState().profile);
+function resolveInitialAuthState(): {
+    isAuthenticated: boolean;
+    isBooting: boolean;
+} {
+    const hasExistingAccount = Boolean(useUserStore.getState().profile);
+    const snapshot = readSessionSync();
+    const hasValidSession =
+        !snapshot.hasLegacyCredentials &&
+        (Boolean(snapshot.credentials) ||
+            isTokenSessionValid(snapshot.tokenSession));
+
+    if (!hasExistingAccount) {
+        return {
+            isAuthenticated: false,
+            isBooting: hasValidSession || snapshot.hasLegacyCredentials,
+        };
+    }
+
+    if (hasValidSession) {
+        return { isAuthenticated: true, isBooting: false };
+    }
+
+    return { isAuthenticated: false, isBooting: true };
+}
+
+const initialAuthState = resolveInitialAuthState();
 
 export const useAuthStore = create<AuthState>((set) => ({
-    isAuthenticated: hasExistingAccount,
-    isBooting: false,
+    isAuthenticated: initialAuthState.isAuthenticated,
+    isBooting: initialAuthState.isBooting,
     error: null,
     mcqDatas: null,
     selectedChoice: null,
     a2fInfos: null,
     a2fToken: null,
-    gtk: null,
     keepConnected: true,
 
     setAuthenticated: (isAuthenticated) => set({ isAuthenticated }),
@@ -51,13 +75,23 @@ export const useAuthStore = create<AuthState>((set) => ({
     setSelectedChoice: (selectedChoice) => set({ selectedChoice }),
     setA2fInfos: (infos) =>
         set((state) => ({
-            a2fInfos: state.a2fInfos
-                ? { ...state.a2fInfos, ...infos }
-                : { identifiant: null, motdepasse: null, fa: null, ...infos },
+            a2fInfos:
+                infos === null
+                    ? null
+                    : state.a2fInfos
+                      ? { ...state.a2fInfos, ...infos }
+                      : { identifiant: null, motdepasse: null, fa: null, ...infos },
         })),
     setA2fToken: (a2fToken) => set({ a2fToken }),
-    setGtk: (gtk) => set({ gtk }),
     setKeepConnected: (keepConnected) => set({ keepConnected }),
+
+    clearA2f: () =>
+        set({
+            mcqDatas: null,
+            selectedChoice: null,
+            a2fInfos: null,
+            a2fToken: null,
+        }),
 
     reset: () =>
         set({
@@ -68,6 +102,5 @@ export const useAuthStore = create<AuthState>((set) => ({
             selectedChoice: null,
             a2fInfos: null,
             a2fToken: null,
-            gtk: null,
         }),
 }));

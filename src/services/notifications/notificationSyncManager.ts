@@ -4,8 +4,9 @@ import type { ApiTimetableEntry } from "@/features/timetable/types";
 import { useSettingsStore, type NotificationDomain } from "@/hooks/useSettingsStore";
 import {
     forceRefreshTokenHeadless,
+    getSessionEpoch,
     restoreSessionHeadless,
-} from "@/services/login/tools/bootstrapAsync";
+} from "@/services/auth";
 import {
     fetchGradesRaw,
     fetchHomeworksRaw,
@@ -61,6 +62,7 @@ interface DomainSyncContext {
     token: string;
     userId: string | number;
     baselineOnly: boolean;
+    sessionEpoch: number;
 }
 
 async function runDomainPipeline<K extends NotificationDomain, TRaw>(
@@ -80,7 +82,7 @@ async function runDomainPipeline<K extends NotificationDomain, TRaw>(
     }
 ): Promise<DomainSyncOutcome> {
     const raw = await spec.fetchRaw(ctx);
-    if (!raw) return "unchanged";
+    if (!raw || getSessionEpoch() !== ctx.sessionEpoch) return "unchanged";
 
     const prevSnapshot = getDomainSnapshot(domain);
     const nextSnapshot = spec.buildSnapshot(raw, prevSnapshot);
@@ -112,6 +114,7 @@ const DOMAIN_SYNC_HANDLERS: Record<
                     userId,
                     timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
                     silent: true,
+                    skipAuthRefresh: true,
                 }),
             buildSnapshot: (raw) => buildGradesSnapshot(raw.notes || []),
             buildNotification: (raw, prev, next) => {
@@ -179,6 +182,7 @@ const DOMAIN_SYNC_HANDLERS: Record<
                     binderId: 0,
                     timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
                     silent: true,
+                    skipAuthRefresh: true,
                 }),
             buildSnapshot: (raw, prev) =>
                 buildMessagesSnapshot(raw.messages?.received || [], prev ?? []),
@@ -214,6 +218,7 @@ const DOMAIN_SYNC_HANDLERS: Record<
                     userId,
                     timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
                     silent: true,
+                    skipAuthRefresh: true,
                 }),
             buildSnapshot: (raw) => buildHomeworksSnapshot(raw),
             buildNotification: (raw, prev, next) => {
@@ -271,6 +276,7 @@ const DOMAIN_SYNC_HANDLERS: Record<
                     avecTrous: false,
                     timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
                     silent: true,
+                    skipAuthRefresh: true,
                 }),
             buildSnapshot: (raw) => buildTimetableSnapshot(raw),
             buildNotification: (raw, prev, next) => {
@@ -410,11 +416,12 @@ async function executeNotificationSync(
         }
     }
 
+    const syncEpoch = getSessionEpoch();
     const session = await restoreSessionHeadless({
         timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
     });
 
-    if (session.status === "no_credentials") {
+    if (getSessionEpoch() !== syncEpoch || session.status === "no_credentials") {
         return {
             status: "no_credentials",
             notifiedDomains: [],
@@ -451,7 +458,12 @@ async function executeNotificationSync(
     ) => {
         const settled = await Promise.allSettled(
             targetDomains.map((d) =>
-                DOMAIN_SYNC_HANDLERS[d]({ token, userId, baselineOnly })
+                DOMAIN_SYNC_HANDLERS[d]({
+                    token,
+                    userId,
+                    baselineOnly,
+                    sessionEpoch: syncEpoch,
+                })
             )
         );
         return targetDomains.map((domain, idx) => ({
@@ -461,6 +473,14 @@ async function executeNotificationSync(
     };
 
     let outcomes = await runBatch(activeDomains, session.token, session.userId);
+    if (getSessionEpoch() !== syncEpoch) {
+        return {
+            status: "no_credentials",
+            notifiedDomains: [],
+            baselineDomains: [],
+            errors: {},
+        };
+    }
 
     const expiredDomains = outcomes
         .filter(
@@ -475,10 +495,32 @@ async function executeNotificationSync(
             timeoutMs: BACKGROUND_REQUEST_TIMEOUT_MS,
         });
 
+        if (
+            getSessionEpoch() !== syncEpoch ||
+            refreshed.status === "no_credentials" ||
+            refreshed.status === "cancelled"
+        ) {
+            return {
+                status: "no_credentials",
+                notifiedDomains: [],
+                baselineDomains: [],
+                errors: {},
+            };
+        }
+
         if (refreshed.status === "auth_required") {
             if (!baselineOnly) await notifySessionExpiredOnce();
             return {
                 status: "auth_required",
+                notifiedDomains: [],
+                baselineDomains: [],
+                errors: {},
+            };
+        }
+
+        if (refreshed.status === "network_error") {
+            return {
+                status: "network_error",
                 notifiedDomains: [],
                 baselineDomains: [],
                 errors: {},
@@ -495,6 +537,14 @@ async function executeNotificationSync(
                 refreshed.token,
                 refreshed.userId
             );
+            if (getSessionEpoch() !== syncEpoch) {
+                return {
+                    status: "no_credentials",
+                    notifiedDomains: [],
+                    baselineDomains: [],
+                    errors: {},
+                };
+            }
             const retriedMap = new Map(retried.map((r) => [r.domain, r.result]));
             outcomes = outcomes.map((o) =>
                 retriedMap.has(o.domain)

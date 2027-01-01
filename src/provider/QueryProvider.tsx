@@ -16,7 +16,7 @@ import type {
 } from "@tanstack/react-query-persist-client";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import dayjs from "dayjs";
-import { createMMKV } from "react-native-mmkv";
+import { getCacheStorage } from "@/storage";
 
 const CACHE_MAX_AGE = 1000 * 60 * 60 * 24 * 7; // 7 days
 const PERSIST_KEY = "REACT_QUERY_OFFLINE_CACHE";
@@ -26,7 +26,7 @@ function handleCacheSuccess() {
     useErrorStore.getState().clearNetworkErrors();
 }
 
-function handleCacheError(error: any) {
+function handleCacheError(error: any, options?: { silent?: boolean }) {
     const normalized = errorNormalizer(error);
     if (!normalized) return;
 
@@ -43,17 +43,20 @@ function handleCacheError(error: any) {
         }
         return;
     }
+    if (options?.silent) return;
     useErrorStore.getState().pushError(normalized);
 }
 
 export const queryClient = new QueryClient({
     queryCache: new QueryCache({
         onSuccess: handleCacheSuccess,
-        onError: handleCacheError,
+        onError: (error, query) =>
+            handleCacheError(error, { silent: Boolean(query.meta?.silent) }),
     }),
     mutationCache: new MutationCache({
         onSuccess: handleCacheSuccess,
-        onError: handleCacheError,
+        onError: (error, _variables, _context, mutation) =>
+            handleCacheError(error, { silent: Boolean(mutation.meta?.silent) }),
     }),
     defaultOptions: {
         queries: {
@@ -96,7 +99,7 @@ queryClient.getMutationCache().subscribe((event) => {
     }
 });
 
-const mmkv = createMMKV({ id: "query-cache" });
+const mmkv = getCacheStorage();
 
 function readPersistedClientSync(): PersistedClient | undefined {
     try {

@@ -4,6 +4,7 @@ import { Discord, Github, Kolybri } from "@/components/svg";
 import { ContentFrame, ExpressivePressable } from "@/components/ui";
 import { getApiMessage } from "@/constants/api/codes";
 import { DISCORD_URL, GITHUB_URL } from "@/constants/config";
+import { useAuthStore } from "@/hooks/useAuthStore";
 import { useSignIn } from "@/hooks/useSignIn";
 import { useTheme } from "@/hooks/useThemeStore";
 import { routesNames } from "@/router/config/routesNames";
@@ -67,8 +68,15 @@ export default function LoginScreen() {
     const { screenX, headerBtnSize } = useResponsive();
     const reducedMotion = useReducedMotion();
 
-    const { signIn, mcqDatas, setChoice, setMcqDatas, apiError, setApiError } =
-        useSignIn() as any;
+    const {
+        signIn,
+        mcqDatas,
+        submitA2f,
+        setMcqDatas,
+        apiError,
+        setApiError,
+        cancelA2f,
+    } = useSignIn();
 
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
@@ -112,18 +120,28 @@ export default function LoginScreen() {
         setLoading(false);
     }, [apiError]);
 
-    const toggleModal = useCallback(() => {
-        setModalVisible((prev) => !prev);
-    }, []);
+    useEffect(() => {
+        return () => {
+            cancelA2f();
+        };
+    }, [cancelA2f]);
+
+    const handleModalClose = useCallback(() => {
+        setModalVisible(false);
+        if (!useAuthStore.getState().selectedChoice) {
+            cancelA2f();
+        }
+    }, [cancelA2f]);
 
     const handleModalSubmit = useCallback(
         async (item: string) => {
             if (!mcqDatas?.choices?.[item]) return;
+            const encodedChoice = mcqDatas.choices[item];
             setLoading(true);
-            setChoice(mcqDatas.choices[item]);
-            setMcqDatas("");
+            setMcqDatas(null);
+            await submitA2f(encodedChoice);
         },
-        [mcqDatas, setChoice, setMcqDatas]
+        [mcqDatas, submitA2f, setMcqDatas]
     );
 
     useEffect(() => {
@@ -136,6 +154,7 @@ export default function LoginScreen() {
             !mcqDatas.question
         ) {
             setLoading(false);
+            cancelA2f();
             setApiError(
                 getApiMessage(1005) ||
                     "Impossible de vérifier la question de sécurité."
@@ -147,7 +166,7 @@ export default function LoginScreen() {
         setDecodedQuestion(Object.keys(mcqDatas.question)[0] ?? null);
         setLoading(false);
         setModalVisible(true);
-    }, [mcqDatas, setApiError]);
+    }, [mcqDatas, setApiError, cancelA2f]);
 
     const hasError = Boolean(apiError);
 
@@ -755,7 +774,7 @@ export default function LoginScreen() {
 
             <A2fSelectableModal
                 visible={modalVisible}
-                onClose={toggleModal}
+                onClose={handleModalClose}
                 items={decodedChoices}
                 onSelect={handleModalSubmit}
                 question={decodedQuestion}

@@ -11,7 +11,7 @@ import {
     useSubjectColorDependencies,
 } from "@/services/query/subjectColors";
 import { useAccountQueryContext } from "@/services/query/useAccountQuery";
-import { isPlainObject } from "@/utils/mmkvStorage";
+import { isPlainObject } from "@/storage/validation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { cleanRawText } from "./format";

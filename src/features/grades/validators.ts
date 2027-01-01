@@ -1,5 +1,5 @@
 import { CorruptedDataError } from "@/services/errorNormalizer";
-import { isPlainObject } from "@/utils/mmkvStorage";
+import { isPlainObject } from "@/storage/validation";
 import type { ApiGradesResponse, FormattedPeriod, ResolvedGrades } from "./types";
 
 export function validateApiGrades(data: unknown): asserts data is ApiGradesResponse {

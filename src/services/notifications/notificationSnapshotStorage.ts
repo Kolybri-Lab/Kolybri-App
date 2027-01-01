@@ -1,5 +1,5 @@
 import type { NotificationDomain } from "@/hooks/useSettingsStore";
-import { createMMKV } from "react-native-mmkv";
+import { getCacheStorage } from "@/storage";
 
 export interface NotificationSnapshotMap {
     /** Map of gradeKey -> compact signature to detect both added and modified grades */
@@ -23,7 +23,7 @@ const SESSION_EXPIRED_NOTIFIED_KEY = "meta:sessionExpiredNotified";
 const DIRTY_DOMAINS_KEY = "meta:dirtyDomains";
 const REGISTERED_INTERVAL_KEY = "meta:registeredIntervalMinutes";
 
-const snapshotStorage = createMMKV({ id: "notification-snapshots" });
+const snapshotStorage = getCacheStorage();
 
 export function getDomainSnapshot<K extends NotificationDomain>(
     domain: K

@@ -1,5 +1,5 @@
 import { CorruptedDataError } from "@/services/errorNormalizer";
-import { isPlainObject } from "@/utils/mmkvStorage";
+import { isPlainObject } from "@/storage/validation";
 import type { ApiTimetableEntry, Course, Day, Week } from "./types";
 
 const ED_DATETIME_REGEX = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/;

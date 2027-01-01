@@ -5,7 +5,25 @@ jest.mock("react-native-mmkv", () => ({
         getString: jest.fn(),
         set: jest.fn(),
         remove: jest.fn(),
+        clearAll: jest.fn(),
+        encrypt: jest.fn(),
+        decrypt: jest.fn(),
     })),
+    deleteMMKV: jest.fn(),
+    existsMMKV: jest.fn(() => false),
+}));
+
+jest.mock("expo-secure-store", () => ({
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
+    getItem: jest.fn(() => null),
+    setItem: jest.fn(),
+    getItemAsync: jest.fn(async () => null),
+    setItemAsync: jest.fn(async () => undefined),
+    deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock("expo-crypto", () => ({
+    getRandomBytes: jest.fn((count: number) => new Uint8Array(count)),
 }));
 
 import { CorruptedDataError } from "@/services/errorNormalizer";

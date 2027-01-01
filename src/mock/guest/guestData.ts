@@ -1,7 +1,7 @@
 import { useAuthStore } from "@/hooks/useAuthStore";
 import { useErrorStore } from "@/hooks/useErrorStore";
-import authService from "@/services/login/authService";
-import storeDatas from "@/services/login/tools/storeLoginDatas";
+import { applyAccountSession, bumpSessionEpoch } from "@/services/auth";
+import { saveSession } from "@/storage";
 import base64Handler from "@/utils/handleBase64";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
@@ -1918,6 +1918,7 @@ const getShiftedTimetable = (requestedMonday?: string) => {
 };
 
 export const loginAsGuest = async (keepConnected: boolean = true) => {
+    bumpSessionEpoch();
     useErrorStore.getState().clearAll();
     const accountData = mockLogin?.data?.accounts?.[0] || {
         id: 7875,
@@ -1939,13 +1940,17 @@ export const loginAsGuest = async (keepConnected: boolean = true) => {
     console.log("Bienvenue dans le compte développeur");
 
     if (keepConnected) {
-        await authService.saveCredentials("guest_token", accountData.id, {
-            identifiant: GUEST_CREDENTIALS.username,
-            motdepasse: GUEST_CREDENTIALS.password,
+        await saveSession({
+            token: "guest_token",
+            userId: accountData.id,
+            credentials: {
+                identifiant: GUEST_CREDENTIALS.username,
+                motdepasse: GUEST_CREDENTIALS.password,
+            },
         });
     }
 
-    storeDatas({ data: accountData, token: "guest_token" });
+    applyAccountSession({ data: accountData, token: "guest_token" });
     useAuthStore.getState().setAuthenticated(true);
     useAuthStore.getState().setBooting(false);
 };

@@ -45,6 +45,7 @@ export interface FetchMessagesRawParams extends MessagingResolverParams {
     signal?: AbortSignal;
     timeoutMs?: number;
     silent?: boolean;
+    skipAuthRefresh?: boolean;
 }
 
 export async function fetchMessagesRaw({
@@ -57,6 +58,7 @@ export async function fetchMessagesRaw({
     signal,
     timeoutMs,
     silent,
+    skipAuthRefresh,
 }: FetchMessagesRawParams): Promise<ApiMessagingResponseData | null> {
     const messagingResponse = await fetchApi<
         FetchApiResponse<ApiMessagingResponseData>
@@ -69,6 +71,7 @@ export async function fetchMessagesRaw({
             signal,
             timeoutMs,
             silent,
+            skipAuthRefresh,
         }
     );
     if (!messagingResponse || messagingResponse.data === undefined) {
@@ -86,6 +89,7 @@ export default async function messagingResolver({
     itemsPerPage = 20,
     typeOfRecovery = "received",
     binderId = 0,
+    signal,
 }: MessagingResolverParams): Promise<ResolvedMessaging> {
     try {
         const rawData = await fetchMessagesRaw({
@@ -94,6 +98,7 @@ export default async function messagingResolver({
             itemsPerPage,
             typeOfRecovery,
             binderId,
+            signal,
         });
         if (!rawData) {
             return DEFAULT_MESSAGING;
@@ -238,7 +243,8 @@ function getCurrentSchoolYear(): string {
 async function fetchMessageContentRaw(
     token: string,
     messageId: number | string,
-    mode: "recipient" | "sender"
+    mode: "recipient" | "sender",
+    signal?: AbortSignal
 ) {
     return await fetchApi<FetchApiResponse<any>>(
         `https://api.ecoledirecte.com/v3/eleves/{USER_ID}/messages/${messageId}.awp?verbe=get&mode=${formatMode[mode]}&{API_VERSION}`,
@@ -248,6 +254,7 @@ async function fetchMessageContentRaw(
             body: {
                 anneeMessages: getCurrentSchoolYear(),
             },
+            signal,
         }
     );
 }
@@ -256,15 +263,21 @@ export async function messageContentResolver({
     token,
     messageId,
     mode = "recipient",
+    signal,
 }: MessageContentResolverParams): Promise<MessageContent | null> {
     try {
         let response: FetchApiResponse<any>;
         try {
-            response = await fetchMessageContentRaw(token, messageId, mode);
+            response = await fetchMessageContentRaw(token, messageId, mode, signal);
         } catch (err: any) {
             if (err?.code !== 550) throw err;
             const fallbackMode = mode === "sender" ? "recipient" : "sender";
-            response = await fetchMessageContentRaw(token, messageId, fallbackMode);
+            response = await fetchMessageContentRaw(
+                token,
+                messageId,
+                fallbackMode,
+                signal
+            );
         }
         if (
             !response ||

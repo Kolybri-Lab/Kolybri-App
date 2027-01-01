@@ -1,7 +1,8 @@
+import { API } from "@/constants/api/api";
 import { File, Paths } from "expo-file-system";
 
 export async function cacheProfilePhoto(
-    userId: number,
+    userId: number | string,
     remoteUrl: string,
     token: string
 ): Promise<string | null> {
@@ -30,8 +31,7 @@ export async function cacheProfilePhoto(
                 headers: {
                     "X-Token": token,
                     Referer: "https://www.ecoledirecte.com/",
-                    "User-Agent":
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                    "User-Agent": API.USER_AGENT,
                 },
             }
         );

@@ -128,10 +128,12 @@ export interface MessagingResolverParams {
     itemsPerPage?: number;
     typeOfRecovery?: "received" | "sent" | "draft" | "archived";
     binderId?: number;
+    signal?: AbortSignal;
 }
 
 export interface MessageContentResolverParams {
     token: string;
     messageId: number | string;
     mode?: "recipient" | "sender";
+    signal?: AbortSignal;
 }

@@ -4,21 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import * as Application from "expo-application";
 import * as Notifications from "expo-notifications";
 import { useEffect, useMemo, useState } from "react";
-import { AppState, Platform } from "react-native";
-import { createMMKV } from "react-native-mmkv";
-import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { createZustandStorage, getPlainStorage } from "@/storage";
 import { useUpdateStore } from "@/updates/useUpdateStore";
+import { AppState, Platform } from "react-native";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import { useSettingsStore } from "./useSettingsStore";
 
-// Zustand store declaration
-const storage = createMMKV({ id: "whats-new-store" });
-
-const mmkvStorage = createJSONStorage(() => ({
-    getItem: (key) => storage.getString(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
-    removeItem: (key) => storage.remove(key),
-}));
+const mmkvStorage = createZustandStorage(getPlainStorage("whats-new-store"));
 
 export interface WhatsNewStoreState {
     lastSeenVersion: string | null;

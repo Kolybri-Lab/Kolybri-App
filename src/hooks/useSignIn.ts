@@ -1,38 +1,37 @@
 import { getApiMessage } from "@/constants/api/codes";
 import { GUEST_CREDENTIALS } from "@/constants/config";
-import { mmkvPersister, queryClient } from "@/provider/QueryProvider";
-import authService from "@/services/login/authService";
-import { handleA2fSubmit } from "@/services/login/tools/a2fHandler";
-import storeDatas from "@/services/login/tools/storeLoginDatas";
-import { unregisterBackgroundNotificationTask } from "@/services/notifications/backgroundNotificationTask";
-import { clearAllSnapshots } from "@/services/notifications/notificationSnapshotStorage";
-import { useCallback, useEffect } from "react";
+import {
+    authApi,
+    completeA2fLogin,
+    finalizeAccountLogin,
+    logout,
+} from "@/services/auth";
+import { useCallback } from "react";
 import { useAuthStore } from "./useAuthStore";
-import { useCustomDataStore } from "./useCustomDataStore";
-import { useErrorStore } from "./useErrorStore";
 import { useUserStore } from "./useUserStore";
 
 export const useSignIn = () => {
     const error = useAuthStore((state) => state.error);
     const mcqDatas = useAuthStore((state) => state.mcqDatas);
-    const choice = useAuthStore((state) => state.selectedChoice);
-    const a2fInfos = useAuthStore((state) => state.a2fInfos);
-    const gtk = useAuthStore((state) => state.gtk);
-    const a2fToken = useAuthStore((state) => state.a2fToken);
-    const keepConnected = useAuthStore((state) => state.keepConnected);
     const userAccessToken = useUserStore((state) => state.token);
 
     const setError = useAuthStore((state) => state.setError);
     const setMcqDatas = useAuthStore((state) => state.setMcqDatas);
-    const setSelectedChoice = useAuthStore((state) => state.setSelectedChoice);
     const setA2fToken = useAuthStore((state) => state.setA2fToken);
-    const setGtk = useAuthStore((state) => state.setGtk);
     const setA2fInfos = useAuthStore((state) => state.setA2fInfos);
     const setKeepConnected = useAuthStore((state) => state.setKeepConnected);
-    const resetAuth = useAuthStore((state) => state.reset);
+    const clearA2f = useAuthStore((state) => state.clearA2f);
 
     const signIn = useCallback(
-        async ({ username, password, keepConnected }: any) => {
+        async ({
+            username,
+            password,
+            keepConnected,
+        }: {
+            username: string;
+            password: string;
+            keepConnected: boolean;
+        }) => {
             setKeepConnected(keepConnected);
 
             if (
@@ -43,117 +42,94 @@ export const useSignIn = () => {
                     const { loginAsGuest } = require("@/mock/guest/guestData");
                     await loginAsGuest(keepConnected);
                     return;
-                } catch (err) {
+                } catch {
                     setError("Erreur lors de la connexion invité");
                     return;
                 }
             }
 
             try {
-                const gtkCookie = await authService.generateGTK();
-                const apiLoginData = await authService.login({
+                const gtkCookie = await authApi.generateGTK();
+                const apiLoginData = await authApi.login({
                     username,
                     password,
                     headers: {
                         Cookie: gtkCookie,
-                        "X-GTK": gtkCookie.split("=")[1],
+                        "X-GTK": gtkCookie.split("=")[1] ?? "",
                     },
                 });
 
-                setA2fInfos({
-                    identifiant: username,
-                    motdepasse: password,
-                });
-
-                const { token } = apiLoginData;
-
                 switch (apiLoginData.code) {
-                    case 200: {
-                        const { data } = apiLoginData;
-                        const accountData = data?.accounts?.[0];
-                        if (!accountData) {
-                            setError("Aucun compte valide trouvé");
-                            break;
-                        }
-                        if (accountData.typeCompte !== "E") {
-                            setError("Seuls les comptes élèves sont autorisés");
-                            break;
-                        }
-                        if (keepConnected) {
-                            await authService.saveCredentials(
-                                token,
-                                accountData.id,
-                                {
-                                    identifiant: username,
-                                    motdepasse: password,
-                                }
-                            );
-                        }
-                        storeDatas({ data: accountData, token });
-                        useAuthStore.getState().setAuthenticated(true);
-                        useAuthStore.getState().setBooting(false);
+                    case 200:
+                        await finalizeAccountLogin({
+                            account: apiLoginData.data?.accounts?.[0],
+                            token: apiLoginData.token,
+                            credentials: {
+                                identifiant: username,
+                                motdepasse: password,
+                            },
+                            keepConnected,
+                        });
                         break;
-                    }
                     case 250: {
                         const a2fTokenHeader =
-                            apiLoginData.responseHeaders["2fa-token"];
+                            apiLoginData.responseHeaders?.["2fa-token"];
+                        if (!a2fTokenHeader) {
+                            setError(
+                                "Impossible d'initialiser la double authentification."
+                            );
+                            break;
+                        }
                         const { choices, question } =
-                            await authService.startA2fProcess(a2fTokenHeader);
+                            await authApi.getA2fChoices(a2fTokenHeader);
+                        setA2fInfos({
+                            identifiant: username,
+                            motdepasse: password,
+                        });
                         setMcqDatas({ choices, question });
                         setA2fToken(a2fTokenHeader);
                         break;
                     }
-                    default: {
-                        const message = getApiMessage(apiLoginData.code);
-                        setError(message || "Erreur de connexion");
+                    default:
+                        setError(
+                            getApiMessage(apiLoginData.code) || "Erreur de connexion"
+                        );
                         break;
-                    }
                 }
             } catch (err: any) {
                 const code = typeof err?.code === "number" ? err.code : undefined;
-                const message = code ? getApiMessage(code) : undefined;
-
                 setError(
-                    message || err?.message || "Une erreur inattendue est survenue"
+                    (code && getApiMessage(code)) ||
+                        err?.message ||
+                        "Une erreur inattendue est survenue"
                 );
             }
         },
         [setKeepConnected, setA2fInfos, setMcqDatas, setA2fToken, setError]
     );
 
-    const signOut = useCallback(async () => {
-        await authService.deleteCredentials();
-        await unregisterBackgroundNotificationTask();
-        clearAllSnapshots();
-        resetAuth();
-        useUserStore.getState().reset();
-        useCustomDataStore.getState().reset();
-        useErrorStore.getState().clearAll();
-        queryClient.clear();
-        await mmkvPersister.removeClient();
-    }, [resetAuth]);
+    const submitA2f = useCallback(
+        (encodedChoice: string) => completeA2fLogin(encodedChoice),
+        []
+    );
 
-    useEffect(() => {
-        if (!choice) return;
-        handleA2fSubmit({
-            a2fToken,
-            choice,
-            setA2fInfos,
-            setSelectedChoice,
-            setGtk,
-            keepConnected,
-        });
-    }, [choice, a2fToken, setA2fInfos, setSelectedChoice, setGtk, keepConnected]);
+    const cancelA2f = useCallback(() => clearA2f(), [clearA2f]);
+
+    const signOut = useCallback(
+        (options?: { clearPersonalData?: boolean }) =>
+            logout({ clearPersonalData: Boolean(options?.clearPersonalData) }),
+        []
+    );
 
     return {
         signIn,
         signOut,
         userAccessToken,
         mcqDatas,
-        choice,
         apiError: error,
         setMcqDatas,
-        setChoice: setSelectedChoice,
+        submitA2f,
         setApiError: setError,
+        cancelA2f,
     };
 };
