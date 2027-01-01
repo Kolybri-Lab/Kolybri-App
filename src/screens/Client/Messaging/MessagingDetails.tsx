@@ -32,7 +32,7 @@ import {
     View,
 } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
-import RenderHTML, { defaultSystemFonts } from "react-native-render-html";
+import RenderHTML, { defaultSystemFonts } from "@native-html/render";
 
 const systemFonts = [...defaultSystemFonts, ...Object.values(FONT_FAMILIES.baloo)];
 const GoBackHeaderView = GoBackHeader as ComponentType<any>;
