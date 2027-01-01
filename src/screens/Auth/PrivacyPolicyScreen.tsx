@@ -137,7 +137,7 @@ export default function PrivacyPolicyScreen() {
                             color={colors.text.secondary}
                             style={styles.paragraph}
                         >
-                            Dernière mise à jour : 12 septembre 2026
+                            Dernière mise à jour : 1er janvier 2027
                         </Text>
 
                         <Subtitle>1. Présentation</Subtitle>
@@ -154,16 +154,18 @@ export default function PrivacyPolicyScreen() {
                         <Paragraph>
                             Kolybri Lab ne dispose d'aucun serveur ni d'aucune
                             infrastructure destinée à recevoir, transmettre ou
-                            stocker des données. L'application fonctionne
+                            stocker des données. Pour les données scolaires et
+                            d'authentification, l'application fonctionne
                             exclusivement selon un modèle de communication directe
                             entre l'appareil de l'utilisateur et les services Ecole
-                            Directe : à aucun moment une donnée ne transite par une
-                            infrastructure appartenant à ou exploitée par Kolybri
-                            Lab. Il n'existe donc aucun serveur intermédiaire, aucune
-                            base de données distante et aucun point de collecte
-                            central où des données personnelles ou scolaires
-                            pourraient circuler, être interceptées, consultées ou
-                            conservées par Kolybri Lab.
+                            Directe : à aucun moment une donnée personnelle ou
+                            scolaire ne transite par une infrastructure appartenant à
+                            ou exploitée par Kolybri Lab. Seules des requêtes
+                            techniques accessoires, ne contenant aucune donnée
+                            scolaire, contactent des services externes décrits dans
+                            les sections 8 et 12 (annonces, notes de version,
+                            contributeurs, mises à jour et envoi volontaire de
+                            retours).
                         </Paragraph>
                         <Paragraph>
                             Cette politique explique quelles données sont utilisées
@@ -217,9 +219,9 @@ export default function PrivacyPolicyScreen() {
                         nécessaires à l'authentification.
                     </Paragraph>
                     <Paragraph>
-                        • Ces informations sont chiffrées avant leur stockage et
-                        conservées à l'aide du stockage sécurisé fourni par le
-                        système Android via Expo SecureStore.
+                        • Ces informations sont conservées localement sous forme
+                        chiffrée à l'aide du stockage sécurisé fourni par le système
+                        via Expo SecureStore.
                     </Paragraph>
 
                     <Separation />
@@ -295,11 +297,11 @@ export default function PrivacyPolicyScreen() {
                     <Paragraph>
                         • Cette absence de serveur n'est pas seulement une pratique
                         déclarée : elle constitue une caractéristique structurelle de
-                        l'architecture de l'application. Kolybri fonctionne selon un
-                        modèle exclusivement local et direct, dans lequel les seuls
-                        échanges de données ont lieu entre l'appareil de
-                        l'utilisateur et les services Ecole Directe. Aucune donnée ne
-                        transite, même temporairement ou techniquement, par une
+                        l'architecture de l'application. Pour les données
+                        personnelles et scolaires, Kolybri fonctionne selon un modèle
+                        exclusivement local et direct entre l'appareil de
+                        l'utilisateur et les services Ecole Directe. Aucune donnée
+                        scolaire ne transite, même temporairement, par une
                         infrastructure contrôlée par Kolybri Lab.
                     </Paragraph>
                     <Paragraph>
@@ -318,12 +320,28 @@ export default function PrivacyPolicyScreen() {
                     </Paragraph>
 
                     <Separation />
-                    <Subtitle>8. Services Ecole Directe</Subtitle>
+                    <Subtitle>
+                        8. Services Ecole Directe et requêtes externes
+                    </Subtitle>
                     <Paragraph>
                         • Kolybri communique avec les services Ecole Directe afin
                         d'effectuer l'authentification et de récupérer les
                         informations scolaires nécessaires au fonctionnement de
                         l'application.
+                    </Paragraph>
+                    <Paragraph>
+                        • En dehors des données scolaires, l'application effectue
+                        quelques requêtes techniques vers des services externes :
+                        {"\n"}- GitHub Pages (kolybri-lab.github.io) pour récupérer
+                        les annonces système et les notes de version ;{"\n"}- l'API
+                        GitHub (api.github.com) et les avatars GitHub
+                        (avatars.githubusercontent.com) pour afficher la liste des
+                        contributeurs ;{"\n"}- Expo Updates (u.expo.dev) pour la
+                        vérification et le téléchargement des mises à jour OTA ;
+                        {"\n"}- Discord, uniquement lorsqu'un utilisateur soumet
+                        volontairement un formulaire de retour (avec possibilité
+                        d'inclure des informations techniques et les dernières
+                        erreurs applicatives).
                     </Paragraph>
                     <Paragraph>
                         • Les données transmises ou récupérées auprès d'Ecole Directe
@@ -344,16 +362,26 @@ export default function PrivacyPolicyScreen() {
                         stockées localement sur l'appareil de l'utilisateur.
                     </Paragraph>
                     <Paragraph>
-                        • La déconnexion de l'utilisateur entraîne la suppression des
-                        informations locales associées à son utilisation de Kolybri,
-                        notamment les informations d'authentification, le token de
-                        session, l'identifiant utilisateur et les données scolaires
-                        stockées localement.
+                        • La déconnexion de l'utilisateur entraîne immédiatement la
+                        suppression des informations d'authentification, du token de
+                        session, du cache des données scolaires et des instantanés de
+                        notifications stockés localement.
+                    </Paragraph>
+                    <Paragraph>
+                        • Lors de la déconnexion, l'utilisateur peut choisir de
+                        conserver localement, sous forme chiffrée et associée à son
+                        compte, ses données personnalisées (devoirs ajoutés
+                        manuellement, notes simulées et couleurs de matières) afin de
+                        les retrouver lors de sa prochaine reconnexion, ou de les
+                        supprimer définitivement de l'appareil. Si un autre compte
+                        Ecole Directe se connecte sur cet appareil, les données
+                        personnalisées du compte précédent sont automatiquement
+                        supprimées.
                     </Paragraph>
                     <Paragraph>
                         • La désinstallation de l'application peut également
                         entraîner la suppression des données locales de l'application
-                        conformément au fonctionnement du système Android.
+                        conformément au fonctionnement du système.
                     </Paragraph>
                     <Paragraph>
                         • Kolybri Lab ne possédant aucun serveur, aucune copie de ces
@@ -363,9 +391,11 @@ export default function PrivacyPolicyScreen() {
                     <Separation />
                     <Subtitle>10. Sécurité</Subtitle>
                     <Paragraph>
-                        • Kolybri chiffre les informations sensibles stockées
-                        localement et utilise le stockage sécurisé fourni par Android
-                        via Expo SecureStore.
+                        • Kolybri chiffre les informations sensibles et les données
+                        scolaires stockées localement (chiffrement AES-256) et
+                        utilise le stockage sécurisé fourni par le système via Expo
+                        SecureStore pour protéger les identifiants et la clé de
+                        chiffrement.
                     </Paragraph>
                     <Paragraph>
                         • Les données sont utilisées uniquement dans le cadre des
@@ -617,6 +647,9 @@ export default function PrivacyPolicyScreen() {
                     <Paragraph>
                         {"APIs et services tiers :\n"}
                         {"- EcoleDirecte\n"}
+                        {"- GitHub Pages & API GitHub\n"}
+                        {"- Expo Updates (EAS)\n"}
+                        {"- Discord (envoi volontaire de retours)\n"}
                     </Paragraph>
                     <Paragraph>
                         {"Dépendances \n"}
@@ -659,7 +692,7 @@ export default function PrivacyPolicyScreen() {
                         OTHER DEALINGS IN THE SOFTWARE.
                     </Paragraph>
                     <Paragraph>
-                        Dernière révision le 12 septembre 2026{"\n"}
+                        Dernière révision le 1er janvier 2027{"\n"}
                         Nous contacter :{" "}
                         <Link
                             href={"mailto:as2pick.card@outlook.fr"}

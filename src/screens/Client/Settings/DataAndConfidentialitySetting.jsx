@@ -91,15 +91,20 @@ export default function DataAndConfidentialityScreen({ route }) {
                         >
                             Information :{" "}
                         </Text>
-                        Cette application n'est connectée à aucun service tiers, à
-                        l'exception d'École Directe, dont elle dépend pour son
-                        fonctionnement.
+                        Kolybri n'utilise aucun serveur intermédiaire : vos données
+                        scolaires et identifiants transitent uniquement entre votre
+                        appareil et École Directe.
                     </Text>
                     <Text preset="body.md" color={colors.text.onBrand}>
-                        Aucune donnée, qu'elle soit personnelle ou technique, n'est
-                        collectée sans le consentement de l'utilisateur, stockée ou
-                        transmise à des services tiers, qu'ils nous appartiennent ou
-                        non.
+                        Des requêtes techniques sans données scolaires peuvent
+                        toutefois contacter GitHub Pages (annonces et notes de
+                        version), l'API GitHub (liste des contributeurs), Expo
+                        Updates (mises à jour) et Discord (uniquement si vous envoyez
+                        volontairement un retour).
+                    </Text>
+                    <Text preset="body.md" color={colors.text.onBrand}>
+                        Aucune donnée personnelle ou technique n'est collectée à des
+                        fins publicitaires ou de suivi sans votre consentement.
                     </Text>
                     <Text
                         preset="title.sm"
