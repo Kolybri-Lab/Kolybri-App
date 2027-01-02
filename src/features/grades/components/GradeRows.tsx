@@ -17,7 +17,7 @@ import {
     spacing,
     touchTarget,
 } from "@/themes/tokens";
-import { FileText } from "lucide-react-native";
+import FileText from "lucide-react-native/icons/file-text";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 

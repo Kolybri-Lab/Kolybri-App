@@ -6,7 +6,9 @@ import { isLunchBreak } from "@/features/timetable/utils/sort";
 import { useTheme } from "@/hooks/useThemeStore";
 import { withAlpha } from "@/themes/color";
 import { getTintAlpha, iconSize, radius, spacing } from "@/themes/tokens";
-import { Coffee, ForkKnife, MapPin } from "lucide-react-native";
+import Coffee from "lucide-react-native/icons/coffee";
+import ForkKnife from "lucide-react-native/icons/fork-knife";
+import MapPin from "lucide-react-native/icons/map-pin";
 import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 

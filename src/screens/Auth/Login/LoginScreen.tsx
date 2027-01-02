@@ -21,15 +21,13 @@ import {
 import { openUrl } from "@/utils/url";
 import { useNavigation } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import {
-    AlertCircle,
-    ArrowRight,
-    Check,
-    Eye,
-    EyeOff,
-    Lock,
-    User,
-} from "lucide-react-native";
+import AlertCircle from "lucide-react-native/icons/alert-circle";
+import ArrowRight from "lucide-react-native/icons/arrow-right";
+import Check from "lucide-react-native/icons/check";
+import Eye from "lucide-react-native/icons/eye";
+import EyeOff from "lucide-react-native/icons/eye-off";
+import Lock from "lucide-react-native/icons/lock";
+import User from "lucide-react-native/icons/user";
 import {
     type ComponentRef,
     type ComponentType,

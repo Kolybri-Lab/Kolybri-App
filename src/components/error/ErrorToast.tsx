@@ -14,7 +14,10 @@ import {
 } from "@/themes/tokens";
 import { AppError, EnrichedAppError } from "@/types/errors";
 import { useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, ServerOff, TriangleAlert, X } from "lucide-react-native";
+import RefreshCw from "lucide-react-native/icons/refresh-cw";
+import ServerOff from "lucide-react-native/icons/server-off";
+import TriangleAlert from "lucide-react-native/icons/triangle-alert";
+import X from "lucide-react-native/icons/x";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { DevSettings, Dimensions, Pressable, StyleSheet, View } from "react-native";
 import Animated, {

@@ -28,7 +28,7 @@ import {
     spacing,
     touchTarget,
 } from "@/themes/tokens";
-import { Plus } from "lucide-react-native";
+import Plus from "lucide-react-native/icons/plus";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     type LayoutChangeEvent,

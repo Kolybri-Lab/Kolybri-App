@@ -12,7 +12,7 @@ import {
 } from "@/themes/tokens";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import dayjs from "dayjs";
-import { ChevronDown } from "lucide-react-native";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
 import {
     type ComponentRef,
     type ReactElement,

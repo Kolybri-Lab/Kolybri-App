@@ -13,7 +13,8 @@ import {
     touchTarget,
 } from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
-import { Check, Image as ImageIcon } from "lucide-react-native";
+import Check from "lucide-react-native/icons/check";
+import ImageIcon from "lucide-react-native/icons/image";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";

@@ -10,7 +10,9 @@ import { useUserStore } from "@/hooks/useUserStore";
 import { useResponsive } from "@/themes/responsive";
 import { iconSize, motion, radius, spacing, touchTarget } from "@/themes/tokens";
 import dayjs from "dayjs";
-import { Calendar1, CalendarRange, Undo2 } from "lucide-react-native";
+import Calendar1 from "lucide-react-native/icons/calendar-1";
+import CalendarRange from "lucide-react-native/icons/calendar-range";
+import Undo2 from "lucide-react-native/icons/undo-2";
 import { memo, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
     ActivityIndicator,

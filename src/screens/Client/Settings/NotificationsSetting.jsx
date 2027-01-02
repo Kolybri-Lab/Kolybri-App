@@ -33,7 +33,9 @@ import {
 import dayjs from "dayjs";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
-import { BatteryCharging, Bell, RefreshCw } from "lucide-react-native";
+import BatteryCharging from "lucide-react-native/icons/battery-charging";
+import Bell from "lucide-react-native/icons/bell";
+import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, AppState, Linking, Platform, View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";

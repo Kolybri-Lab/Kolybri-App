@@ -13,7 +13,8 @@ import {
     spacing,
     touchTarget,
 } from "@/themes/tokens";
-import { Check, Download } from "lucide-react-native";
+import Check from "lucide-react-native/icons/check";
+import Download from "lucide-react-native/icons/download";
 import { useCallback, useState } from "react";
 import { Alert, View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";

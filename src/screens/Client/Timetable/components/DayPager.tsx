@@ -4,7 +4,7 @@ import { useNetworkStore } from "@/hooks/useNetworkStore";
 import { useTheme } from "@/hooks/useThemeStore";
 import { useResponsive } from "@/themes/responsive";
 import { iconSize, spacing } from "@/themes/tokens";
-import { WifiOff } from "lucide-react-native";
+import WifiOff from "lucide-react-native/icons/wifi-off";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, View } from "react-native";
 import { DayViewBreak, DayViewCourse } from "./DayViewCards";

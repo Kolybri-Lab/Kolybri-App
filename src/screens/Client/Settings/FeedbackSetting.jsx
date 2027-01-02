@@ -16,7 +16,7 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import * as Application from "expo-application";
 import * as Device from "expo-device";
-import { Lock } from "lucide-react-native";
+import Lock from "lucide-react-native/icons/lock";
 import { useEffect, useMemo, useState } from "react";
 import {
     PixelRatio,

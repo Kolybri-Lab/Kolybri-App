@@ -21,7 +21,8 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useUserStore } from "@/hooks/useUserStore";
 import { useResponsive } from "@/themes/responsive";
 import { iconSize, motion, radius, spacing, touchTarget } from "@/themes/tokens";
-import { Plus, RotateCcw } from "lucide-react-native";
+import Plus from "lucide-react-native/icons/plus";
+import RotateCcw from "lucide-react-native/icons/rotate-ccw";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {

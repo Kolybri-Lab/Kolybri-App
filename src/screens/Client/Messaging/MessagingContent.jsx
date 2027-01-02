@@ -12,7 +12,8 @@ import { formatDate } from "@/utils/date";
 import { dedupeById } from "@/utils/dedupe";
 
 import { useNavigation } from "@react-navigation/native";
-import { Search, X } from "lucide-react-native";
+import Search from "lucide-react-native/icons/search";
+import X from "lucide-react-native/icons/x";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {

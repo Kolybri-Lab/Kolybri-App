@@ -10,7 +10,7 @@ import {
 import * as Updates from "expo-updates";
 import { CopyButton } from "@/components/core";
 import { ErrorMascot } from "@/components/svg";
-import { RotateCcw } from "lucide-react-native";
+import RotateCcw from "lucide-react-native/icons/rotate-ccw";
 
 export function CrashScreen({
     error,

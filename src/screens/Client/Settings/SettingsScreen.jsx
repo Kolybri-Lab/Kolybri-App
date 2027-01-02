@@ -28,7 +28,11 @@ import { isProductionUpdatesChannel } from "@/updates/updateConfig";
 import { useUpdateStore } from "@/updates/useUpdateStore";
 import { useNavigation } from "@react-navigation/native";
 import * as Updates from "expo-updates";
-import { Bell, Download, Palette, SlidersHorizontal, X } from "lucide-react-native";
+import Bell from "lucide-react-native/icons/bell";
+import Download from "lucide-react-native/icons/download";
+import Palette from "lucide-react-native/icons/palette";
+import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal";
+import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,

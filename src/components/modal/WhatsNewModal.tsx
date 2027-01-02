@@ -4,7 +4,7 @@ import { iconSize, spacing } from "@/themes/tokens";
 import { ClassicUpdateCard } from "@/updates/components/ClassicUpdateModal";
 import { isInternalUrl, openUrl } from "@/utils/url";
 import * as Application from "expo-application";
-import { Link } from "lucide-react-native";
+import Link from "lucide-react-native/icons/link";
 import { type ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import {

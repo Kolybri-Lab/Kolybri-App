@@ -11,7 +11,9 @@ import {
     touchTarget,
 } from "@/themes/tokens";
 import { LinearGradient } from "expo-linear-gradient";
-import { Check, Palette, RotateCcw } from "lucide-react-native";
+import Check from "lucide-react-native/icons/check";
+import Palette from "lucide-react-native/icons/palette";
+import RotateCcw from "lucide-react-native/icons/rotate-ccw";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PanResponder, View } from "react-native";
 import SettingSectionLayout from "./components/SettingSectionLayout";

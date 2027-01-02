@@ -47,7 +47,10 @@ import { formatFrenchDate, formatShortDate } from "@/utils/date";
 import { openExternalUrl } from "@/utils/url";
 import { useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
-import { Download, FileText, Pencil, Trash2 } from "lucide-react-native";
+import Download from "lucide-react-native/icons/download";
+import FileText from "lucide-react-native/icons/file-text";
+import Pencil from "lucide-react-native/icons/pencil";
+import Trash2 from "lucide-react-native/icons/trash-2";
 import { useCallback, useMemo, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import Animated, {

@@ -7,7 +7,7 @@ import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
 import { getTintAlpha, iconSize, radius, spacing } from "@/themes/tokens";
 import dynamicBorderRadius from "@/utils/borderRadius";
-import { Paperclip } from "lucide-react-native";
+import Paperclip from "lucide-react-native/icons/paperclip";
 import { memo, useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import AnimatedToggle from "./AnimatedToggle";

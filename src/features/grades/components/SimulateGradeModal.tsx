@@ -14,7 +14,7 @@ import {
     touchTarget,
     typography,
 } from "@/themes/tokens";
-import { Trash2 } from "lucide-react-native";
+import Trash2 from "lucide-react-native/icons/trash-2";
 import { useEffect, useMemo, useState } from "react";
 import {
     KeyboardAvoidingView,

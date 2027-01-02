@@ -30,7 +30,7 @@ import {
 } from "@/themes/tokens";
 import { formatFrenchDate } from "@/utils/date";
 import { useNavigation } from "@react-navigation/native";
-import { Plus } from "lucide-react-native";
+import Plus from "lucide-react-native/icons/plus";
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
     ActivityIndicator,

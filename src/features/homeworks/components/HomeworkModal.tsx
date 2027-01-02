@@ -19,7 +19,7 @@ import { formatDate, formatFrenchDate } from "@/utils/date";
 import DateTimePicker, {
     type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
-import { CalendarDays } from "lucide-react-native";
+import CalendarDays from "lucide-react-native/icons/calendar-days";
 import { useMemo, useState } from "react";
 import {
     KeyboardAvoidingView,

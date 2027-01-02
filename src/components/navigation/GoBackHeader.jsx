@@ -4,7 +4,7 @@ import { useTheme } from "@/hooks/useThemeStore";
 import { useResponsive } from "@/themes/responsive";
 import { iconSize, radius, spacing, typography } from "@/themes/tokens";
 import { useNavigation } from "@react-navigation/native";
-import { ArrowLeft } from "lucide-react-native";
+import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import { useState } from "react";
 import { View } from "react-native";
 import Animated, {

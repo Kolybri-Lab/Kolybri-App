@@ -15,7 +15,8 @@ import {
     spacing,
     touchTarget,
 } from "@/themes/tokens";
-import { FileCheck2, FileText } from "lucide-react-native";
+import FileCheck2 from "lucide-react-native/icons/file-check-2";
+import FileText from "lucide-react-native/icons/file-text";
 import { memo } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { renderGradeBadgeIcon } from "./gradeBadgeIcons";

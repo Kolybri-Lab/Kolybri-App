@@ -7,7 +7,7 @@ import { withAlpha } from "@/themes/color";
 import { useResponsive } from "@/themes/responsive";
 import { getTintAlpha, iconSize, motion, radius, spacing } from "@/themes/tokens";
 import { LinearGradient } from "expo-linear-gradient";
-import { Plus } from "lucide-react-native";
+import Plus from "lucide-react-native/icons/plus";
 import { memo, useEffect, useRef, type ComponentRef } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
