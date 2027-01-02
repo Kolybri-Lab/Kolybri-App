@@ -640,7 +640,10 @@ export default function SettingsScreen({}) {
                             </View>
 
                             <ExpressivePressable
-                                variant="tile"
+                                variant="card"
+                                radiusMorph={false}
+                                accessibilityRole="switch"
+                                accessibilityState={{ checked: keepPersonalData }}
                                 onPress={() => setKeepPersonalData((prev) => !prev)}
                                 disabled={isSigningOut}
                                 style={{
@@ -648,8 +651,10 @@ export default function SettingsScreen({}) {
                                     alignItems: "center",
                                     gap: spacing.smMd,
                                     padding: spacing.md,
-                                    borderRadius: radius.card,
-                                    backgroundColor: colors.surface.raised,
+                                    borderRadius: radius.input,
+                                    backgroundColor: keepPersonalData
+                                        ? colors.surface.muted
+                                        : withAlpha(colors.state.warning, tint.soft),
                                 }}
                             >
                                 <View style={{ flex: 1, gap: spacing.xxs }}>
@@ -677,61 +682,38 @@ export default function SettingsScreen({}) {
                                 />
                             </ExpressivePressable>
 
-                            {!keepPersonalData && (
-                                <Text
-                                    preset="body.sm"
-                                    color={colors.state.warning}
-                                    style={{ paddingHorizontal: spacing.xs }}
-                                >
-                                    Toutes vos données personnalisées et préférences
-                                    de compte seront définitivement effacées de cet
-                                    appareil.
-                                </Text>
-                            )}
-
-                            <View
-                                style={{
-                                    flexDirection: "row",
-                                    gap: spacing.sm,
-                                    marginTop: spacing.xs,
-                                }}
-                            >
+                            <View style={styles.modalFooter}>
                                 <ExpressivePressable
                                     variant="button"
+                                    accessibilityRole="button"
                                     onPress={closeLogoutModal}
                                     disabled={isSigningOut}
-                                    style={{
-                                        flex: 1,
-                                        minHeight: touchTarget.comfortable,
-                                        borderRadius: radius.pill,
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        paddingHorizontal: spacing.md,
-                                        backgroundColor: colors.surface.raised,
-                                    }}
+                                    style={styles.modalCancelBtn}
                                 >
                                     <Text
                                         preset="label.lg"
                                         emphasized
-                                        color={colors.text.primary}
+                                        color={colors.text.secondary}
                                     >
                                         Annuler
                                     </Text>
                                 </ExpressivePressable>
                                 <ExpressivePressable
                                     variant="button"
+                                    rippleColor={colors.text.onBrand}
+                                    accessibilityRole="button"
+                                    accessibilityState={{
+                                        disabled: isSigningOut,
+                                        busy: isSigningOut,
+                                    }}
                                     onPress={handleConfirmSignOut}
                                     disabled={isSigningOut}
-                                    style={{
-                                        flex: 1,
-                                        minHeight: touchTarget.comfortable,
-                                        borderRadius: radius.pill,
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        paddingHorizontal: spacing.md,
-                                        backgroundColor: colors.state.warning,
-                                        opacity: isSigningOut ? 0.7 : 1,
-                                    }}
+                                    style={[
+                                        styles.modalSubmitBtn,
+                                        {
+                                            backgroundColor: colors.state.warning,
+                                        },
+                                    ]}
                                 >
                                     {isSigningOut ? (
                                         <ActivityIndicator
@@ -765,5 +747,26 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
         padding: spacing.lg,
+    },
+    modalFooter: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
+        paddingTop: spacing.xs,
+    },
+    modalCancelBtn: {
+        minHeight: touchTarget.comfortable,
+        borderRadius: radius.input,
+        paddingHorizontal: spacing.md,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    modalSubmitBtn: {
+        flex: 1,
+        minHeight: touchTarget.comfortable,
+        borderRadius: radius.input,
+        paddingVertical: spacing.smMd,
+        alignItems: "center",
+        justifyContent: "center",
     },
 });
